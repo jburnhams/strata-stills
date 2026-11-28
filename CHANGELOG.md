@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-11-28
+
+**Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**
+strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 10 s wait) and has the shared server end a session left idle in a transaction for 2 min, after the reels People tab ran the server out of connections. Jonathan asked for every app on the shared database to take the same pool and the same database-free file links. Audited: no transaction is held across the develop, the models or ffmpeg. The thumbnail and picture routes look a picture up in the database only when `db_reads` includes `projects`, which is off by default, so they were left as they are; if that read is turned on, those routes are the ones to move to `strata_python.links`.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.2.28,<0.3` (locked at 0.2.29).
+
 ## 2026-11-25
 
 **Arena: our pictures line up with the Lightroom finals at the edges (branch `arena-alignment`)**
