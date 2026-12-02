@@ -1,0 +1,820 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "stills-2026-12-02-f1cd6f7",
+  "source_commit": "f1cd6f7",
+  "exported_at": "2026-12-02T23:03:02Z",
+  "reviewed_at": "2026-12-02",
+  "licence_ref": "Author-owned personal photographs; licensed for display on this project site only.",
+  "data": {
+    "gallery": "gallery/index.json",
+    "develop": "develop/index.json",
+    "learning": "learning/index.json",
+    "arena": "arena/summary.json",
+    "performance": "performance/index.json",
+    "experiments": "experiments/index.json"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "title": "RAW development, detail measurement, learned vs classical denoising",
+      "source": "docs/progress.md",
+      "locator": "22 October sections: raw development, learned denoising on the GPU, back to the classical pipeline",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E2",
+      "title": "Learning the photographer's own edits — pairing and shoot split",
+      "source": "docs/progress.md",
+      "locator": "Learning the person's own edits (2026-10-31 - 11-01)",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E3",
+      "title": "Held-out evaluation on neutral inputs (2,829 photographs, 128px)",
+      "source": "docs/progress.md",
+      "locator": "Learning the edit from our neutral picture (2026-11-08 - 09)",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E4",
+      "title": "Neutral-trained arena variants and vision-tag ablation",
+      "source": "docs/progress.md",
+      "locator": "2026-11-09 & 2026-11-14: neutral-trained versions, harder pool, look as pipeline stage",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E5",
+      "title": "Kit-zoom lens profile (53 failed-tone-match images), 1,010 votes, retired auto versions",
+      "source": "docs/progress.md",
+      "locator": "2026-11-25: the kit zoom's lens profile; four auto versions retired",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E6",
+      "title": "Arena side-bias term, adaptive picker, and version-aware vote retention",
+      "source": "docs/progress.md",
+      "locator": "2026-11-09 & 2026-11-11: side term, weighted picker, votes follow the picture",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E7",
+      "title": "Processor comparison against RawTherapee, darktable, and Camera JPEG",
+      "source": "docs/sharpening_comparison.md",
+      "locator": "46 A7C candidates at 3000 px, q95 comparison run (2026-10-24)",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/sharpening_comparison.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E8",
+      "title": "Visual report, image registration, comparison UI and pipeline infrastructure",
+      "source": "docs/progress.md",
+      "locator": "2026-10-25, 2026-11-12, 2026-11-24: visual report and strata-react web app",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E9",
+      "title": "RAW-only regression metrics (scripts/quality_raw.py)",
+      "source": "docs/quality_raw.json",
+      "locator": "Quality judged against the raw alone (2026-10-31)",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/quality_raw.json",
+      "status": "logged_historical"
+    },
+    {
+      "id": "E10",
+      "title": "48 MP profiling, GPU acceleration, memory-aware tiling, and CPU/GPU parity",
+      "source": "docs/progress.md",
+      "locator": "2026-10-22: speed (GPU, and less repeated work): 110 s -> 14 s",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
+      "status": "logged_historical"
+    }
+  ],
+  "files": {
+    "arena/summary.json": {
+      "sha256": "29c3464cb12fdd2c7d18830f5a9de966f0901819786ae6195d1b77a11f8c059a",
+      "bytes": 9280
+    },
+    "develop/assets/cat-fabric/camera.jpg": {
+      "sha256": "c0a8970332a6e205b94f6283df2f838c7d6c2f43fcdffc4d543476bc6c41db1c",
+      "bytes": 21940
+    },
+    "develop/assets/cat-fabric/darktable.jpg": {
+      "sha256": "0c75825180a726b12d3498b3efb11157a7c983816fc56112d3752ffe529f0145",
+      "bytes": 23019
+    },
+    "develop/assets/cat-fabric/ours_developed.jpg": {
+      "sha256": "d6c93a63e0a5657e209cb738b84870860f70f2d54c95aab90ab08643d90660df",
+      "bytes": 22805
+    },
+    "develop/assets/cat-fabric/ours_final.jpg": {
+      "sha256": "4305a4ba4c6ca748fe095b386ee083cc1368a49e83e76efc1eec88f498c22e87",
+      "bytes": 29487
+    },
+    "develop/assets/cat-fabric/ours_levelled.jpg": {
+      "sha256": "10d15d63d3622fb5388feb65e205a03f7e2041dc71017bb36ee7ee014f05f753",
+      "bytes": 22732
+    },
+    "develop/assets/cat-fabric/ours_resized.jpg": {
+      "sha256": "b6e3878c535f18bb1cd0154ab835c2e46ea368732fa52e9e04d922f3f74dcdbf",
+      "bytes": 22713
+    },
+    "develop/assets/cat-fabric/ours_sharpened.jpg": {
+      "sha256": "5183a0d319d2f960a9f3144666a1645c1c9b5e406f3a23c083dce381a86ffa70",
+      "bytes": 28354
+    },
+    "develop/assets/cat-fabric/overview.jpg": {
+      "sha256": "6ef60db0511926c0d5e8d5100d3dec1fb563c4aa995c18e100257a22d6fd23c0",
+      "bytes": 74523
+    },
+    "develop/assets/cat-fabric/rawtherapee.jpg": {
+      "sha256": "8284d3a546604d13d7ee0bc8143595fc7e9e196490676d62b610d5c9652dcf6a",
+      "bytes": 24991
+    },
+    "develop/assets/goose-feathers/camera.jpg": {
+      "sha256": "058c7f3fc34977deef99cbb8c2526118007605273abfcdf58b941135fb8b437d",
+      "bytes": 13430
+    },
+    "develop/assets/goose-feathers/darktable.jpg": {
+      "sha256": "827868e3dafefeb8329045cf318d467ba8adef4beb55435352388013eb9efc84",
+      "bytes": 17944
+    },
+    "develop/assets/goose-feathers/ours_developed.jpg": {
+      "sha256": "24ef638beab86f5d3a9183b1d85e97354a1c53f4aa0fc5f72af9e52a34082bcf",
+      "bytes": 24222
+    },
+    "develop/assets/goose-feathers/ours_final.jpg": {
+      "sha256": "f05ef21a7770156222ce97c877388c331af3f35e30f7f3d0bd7ca437fa6c1f70",
+      "bytes": 25939
+    },
+    "develop/assets/goose-feathers/ours_levelled.jpg": {
+      "sha256": "7a4b5c52fa31ed05af8523efa6924f9d950b51a96caf106b3e8a496c6d1d6580",
+      "bytes": 24175
+    },
+    "develop/assets/goose-feathers/ours_resized.jpg": {
+      "sha256": "bbf47f4cb749ee06b6fae1d43d00e8e00b6453c9f2dc4bf4605dc8b75269da2f",
+      "bytes": 23917
+    },
+    "develop/assets/goose-feathers/ours_sharpened.jpg": {
+      "sha256": "09541888e96c4cf798fbe3926073927aeda40cbb210373612165c043fc42130b",
+      "bytes": 25136
+    },
+    "develop/assets/goose-feathers/overview.jpg": {
+      "sha256": "4b805bc5978ca48786f2cb834ad247f8cb6349193ac0a232f4624bc38d99c64f",
+      "bytes": 73110
+    },
+    "develop/assets/goose-feathers/rawtherapee.jpg": {
+      "sha256": "bab6a886e6b7875e612f6a803356a10a626809e4a18d96716af97f3c264a5a7e",
+      "bytes": 22610
+    },
+    "develop/index.json": {
+      "sha256": "3aa077b6e41ff635e24d41559863941f2cd20480aa4c56594f904522902408a4",
+      "bytes": 13772
+    },
+    "experiments/index.json": {
+      "sha256": "9ff753d9222e2ddb5bd3b1cef4e6820088f631c4580c01e8f393b0cc3e29d04c",
+      "bytes": 6308
+    },
+    "gallery/assets/banyan-dusk/auto1.jpg": {
+      "sha256": "20f766f109b6c12813c0d8cd7504e3697451fa54fce39bd64e0118360905ee0a",
+      "bytes": 445667
+    },
+    "gallery/assets/banyan-dusk/auto5.jpg": {
+      "sha256": "b56bc9ec600ac1e6ba8f48f03b02e42f39907a3743fce824a079f494c5f3493e",
+      "bytes": 455262
+    },
+    "gallery/assets/banyan-dusk/auto7.jpg": {
+      "sha256": "b56bc9ec600ac1e6ba8f48f03b02e42f39907a3743fce824a079f494c5f3493e",
+      "bytes": 455262
+    },
+    "gallery/assets/banyan-dusk/camera.jpg": {
+      "sha256": "828735d96b29a7a91cb283107ea02cd7e22f7cd6efe12594dfa82fea8ba2022f",
+      "bytes": 380586
+    },
+    "gallery/assets/banyan-dusk/crop-auto1.jpg": {
+      "sha256": "5c6738edc335525731fe7ada36b025a3bb2df1168c81be7a9a97f8bd79a13569",
+      "bytes": 77671
+    },
+    "gallery/assets/banyan-dusk/crop-auto5.jpg": {
+      "sha256": "2913ee16e270c2ddd792edeff3df7e67106dfedd5f04a393bb4b41bcbdf7d877",
+      "bytes": 79301
+    },
+    "gallery/assets/banyan-dusk/crop-auto7.jpg": {
+      "sha256": "2913ee16e270c2ddd792edeff3df7e67106dfedd5f04a393bb4b41bcbdf7d877",
+      "bytes": 79301
+    },
+    "gallery/assets/banyan-dusk/crop-camera.jpg": {
+      "sha256": "479f82745f5932e54de75f7cc2322c330bfd0c044ad3e21b23c4454629569f2d",
+      "bytes": 64882
+    },
+    "gallery/assets/banyan-dusk/crop-lightroom.jpg": {
+      "sha256": "724a232b1e4f63c05b006482ff1f05865875ddaf966f94b60a14e1c6da144bb6",
+      "bytes": 89920
+    },
+    "gallery/assets/banyan-dusk/crop-neutral.jpg": {
+      "sha256": "0a02fcd5109e32e0f22f822a04ef81528528c31b90b1afb94a0d9af69a9f694d",
+      "bytes": 59215
+    },
+    "gallery/assets/banyan-dusk/lightroom.jpg": {
+      "sha256": "cc665c5e469a24dd5ed87ac0037bd583041329a03e8a3c45460f20e7fba90947",
+      "bytes": 514382
+    },
+    "gallery/assets/banyan-dusk/neutral.jpg": {
+      "sha256": "94d27cfa2abc3714bcaeb145edd2736691d32edc34b62a82e8ebd7e3b20e02f1",
+      "bytes": 354479
+    },
+    "gallery/assets/banyan-dusk/thumb.jpg": {
+      "sha256": "6a755c6c591d8b4f2f72ab993e441acd1ec86b4627a4816c90fc125675a11f3f",
+      "bytes": 56845
+    },
+    "gallery/assets/basket-kitten/auto1.jpg": {
+      "sha256": "e8007acb08960553abda36ae66ac0d0f3460206e18cca6cfec865f64d36a77a4",
+      "bytes": 258105
+    },
+    "gallery/assets/basket-kitten/auto5.jpg": {
+      "sha256": "8c23664129c7e2f7c2189ff4ab9addee363b1f6d47f6c27a6365de063f3c5f63",
+      "bytes": 255132
+    },
+    "gallery/assets/basket-kitten/auto7.jpg": {
+      "sha256": "8c23664129c7e2f7c2189ff4ab9addee363b1f6d47f6c27a6365de063f3c5f63",
+      "bytes": 255132
+    },
+    "gallery/assets/basket-kitten/camera.jpg": {
+      "sha256": "bd648f096efe0cef53af9b19b4147fd914aaf09e224b2ddc624ffeeff7baf377",
+      "bytes": 229422
+    },
+    "gallery/assets/basket-kitten/crop-auto1.jpg": {
+      "sha256": "5c86744d5f588e3f109024b37f09d40695ca25ffa0ebde598e8c2cff916e8b71",
+      "bytes": 48131
+    },
+    "gallery/assets/basket-kitten/crop-auto5.jpg": {
+      "sha256": "99e5bd8e581b9b2bb3a7e12abd8b87c6fdb8db46192bc2be753c3392e182d40a",
+      "bytes": 47419
+    },
+    "gallery/assets/basket-kitten/crop-auto7.jpg": {
+      "sha256": "99e5bd8e581b9b2bb3a7e12abd8b87c6fdb8db46192bc2be753c3392e182d40a",
+      "bytes": 47419
+    },
+    "gallery/assets/basket-kitten/crop-camera.jpg": {
+      "sha256": "d60330cf8d62c8f78582ff7d79d6efcc59c651dc6bfb7082c0bc2293b3155401",
+      "bytes": 43994
+    },
+    "gallery/assets/basket-kitten/crop-lightroom.jpg": {
+      "sha256": "b220f3ec2a8036bd4761829880ec768bdd2cde20d3db08cc4ebe0797a08261eb",
+      "bytes": 52213
+    },
+    "gallery/assets/basket-kitten/crop-neutral.jpg": {
+      "sha256": "3d068c990ce95651dd8768345b9708e2d3167f778e499c3c72d7de01dabb5f14",
+      "bytes": 40362
+    },
+    "gallery/assets/basket-kitten/lightroom.jpg": {
+      "sha256": "e0181ee20b2082cabde929bc74f8b16fc9e63f34203daef7357d530cac7a2136",
+      "bytes": 265782
+    },
+    "gallery/assets/basket-kitten/neutral.jpg": {
+      "sha256": "87982727daec9cff2e47121c18e647d587a4e835d04c579d9ae65ed07a8f6c24",
+      "bytes": 211622
+    },
+    "gallery/assets/basket-kitten/thumb.jpg": {
+      "sha256": "463ca144c57b3092810cba9fe8f6b868eb6d9003b1d44c33aa1993b1a9752076",
+      "bytes": 36201
+    },
+    "gallery/assets/candle-shrine/auto1.jpg": {
+      "sha256": "ec14aad8f9414030c8b4ccab859d642da34097cc19664e56598a40c0c4251d83",
+      "bytes": 335030
+    },
+    "gallery/assets/candle-shrine/auto5.jpg": {
+      "sha256": "5a6493a072dcd7f9237a37817fc7b9cb3c0633bcbbded759c825e8413b2a5d7a",
+      "bytes": 342134
+    },
+    "gallery/assets/candle-shrine/auto7.jpg": {
+      "sha256": "5a6493a072dcd7f9237a37817fc7b9cb3c0633bcbbded759c825e8413b2a5d7a",
+      "bytes": 342134
+    },
+    "gallery/assets/candle-shrine/camera.jpg": {
+      "sha256": "5b1b460298a32ec92d4511e5bcfdc339cf9e06b634aafb6041e29b1383a8b7bd",
+      "bytes": 255419
+    },
+    "gallery/assets/candle-shrine/crop-auto1.jpg": {
+      "sha256": "55e52684f5d7294d034a0281c480aacf368fb34e029d4fddc17381bca179ef3d",
+      "bytes": 55972
+    },
+    "gallery/assets/candle-shrine/crop-auto5.jpg": {
+      "sha256": "4f2368219d611fbb32dada939a2c5339a2c1f1ef98c413aae8688f9f36672c3c",
+      "bytes": 56865
+    },
+    "gallery/assets/candle-shrine/crop-auto7.jpg": {
+      "sha256": "4f2368219d611fbb32dada939a2c5339a2c1f1ef98c413aae8688f9f36672c3c",
+      "bytes": 56865
+    },
+    "gallery/assets/candle-shrine/crop-camera.jpg": {
+      "sha256": "ccea62487e453652ddf5959e50fd2385bb679710587d08db1619086a8cfbb400",
+      "bytes": 44382
+    },
+    "gallery/assets/candle-shrine/crop-lightroom.jpg": {
+      "sha256": "011742d6fafc06471409fdc4fa296982f0ed69d9c7047681006e37ce6b8011f7",
+      "bytes": 71009
+    },
+    "gallery/assets/candle-shrine/crop-neutral.jpg": {
+      "sha256": "9e72e9d0f800c6604246c41f6030f9d0bae15cbd7325b124b4b3f3f687d1529a",
+      "bytes": 36952
+    },
+    "gallery/assets/candle-shrine/lightroom.jpg": {
+      "sha256": "fe32cdb766b436309f43084b566cd751d486abafe1c4d3be2482261d2caf7e2c",
+      "bytes": 393994
+    },
+    "gallery/assets/candle-shrine/neutral.jpg": {
+      "sha256": "4eb82e1ef36546690632ae1810900e29f817905fffa8cdf9a4d94d309bf50d32",
+      "bytes": 218683
+    },
+    "gallery/assets/candle-shrine/thumb.jpg": {
+      "sha256": "df9000b198db25d7a482aed3da93a4b20d16817336df74c2c4d7959001471a28",
+      "bytes": 41278
+    },
+    "gallery/assets/fountain-evening/auto1.jpg": {
+      "sha256": "d6dbe025dddcbbec3c24901ca612e013a6550fd6549c4fc91fe543fb161a590d",
+      "bytes": 319004
+    },
+    "gallery/assets/fountain-evening/auto5.jpg": {
+      "sha256": "df2f45aafca94259427f7ab5ff6050f50b64e8e1c6f1f6032806e634336c159b",
+      "bytes": 321097
+    },
+    "gallery/assets/fountain-evening/auto7.jpg": {
+      "sha256": "df2f45aafca94259427f7ab5ff6050f50b64e8e1c6f1f6032806e634336c159b",
+      "bytes": 321097
+    },
+    "gallery/assets/fountain-evening/camera.jpg": {
+      "sha256": "25d65745edaf4ea0b186e83987b79297ad04e3c1459e019e1eff02fb91e07994",
+      "bytes": 232156
+    },
+    "gallery/assets/fountain-evening/crop-auto1.jpg": {
+      "sha256": "467330b44b9e453b6f24c11778ae36da8648cff0ac749e1b45e5c58ab9178da8",
+      "bytes": 95194
+    },
+    "gallery/assets/fountain-evening/crop-auto5.jpg": {
+      "sha256": "74adf7ae52a1a87819592b62a74339677999ffe13f9b0bc10eb6364255c2d228",
+      "bytes": 95904
+    },
+    "gallery/assets/fountain-evening/crop-auto7.jpg": {
+      "sha256": "74adf7ae52a1a87819592b62a74339677999ffe13f9b0bc10eb6364255c2d228",
+      "bytes": 95904
+    },
+    "gallery/assets/fountain-evening/crop-camera.jpg": {
+      "sha256": "160d2785efd2a21c34773a31548c99b986b6de711aaeaae8259d1e184586e68b",
+      "bytes": 70756
+    },
+    "gallery/assets/fountain-evening/crop-lightroom.jpg": {
+      "sha256": "cdd9005c33064938ddb5ffbdd05ddd356e52ead843a7b7e0b122debdcc99da6b",
+      "bytes": 104245
+    },
+    "gallery/assets/fountain-evening/crop-neutral.jpg": {
+      "sha256": "2b73b602b412caa5e7c991522371638935d85bf74c5e6655a1f003569a09b119",
+      "bytes": 78957
+    },
+    "gallery/assets/fountain-evening/lightroom.jpg": {
+      "sha256": "d8308ddec0f9aace8823bd42a812b6786110f4be0285475be2461f05ea4590bf",
+      "bytes": 332999
+    },
+    "gallery/assets/fountain-evening/neutral.jpg": {
+      "sha256": "48e4dc681bf700aeb591ff5f88126b62c10e0d1878168c0a9146a4eac3e552b8",
+      "bytes": 249468
+    },
+    "gallery/assets/fountain-evening/thumb.jpg": {
+      "sha256": "8dbfd62f77b001be423d434c70ee2147e113aeb9a6fc7411dabda2337cac4b2e",
+      "bytes": 36797
+    },
+    "gallery/assets/glazed-dome/auto1.jpg": {
+      "sha256": "dceb828d905af32348c2ba6d2929f1c7c0f9a97bc0bbc05aae16bc2a0bb58329",
+      "bytes": 414489
+    },
+    "gallery/assets/glazed-dome/auto5.jpg": {
+      "sha256": "4bd2f66f2dd2595b831ab8fcc4014db6d05153935d0e55dc79e615e852c9ea97",
+      "bytes": 406334
+    },
+    "gallery/assets/glazed-dome/auto7.jpg": {
+      "sha256": "4bd2f66f2dd2595b831ab8fcc4014db6d05153935d0e55dc79e615e852c9ea97",
+      "bytes": 406334
+    },
+    "gallery/assets/glazed-dome/camera.jpg": {
+      "sha256": "5ca8db45a7c3b557c76dc907922ee55e382b57a91f87883e9ba43ed844e92909",
+      "bytes": 365702
+    },
+    "gallery/assets/glazed-dome/crop-auto1.jpg": {
+      "sha256": "a6b75bc4213a3ac57e08686d2d776e7a40366f3af594270be1985d2de35c5f70",
+      "bytes": 68165
+    },
+    "gallery/assets/glazed-dome/crop-auto5.jpg": {
+      "sha256": "41861ca7466432fcdcb7a3f0507f2fbdb795fa66c811e99a6228b51391a59c9f",
+      "bytes": 67301
+    },
+    "gallery/assets/glazed-dome/crop-auto7.jpg": {
+      "sha256": "41861ca7466432fcdcb7a3f0507f2fbdb795fa66c811e99a6228b51391a59c9f",
+      "bytes": 67301
+    },
+    "gallery/assets/glazed-dome/crop-camera.jpg": {
+      "sha256": "355b4fdeefc885f1aa2fa2a1aedb652e0857d0a9ddfcc0e88943366725be5250",
+      "bytes": 59955
+    },
+    "gallery/assets/glazed-dome/crop-lightroom.jpg": {
+      "sha256": "1b812cb00bf7025150fedf68982e6a1f9026e781abe5c69ceb3663d78697aea9",
+      "bytes": 73830
+    },
+    "gallery/assets/glazed-dome/crop-neutral.jpg": {
+      "sha256": "ca3bab0b5c7efa9be03066c4a29b072db527a2c868559e3a4428c8b4707c8075",
+      "bytes": 58312
+    },
+    "gallery/assets/glazed-dome/lightroom.jpg": {
+      "sha256": "f1909523f04bfd60542f1823ee98fce5fc1813888081e964131cb16ceab72a5c",
+      "bytes": 462384
+    },
+    "gallery/assets/glazed-dome/neutral.jpg": {
+      "sha256": "727a38d7f457a58ef9337b94d88cc14c4c595ee737f1f894b7d08b4f3d233d25",
+      "bytes": 350672
+    },
+    "gallery/assets/glazed-dome/thumb.jpg": {
+      "sha256": "626ab1cbb463f66c6c312fd19c7ede82d045537041dec8bf215ade23bc99be8f",
+      "bytes": 52394
+    },
+    "gallery/assets/harbour-gull/auto1.jpg": {
+      "sha256": "95f09cae4588e109343cce654d98ba90d4729c59dcf30228df995ba63752408b",
+      "bytes": 282453
+    },
+    "gallery/assets/harbour-gull/auto5.jpg": {
+      "sha256": "77bb0dfe938dc1ade704696737e51dc69bb98925f4fe74dce019825672a905a6",
+      "bytes": 277490
+    },
+    "gallery/assets/harbour-gull/auto7.jpg": {
+      "sha256": "77bb0dfe938dc1ade704696737e51dc69bb98925f4fe74dce019825672a905a6",
+      "bytes": 277490
+    },
+    "gallery/assets/harbour-gull/camera.jpg": {
+      "sha256": "9e96e606f0571386c6a1a1af61f549f02839acd096ee2e855c43a6ebd335523d",
+      "bytes": 219230
+    },
+    "gallery/assets/harbour-gull/crop-auto1.jpg": {
+      "sha256": "21d03f545e2677b49b3a92b6562c3b010986a5a358690fed8e0ff604391d5301",
+      "bytes": 48331
+    },
+    "gallery/assets/harbour-gull/crop-auto5.jpg": {
+      "sha256": "63ae761aab5e5189128f85084ed70968f2c086dd0b554bdf151101ccf7cd9138",
+      "bytes": 47828
+    },
+    "gallery/assets/harbour-gull/crop-auto7.jpg": {
+      "sha256": "63ae761aab5e5189128f85084ed70968f2c086dd0b554bdf151101ccf7cd9138",
+      "bytes": 47828
+    },
+    "gallery/assets/harbour-gull/crop-camera.jpg": {
+      "sha256": "1296bdb4ca818c9be3d80eff35c887c7d9c51211327c5db3379aac9a798ee2eb",
+      "bytes": 39429
+    },
+    "gallery/assets/harbour-gull/crop-lightroom.jpg": {
+      "sha256": "f5b44be19e4f03f31afebc892f265b30ed53c35da79c436976a2bf4e441067a6",
+      "bytes": 45303
+    },
+    "gallery/assets/harbour-gull/crop-neutral.jpg": {
+      "sha256": "0ca8a732ea1e51c1372b4deff9e5cb5029ff99e2ea2b71d8d844e1fe7cd138fa",
+      "bytes": 37698
+    },
+    "gallery/assets/harbour-gull/lightroom.jpg": {
+      "sha256": "0fe54fd11a46e30bae5820dc5e71fd32bc6f7e5a49a8c7d24c15eb90cd12e3de",
+      "bytes": 268346
+    },
+    "gallery/assets/harbour-gull/neutral.jpg": {
+      "sha256": "27c4551321db6d0e5c65b7c349c149ef4ab5b5389bbffb88cc43b0a37736a331",
+      "bytes": 199148
+    },
+    "gallery/assets/harbour-gull/thumb.jpg": {
+      "sha256": "461390e79a4f520aef1ca2f673a38e04fc45c87579cc2e34ccf37b5c403f520d",
+      "bytes": 30068
+    },
+    "gallery/assets/heron-profile/auto1.jpg": {
+      "sha256": "096d70c26cbfebdb8d8d403af916955c115f3305da41cebca4e77a3b810e1aed",
+      "bytes": 199728
+    },
+    "gallery/assets/heron-profile/auto5.jpg": {
+      "sha256": "a757bbde0b75a588476c41662c80056242864e5d2cb608dc4ff09b1bf4ee334c",
+      "bytes": 198005
+    },
+    "gallery/assets/heron-profile/auto7.jpg": {
+      "sha256": "a757bbde0b75a588476c41662c80056242864e5d2cb608dc4ff09b1bf4ee334c",
+      "bytes": 198005
+    },
+    "gallery/assets/heron-profile/camera.jpg": {
+      "sha256": "020d1e189ab3780c7069115488791cd13bf636c3b4a6a1fc562be8caa2d176e4",
+      "bytes": 149458
+    },
+    "gallery/assets/heron-profile/crop-auto1.jpg": {
+      "sha256": "5b6012931ffc60bdcac76c7af841cdb7894a41f543bd3c44b4d3dc202afbc4d9",
+      "bytes": 29455
+    },
+    "gallery/assets/heron-profile/crop-auto5.jpg": {
+      "sha256": "8d6825b55b55b1d955a2cf52b0f74c54c37d5b7fbce67638aeed39a44de8eca5",
+      "bytes": 29057
+    },
+    "gallery/assets/heron-profile/crop-auto7.jpg": {
+      "sha256": "8d6825b55b55b1d955a2cf52b0f74c54c37d5b7fbce67638aeed39a44de8eca5",
+      "bytes": 29057
+    },
+    "gallery/assets/heron-profile/crop-camera.jpg": {
+      "sha256": "65c2baa3675f3295c4ae574c4749b43fc51cd53a1593eb632690bd254cfc763c",
+      "bytes": 23310
+    },
+    "gallery/assets/heron-profile/crop-lightroom.jpg": {
+      "sha256": "fc7699ae96f050308ee58d1e9e5577ac6e2df6b4a8a886c2567c87a4ae74774e",
+      "bytes": 27115
+    },
+    "gallery/assets/heron-profile/crop-neutral.jpg": {
+      "sha256": "90b2a4c89b0561890009bbfe462efe5759b00ad60a875e09abf9106575ad2fb1",
+      "bytes": 24484
+    },
+    "gallery/assets/heron-profile/lightroom.jpg": {
+      "sha256": "ef158867c87df75507197b3c8c98adc4aea1ba98c6a2bbd5b258913374936962",
+      "bytes": 175090
+    },
+    "gallery/assets/heron-profile/neutral.jpg": {
+      "sha256": "8762e42d4b12df8dcb0d8f981a4051a9c50b40c240acf4b591bd5a443c86e5df",
+      "bytes": 152905
+    },
+    "gallery/assets/heron-profile/thumb.jpg": {
+      "sha256": "99334b28a842a9093e2356dbabfb492bac8ea5a190d82ab5f45cb751e896caa7",
+      "bytes": 30364
+    },
+    "gallery/assets/heron-reeds/auto1.jpg": {
+      "sha256": "9508c1102245ae1c3d897a8f2ec2e73947ac6978b6ca2b2e40d8f902f731431c",
+      "bytes": 341388
+    },
+    "gallery/assets/heron-reeds/auto5.jpg": {
+      "sha256": "5c2950a4fbecebcba6b49ea438bb8ea2c5f642073b9bae15df0daaffb087704c",
+      "bytes": 345903
+    },
+    "gallery/assets/heron-reeds/auto7.jpg": {
+      "sha256": "5c2950a4fbecebcba6b49ea438bb8ea2c5f642073b9bae15df0daaffb087704c",
+      "bytes": 345903
+    },
+    "gallery/assets/heron-reeds/camera.jpg": {
+      "sha256": "cee16dbb1d711886825dcdbc8598a0a4feb91a77d87b63353253dfa3c00a348c",
+      "bytes": 260679
+    },
+    "gallery/assets/heron-reeds/crop-auto1.jpg": {
+      "sha256": "c7de3ec544d8625703ea0f1778fb11b3b49f3e84e1eb546ea1b0743c2c2cc316",
+      "bytes": 62199
+    },
+    "gallery/assets/heron-reeds/crop-auto5.jpg": {
+      "sha256": "89ba45f8781b4d07914f8fb1e4c08c85cc8693c55d4e34f571de1b48a42d1dc7",
+      "bytes": 63062
+    },
+    "gallery/assets/heron-reeds/crop-auto7.jpg": {
+      "sha256": "89ba45f8781b4d07914f8fb1e4c08c85cc8693c55d4e34f571de1b48a42d1dc7",
+      "bytes": 63062
+    },
+    "gallery/assets/heron-reeds/crop-camera.jpg": {
+      "sha256": "b3488107a36c1dca5dba018719c91a2ca7fe04a7d075e8cd5ee7b1fe6a1887eb",
+      "bytes": 49627
+    },
+    "gallery/assets/heron-reeds/crop-lightroom.jpg": {
+      "sha256": "d149e2d7e4aff5dc9acad5804071b0ff1c122a8f294c3e6c5cba730117041adf",
+      "bytes": 57862
+    },
+    "gallery/assets/heron-reeds/crop-neutral.jpg": {
+      "sha256": "efb5d2b2cca196109d6a42d6ba5536f7206957d4b216c8e60a650281f7c03584",
+      "bytes": 52808
+    },
+    "gallery/assets/heron-reeds/lightroom.jpg": {
+      "sha256": "0863e8fe6260b350fa07506a8da907f8d896f82e922220dc0497c2eb35be12df",
+      "bytes": 309135
+    },
+    "gallery/assets/heron-reeds/neutral.jpg": {
+      "sha256": "277e5ea553825c851f708aee4bd7dc041b09bda7bfbc4c8213024e8ac27a44dd",
+      "bytes": 284666
+    },
+    "gallery/assets/heron-reeds/thumb.jpg": {
+      "sha256": "3faea925ac5179077927ac46e4d90980ca7d7367adfcdb6c4f0dd15827afa08c",
+      "bytes": 51800
+    },
+    "gallery/assets/mossy-kitten/auto1.jpg": {
+      "sha256": "9704422fe9269e1c3d9e49bfac9a1c56cc75a2ff541d0b7650dd33848ae1cfd0",
+      "bytes": 256610
+    },
+    "gallery/assets/mossy-kitten/auto5.jpg": {
+      "sha256": "2d82af2cd8bed547f4f575bb9b0d70fbe3ffeca2018faeb873a9cc5e0b9a380f",
+      "bytes": 250758
+    },
+    "gallery/assets/mossy-kitten/auto7.jpg": {
+      "sha256": "2d82af2cd8bed547f4f575bb9b0d70fbe3ffeca2018faeb873a9cc5e0b9a380f",
+      "bytes": 250758
+    },
+    "gallery/assets/mossy-kitten/camera.jpg": {
+      "sha256": "a68c5f626b50f2bd6b8c52403773132b421575f6b93e8e1f714eb1a617368a02",
+      "bytes": 201568
+    },
+    "gallery/assets/mossy-kitten/crop-auto1.jpg": {
+      "sha256": "2904bc701fea90b1ca8fabac823fce6faac1e4efbe3e7662fce0df6601b4a68c",
+      "bytes": 41152
+    },
+    "gallery/assets/mossy-kitten/crop-auto5.jpg": {
+      "sha256": "7056fe8a980de3c2e3f9eca27c7ca181e77168220bb38ef92f3e9f961d8f8efb",
+      "bytes": 40694
+    },
+    "gallery/assets/mossy-kitten/crop-auto7.jpg": {
+      "sha256": "7056fe8a980de3c2e3f9eca27c7ca181e77168220bb38ef92f3e9f961d8f8efb",
+      "bytes": 40694
+    },
+    "gallery/assets/mossy-kitten/crop-camera.jpg": {
+      "sha256": "0c23653fa9d6fc5a9715598e9c9c6ef241eecd12bb09f83a523c68d1c2dc5f54",
+      "bytes": 34601
+    },
+    "gallery/assets/mossy-kitten/crop-lightroom.jpg": {
+      "sha256": "bccd4609a5122ce034bc74b5cae1c6c4a54c954a9c755a19c65dafb1e8917b3a",
+      "bytes": 57276
+    },
+    "gallery/assets/mossy-kitten/crop-neutral.jpg": {
+      "sha256": "f7d5d4a7641f3c6cc45506c034f0b1448d5edc0f60be0dfe90aa79feb3808ddd",
+      "bytes": 30903
+    },
+    "gallery/assets/mossy-kitten/lightroom.jpg": {
+      "sha256": "e4fc066c8868425517b3fbd87e74d793e08bb94e144546185ffbcda5103b7dd9",
+      "bytes": 363227
+    },
+    "gallery/assets/mossy-kitten/neutral.jpg": {
+      "sha256": "d7a65c7842a6d255d1f6b30375024b4255ac2995470d5b78739f4790fd60fe8f",
+      "bytes": 179018
+    },
+    "gallery/assets/mossy-kitten/thumb.jpg": {
+      "sha256": "fd8922f129b6838e0bb609def6b2e4c1e5c54fbf1049300104313dd0459b30e5",
+      "bytes": 30998
+    },
+    "gallery/assets/red-flowers/auto1.jpg": {
+      "sha256": "00898a40e6cd13669f461e56401fce7fdababd64fc47fc3e99d03096c0586553",
+      "bytes": 141942
+    },
+    "gallery/assets/red-flowers/auto5.jpg": {
+      "sha256": "103b50f3e6b53138f9f0702a2c5914875d538185729eb975d27584441a00f348",
+      "bytes": 145214
+    },
+    "gallery/assets/red-flowers/auto7.jpg": {
+      "sha256": "103b50f3e6b53138f9f0702a2c5914875d538185729eb975d27584441a00f348",
+      "bytes": 145214
+    },
+    "gallery/assets/red-flowers/camera.jpg": {
+      "sha256": "28c17a514138c7355bb4574116eaad440d073ccb9305dec8cc446eb9d736b1aa",
+      "bytes": 109716
+    },
+    "gallery/assets/red-flowers/crop-auto1.jpg": {
+      "sha256": "d22ea1c375573891af57acc56b02d214f0ff8cad2203c5f3136aeb37aed1db00",
+      "bytes": 33945
+    },
+    "gallery/assets/red-flowers/crop-auto5.jpg": {
+      "sha256": "db36f09eb1b2af4bd8a9130f67d1d2a0e777335854ba72b65455a525f131b3a1",
+      "bytes": 34653
+    },
+    "gallery/assets/red-flowers/crop-auto7.jpg": {
+      "sha256": "db36f09eb1b2af4bd8a9130f67d1d2a0e777335854ba72b65455a525f131b3a1",
+      "bytes": 34653
+    },
+    "gallery/assets/red-flowers/crop-camera.jpg": {
+      "sha256": "aa4797706178d4dd76168ca2c3ad961d26eac98896021eb65fdb84c35bca6db2",
+      "bytes": 25635
+    },
+    "gallery/assets/red-flowers/crop-lightroom.jpg": {
+      "sha256": "25eb0eec31fb3b2d9577490c944cbb5b64f5402c4eb83380ebd28d7c44a8f2d2",
+      "bytes": 34633
+    },
+    "gallery/assets/red-flowers/crop-neutral.jpg": {
+      "sha256": "12a6f8d53aeb2f7c67e6e8596ea86ef7b0a839ef744bafa23ed246444c7ac26b",
+      "bytes": 24415
+    },
+    "gallery/assets/red-flowers/lightroom.jpg": {
+      "sha256": "d28e847a78b7436dbf73f5007d88f8b9683e1f8b79320158d3dd4568b8ae2a8f",
+      "bytes": 142304
+    },
+    "gallery/assets/red-flowers/neutral.jpg": {
+      "sha256": "86f30db998b7dd216e107750a6681a1f5dd3d5947c0e3ab7e2a004c6ff064a41",
+      "bytes": 99855
+    },
+    "gallery/assets/red-flowers/thumb.jpg": {
+      "sha256": "e0a90f70fbc39ad70a0787de3c21641ee16ec4b1f370da5f1a0de416d8704f1f",
+      "bytes": 22503
+    },
+    "gallery/assets/tabby-eyes/auto1.jpg": {
+      "sha256": "9b879ed7a74b5f347a67c97837c0f6eea107edf2d09ea0ff9fef2028666279da",
+      "bytes": 281792
+    },
+    "gallery/assets/tabby-eyes/auto5.jpg": {
+      "sha256": "9940cc8e8ddd38cbeb45fdc62310726a6f1a7116587db37fd6b242fe22d4d978",
+      "bytes": 280109
+    },
+    "gallery/assets/tabby-eyes/auto7.jpg": {
+      "sha256": "9940cc8e8ddd38cbeb45fdc62310726a6f1a7116587db37fd6b242fe22d4d978",
+      "bytes": 280109
+    },
+    "gallery/assets/tabby-eyes/camera.jpg": {
+      "sha256": "f4ba9d627a8ac12e061f147a31cc3ebf065f7480faa8b14be057b656c5200aa7",
+      "bytes": 251130
+    },
+    "gallery/assets/tabby-eyes/crop-auto1.jpg": {
+      "sha256": "db195b0ce162ca447878aea050372ce593c5c65a4b8858fa76e003ac1c4e714c",
+      "bytes": 64069
+    },
+    "gallery/assets/tabby-eyes/crop-auto5.jpg": {
+      "sha256": "bdb9f3fd2f573aa0fb9fcbdf9cb8054187d9f4c31c42e4b58091b87dc2da4c60",
+      "bytes": 63595
+    },
+    "gallery/assets/tabby-eyes/crop-auto7.jpg": {
+      "sha256": "bdb9f3fd2f573aa0fb9fcbdf9cb8054187d9f4c31c42e4b58091b87dc2da4c60",
+      "bytes": 63595
+    },
+    "gallery/assets/tabby-eyes/crop-camera.jpg": {
+      "sha256": "ae162dd513ee1761e97f4164c38a133fb6a4c7823ba59974002d05be0263aa37",
+      "bytes": 57710
+    },
+    "gallery/assets/tabby-eyes/crop-lightroom.jpg": {
+      "sha256": "ce05c45584f6ac22af599d0ee35a799bc210068d2c6f94a995d17371a64e7ced",
+      "bytes": 63462
+    },
+    "gallery/assets/tabby-eyes/crop-neutral.jpg": {
+      "sha256": "ff6e23940d66516954055123ce964c6a9d77a9a6dad8bb69e397fff315c381b1",
+      "bytes": 55254
+    },
+    "gallery/assets/tabby-eyes/lightroom.jpg": {
+      "sha256": "3abe2143b0985998a0b35d2b4606c7c5c32c1e2783122241a4021dde9736b63c",
+      "bytes": 283515
+    },
+    "gallery/assets/tabby-eyes/neutral.jpg": {
+      "sha256": "94b3cbef56734fd6518105b08f8e55371f499a5727a2ba89b2a028f63ade644f",
+      "bytes": 237813
+    },
+    "gallery/assets/tabby-eyes/thumb.jpg": {
+      "sha256": "430426d62286833548a898bbf8a676bbea6500a8f504512f5e0ab24b6860247a",
+      "bytes": 38078
+    },
+    "gallery/assets/upland-bog/auto1.jpg": {
+      "sha256": "91992317bf68537649d7e4b6967e9e4b6376e83ec71adff9bdf0dd670e21a785",
+      "bytes": 402478
+    },
+    "gallery/assets/upland-bog/auto5.jpg": {
+      "sha256": "b22c2c90071bd912f91b9001a7eaccfc3948128bf83b248923f1bcd3c4a6b885",
+      "bytes": 404309
+    },
+    "gallery/assets/upland-bog/auto7.jpg": {
+      "sha256": "b22c2c90071bd912f91b9001a7eaccfc3948128bf83b248923f1bcd3c4a6b885",
+      "bytes": 404309
+    },
+    "gallery/assets/upland-bog/camera.jpg": {
+      "sha256": "1bc07eae967a34c0c295347a2d2cf6809588ee90ac7265adfa10ed048612ef95",
+      "bytes": 320724
+    },
+    "gallery/assets/upland-bog/crop-auto1.jpg": {
+      "sha256": "5e54db01c789ba8c45237f7ddd1a728ece2ff5269c297ec8192ccc85c77e0977",
+      "bytes": 84398
+    },
+    "gallery/assets/upland-bog/crop-auto5.jpg": {
+      "sha256": "554d0b7a10a418f1060761cc1ae57d6fac93afb7e80127a1cacb290784860977",
+      "bytes": 84742
+    },
+    "gallery/assets/upland-bog/crop-auto7.jpg": {
+      "sha256": "554d0b7a10a418f1060761cc1ae57d6fac93afb7e80127a1cacb290784860977",
+      "bytes": 84742
+    },
+    "gallery/assets/upland-bog/crop-camera.jpg": {
+      "sha256": "e40c03d758bb8844862fe24034f84abbdafafb5ac46e771436456e587e28fcf0",
+      "bytes": 69633
+    },
+    "gallery/assets/upland-bog/crop-lightroom.jpg": {
+      "sha256": "c164db86f5d88a273eb6a0bd948777e48cfed0a47e0f672324da2529376269d1",
+      "bytes": 79258
+    },
+    "gallery/assets/upland-bog/crop-neutral.jpg": {
+      "sha256": "9232f4e1f1e7ef561943eff46d8d9c1ea2d5cb8656cbfab3e11401ff33c553a1",
+      "bytes": 67845
+    },
+    "gallery/assets/upland-bog/lightroom.jpg": {
+      "sha256": "70f80944e1d396081529760a18ad8d278c0eb338188ea432a1e4348e1efdec7f",
+      "bytes": 381249
+    },
+    "gallery/assets/upland-bog/neutral.jpg": {
+      "sha256": "8639696f04f690f4a40a2373eff0879d470ef2068f344074fc8d1cf3ef13e466",
+      "bytes": 311773
+    },
+    "gallery/assets/upland-bog/thumb.jpg": {
+      "sha256": "92dd36ceaa8daecb95242aee03bcfdc81d560d668cf058f738c99c96adf02c9a",
+      "bytes": 44270
+    },
+    "gallery/index.json": {
+      "sha256": "a8158c4e37c3db204a0cd728ff0dcac7ae65d1716249f3ce3b9e6fda8a99930c",
+      "bytes": 56813
+    },
+    "learning/index.json": {
+      "sha256": "7169b1c6cfee82b045833dd42093cae38b743751006b57c1afb90fde8236db84",
+      "bytes": 6198
+    },
+    "performance/index.json": {
+      "sha256": "3ad492f2e1fc4d1a9ce237a61114b1fa3920b1fdfa3656621748f8e695c93304",
+      "bytes": 2272
+    }
+  }
+}

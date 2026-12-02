@@ -2,6 +2,8 @@
 
 Takes raw(ish) still photos (DJI drone DNG + JPEG today; other cameras to follow) and makes them look their best automatically: picks the source, develops the raw, levels and straightens, finds what is in the picture, frames and crops it, labels it. Sister project of [strata-360](../strata-360) (video): same structure, libraries and build.
 
+**Project site (GitHub Pages):** [jburnhams.github.io/strata-stills](https://jburnhams.github.io/strata-stills/) — interactive photo comparisons, held-out learning evaluation, blind preference arena, RAW processor benchmarks, and experiment index (built from `site/` and `publication/releases/latest/`).
+
 ## Quick start
 
 ```bash
