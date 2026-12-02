@@ -13,7 +13,6 @@ import datetime as dt
 import hashlib
 import json
 import pathlib
-import re
 import shutil
 import subprocess
 import sys
@@ -207,7 +206,9 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
             {"name": stem},
         ).fetchone()
 
-        model, lens, iso, focal_mm, f_number, exposure_s = meta_row if meta_row else (None, None, None, None, None, None)
+        model, lens, iso, focal_mm, f_number, exposure_s = (
+            meta_row if meta_row else (None, None, None, None, None, None)
+        )
 
         ref_img = cv2.imread(str(src_dir / "lightroom.jpg"))
         if ref_img is None:
@@ -237,10 +238,7 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
             dw, dh = write_stripped_jpeg(disp_img, OUT_DIR / disp_rel, quality=90)
 
             ih, iw = img.shape[:2]
-            if (ih, iw) != (rh, rw):
-                img_aligned = cv2.resize(img, (rw, rh), interpolation=cv2.INTER_AREA)
-            else:
-                img_aligned = img
+            img_aligned = cv2.resize(img, (rw, rh), interpolation=cv2.INTER_AREA) if (ih, iw) != (rh, rw) else img
             crop_img = img_aligned[y0:y1, x0:x1]
             cw_px, ch_px = write_stripped_jpeg(crop_img, OUT_DIR / crop_rel, quality=92)
 
@@ -567,7 +565,9 @@ def export_learning(conn) -> dict:
             "split_note": "Archive counts (21,367 paired RAWs across 445 shoots) are from the Lightroom pairing pipeline [E2]; the 2,829 held-out count is from the 8–9 November shoot-separated evaluation [E3]. Subsequent filtering changes eligible counts, so train size is not inferred by subtracting 2,829 from 21,367.",
             "cameras": [{"label": str(m), "count": int(c)} for m, c in cam_rows if int(c) > 0],
             "iso_buckets": [{"label": k, "count": iso_map[k]} for k in iso_order if iso_map.get(k, 0) > 0],
-            "years": [{"year": int(y), "count": int(c)} for y, c in year_rows if y is not None and 2008 <= int(y) <= 2026],
+            "years": [
+                {"year": int(y), "count": int(c)} for y, c in year_rows if y is not None and 2008 <= int(y) <= 2026
+            ],
         },
         "held_out_evaluation": {
             "id": "look-neutral-2026-11-09",
@@ -740,7 +740,11 @@ def export_arena(stem_to_public: dict[str, str]) -> dict:
                 "photo_id": pid,
                 "caption": caption,
                 "a": {"variant": left_v, "label": VARIANT_LABELS[left_v], "src": f"gallery/assets/{pid}/{left_v}.jpg"},
-                "b": {"variant": right_v, "label": VARIANT_LABELS[right_v], "src": f"gallery/assets/{pid}/{right_v}.jpg"},
+                "b": {
+                    "variant": right_v,
+                    "label": VARIANT_LABELS[right_v],
+                    "src": f"gallery/assets/{pid}/{right_v}.jpg",
+                },
             }
         )
 
@@ -839,7 +843,11 @@ def export_experiments() -> dict:
                 "date": "2026-11-09",
                 "domain": "Learning",
                 "question": "Does training the look model on neutral RAW renders instead of camera JPEGs improve held-out accuracy?",
-                "approaches": ["Camera-trained XGBoost on neutral", "Neutral-trained XGBoost", "ResNet-18 + features on neutral"],
+                "approaches": [
+                    "Camera-trained XGBoost on neutral",
+                    "Neutral-trained XGBoost",
+                    "ResNet-18 + features on neutral",
+                ],
                 "outcome": "On 2,829 held-out photographs (128 px), mean |ΔL*| dropped from 7.64 to 6.65 (XGBoost) and 6.02 (ResNet-18 + features); colour distance dropped from 6.99 to 6.64 and 6.35.",
                 "decision": "Adopted",
                 "status": "Confirmed (held-out)",
@@ -875,7 +883,11 @@ def export_experiments() -> dict:
                 "date": "2026-11-25",
                 "domain": "RAW Development",
                 "question": "Why did 53 Sony A7C kit-zoom photos fail tone matching, and how should shading correction be bounded?",
-                "approaches": ["No lens profile (name mismatch)", "Unconstrained Lensfun shading", "Capped-gain shading branch"],
+                "approaches": [
+                    "No lens profile (name mismatch)",
+                    "Unconstrained Lensfun shading",
+                    "Capped-gain shading branch",
+                ],
                 "outcome": "On the 53 failed-tone-match kit-zoom photos, tone-match rate rose from 0% to 55% (unconstrained) and 96% (capped-gain).",
                 "decision": "Adopted",
                 "status": "Confirmed (failure slice)",
@@ -911,7 +923,11 @@ def export_experiments() -> dict:
                 "date": "2026-11-11",
                 "domain": "Arena",
                 "question": "How should blind pairwise votes behave when pipeline code changes?",
-                "approaches": ["Discard all votes on code change", "Retain votes within 512 px CIELAB ΔE ≤ 2.3 (≤2% pixels)", "Strict hash match"],
+                "approaches": [
+                    "Discard all votes on code change",
+                    "Retain votes within 512 px CIELAB ΔE ≤ 2.3 (≤2% pixels)",
+                    "Strict hash match",
+                ],
                 "outcome": "Implemented perceptual-tolerance retention with non-destructive superseding (161 of 1,010 historical votes remain current after major look/alignment updates).",
                 "decision": "Adopted (with strict-hash preference for future runs)",
                 "status": "Active",
@@ -923,7 +939,12 @@ def export_experiments() -> dict:
                 "date": "2026-10-22",
                 "domain": "Performance",
                 "question": "Where does end-to-end 48 MP RAW development time go, and how much does PyTorch CUDA acceleration save?",
-                "approaches": ["Original CPU (110 s)", "Optimised CPU (94.5 s)", "RTX 3060 GPU cold (14.4 s)", "RTX 3060 GPU cached (10.0 s)"],
+                "approaches": [
+                    "Original CPU (110 s)",
+                    "Optimised CPU (94.5 s)",
+                    "RTX 3060 GPU cold (14.4 s)",
+                    "RTX 3060 GPU cached (10.0 s)",
+                ],
                 "outcome": "6.6× same-settings CPU→GPU speedup (94.5 s → 14.4 s) and 7.6× overall programme reduction from 110 s, verified against CPU parity tests.",
                 "decision": "Adopted",
                 "status": "Confirmed (representative trial)",
