@@ -85,58 +85,58 @@
         "rows": [
           {
             "program": "camera",
-            "sharp": 65.7,
-            "halo": 48.61,
-            "ring": 18.74,
-            "noise": 1.92,
-            "cnoise": 0.56,
-            "detail": 7.54,
-            "halo/sharp": 0.748
+            "sharp": 18.49,
+            "halo": 20.1,
+            "ring": 5.11,
+            "noise": 0.97,
+            "cnoise": 0.51,
+            "detail": 3.33,
+            "halo/sharp": 1.075
           },
           {
             "program": "new-default",
-            "sharp": 52.03,
-            "halo": 32.82,
-            "ring": 14.23,
-            "noise": 1.27,
-            "cnoise": 0.59,
-            "detail": 8.07,
-            "halo/sharp": 0.636
+            "sharp": 18.88,
+            "halo": 16.87,
+            "ring": 4.72,
+            "noise": 0.73,
+            "cnoise": 0.5,
+            "detail": 3.19,
+            "halo/sharp": 0.904
           },
           {
             "program": "previous-default",
-            "sharp": 47.26,
-            "halo": 43.52,
-            "ring": 13.3,
-            "noise": 1.26,
-            "cnoise": 0.59,
-            "detail": 6.83,
-            "halo/sharp": 0.915
+            "sharp": 17.21,
+            "halo": 19.6,
+            "ring": 4.6,
+            "noise": 0.73,
+            "cnoise": 0.5,
+            "detail": 2.98,
+            "halo/sharp": 1.149
           },
           {
             "program": "rawtherapee",
-            "sharp": 51.57,
-            "halo": 42.07,
-            "ring": 13.44,
-            "noise": 4.43,
-            "cnoise": 1.87,
-            "detail": 2.06,
-            "halo/sharp": 0.815
+            "sharp": 15.91,
+            "halo": 18.47,
+            "ring": 4.56,
+            "noise": 0.96,
+            "cnoise": 0.81,
+            "detail": 2.47,
+            "halo/sharp": 1.194
           },
           {
             "program": "darktable",
-            "sharp": 45.51,
-            "halo": 38.24,
-            "ring": 13.3,
-            "noise": 4.0,
-            "cnoise": 2.21,
-            "detail": 1.93,
-            "halo/sharp": 0.84
+            "sharp": 17.4,
+            "halo": 19.31,
+            "ring": 5.32,
+            "noise": 2.62,
+            "cnoise": 2.04,
+            "detail": 1.81,
+            "halo/sharp": 1.151
           }
         ]
       },
       {
-        "id": "iso_low",
+        "id": "iso_0_250",
         "label": "ISO 0–250 (12)",
         "rows": [
           {
@@ -192,19 +192,228 @@
         ]
       },
       {
-        "id": "iso_mid",
-        "label": "ISO 250–1000 (11)",
-        "rows": []
+        "id": "iso_251_800",
+        "label": "ISO 251–800 (7)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 16.52,
+            "halo": 19.7,
+            "ring": 7.35,
+            "noise": 0.65,
+            "cnoise": 0.47,
+            "detail": 2.77,
+            "halo/sharp": 1.027
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.47,
+            "halo": 16.82,
+            "ring": 6.22,
+            "noise": 0.72,
+            "cnoise": 0.68,
+            "detail": 2.48,
+            "halo/sharp": 0.901
+          },
+          {
+            "program": "previous-default",
+            "sharp": 15.69,
+            "halo": 19.96,
+            "ring": 5.87,
+            "noise": 0.72,
+            "cnoise": 0.68,
+            "detail": 2.24,
+            "halo/sharp": 1.107
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 13.63,
+            "halo": 16.61,
+            "ring": 5.25,
+            "noise": 0.97,
+            "cnoise": 1.01,
+            "detail": 1.78,
+            "halo/sharp": 1.125
+          },
+          {
+            "program": "darktable",
+            "sharp": 16.06,
+            "halo": 18.09,
+            "ring": 5.34,
+            "noise": 0.9,
+            "cnoise": 1.09,
+            "detail": 2.26,
+            "halo/sharp": 1.079
+          }
+        ]
       },
       {
-        "id": "iso_high",
-        "label": "ISO 1000–3200 (14)",
-        "rows": []
+        "id": "iso_801_2500",
+        "label": "ISO 801–2500 (10)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 17.36,
+            "halo": 19.31,
+            "ring": 3.62,
+            "noise": 0.94,
+            "cnoise": 0.54,
+            "detail": 3.0,
+            "halo/sharp": 1.15
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.02,
+            "halo": 15.48,
+            "ring": 3.46,
+            "noise": 0.89,
+            "cnoise": 0.59,
+            "detail": 2.82,
+            "halo/sharp": 0.935
+          },
+          {
+            "program": "previous-default",
+            "sharp": 15.49,
+            "halo": 18.06,
+            "ring": 3.2,
+            "noise": 0.87,
+            "cnoise": 0.59,
+            "detail": 2.56,
+            "halo/sharp": 1.174
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 15.6,
+            "halo": 18.14,
+            "ring": 3.33,
+            "noise": 1.43,
+            "cnoise": 1.11,
+            "detail": 1.82,
+            "halo/sharp": 1.258
+          },
+          {
+            "program": "darktable",
+            "sharp": 15.67,
+            "halo": 18.93,
+            "ring": 3.6,
+            "noise": 2.29,
+            "cnoise": 2.04,
+            "detail": 1.43,
+            "halo/sharp": 1.202
+          }
+        ]
       },
       {
-        "id": "iso_vhigh",
-        "label": "ISO 3200+ (9)",
-        "rows": []
+        "id": "iso_2501_6000",
+        "label": "ISO 2501–6000 (7)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 16.62,
+            "halo": 18.44,
+            "ring": 4.22,
+            "noise": 1.27,
+            "cnoise": 0.63,
+            "detail": 2.68,
+            "halo/sharp": 1.074
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.47,
+            "halo": 16.79,
+            "ring": 3.26,
+            "noise": 0.69,
+            "cnoise": 0.48,
+            "detail": 3.35,
+            "halo/sharp": 0.909
+          },
+          {
+            "program": "previous-default",
+            "sharp": 16.12,
+            "halo": 19.0,
+            "ring": 3.23,
+            "noise": 0.68,
+            "cnoise": 0.48,
+            "detail": 3.04,
+            "halo/sharp": 1.179
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 14.51,
+            "halo": 17.74,
+            "ring": 2.81,
+            "noise": 0.81,
+            "cnoise": 0.78,
+            "detail": 2.57,
+            "halo/sharp": 1.218
+          },
+          {
+            "program": "darktable",
+            "sharp": 15.62,
+            "halo": 18.46,
+            "ring": 4.81,
+            "noise": 3.43,
+            "cnoise": 4.73,
+            "detail": 1.38,
+            "halo/sharp": 1.183
+          }
+        ]
+      },
+      {
+        "id": "iso_6001_plus",
+        "label": "ISO 6001+ (10)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 21.05,
+            "halo": 24.03,
+            "ring": 6.01,
+            "noise": 1.52,
+            "cnoise": 0.51,
+            "detail": 2.9,
+            "halo/sharp": 1.141
+          },
+          {
+            "program": "new-default",
+            "sharp": 19.98,
+            "halo": 18.87,
+            "ring": 4.3,
+            "noise": 0.64,
+            "cnoise": 0.38,
+            "detail": 3.52,
+            "halo/sharp": 1.0
+          },
+          {
+            "program": "previous-default",
+            "sharp": 18.54,
+            "halo": 22.86,
+            "ring": 4.69,
+            "noise": 0.64,
+            "cnoise": 0.38,
+            "detail": 3.21,
+            "halo/sharp": 1.248
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 18.25,
+            "halo": 23.05,
+            "ring": 4.91,
+            "noise": 1.09,
+            "cnoise": 0.67,
+            "detail": 2.6,
+            "halo/sharp": 1.264
+          },
+          {
+            "program": "darktable",
+            "sharp": 21.83,
+            "halo": 25.31,
+            "ring": 7.39,
+            "noise": 5.03,
+            "cnoise": 6.23,
+            "detail": 1.31,
+            "halo/sharp": 1.127
+          }
+        ]
       }
     ]
   },

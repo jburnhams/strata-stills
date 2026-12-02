@@ -179,16 +179,16 @@ def format_exposure(exp_s: float | None) -> str | None:
     return f"1/{round(1.0 / exp_s)}s"
 
 
-def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
+def export_gallery(approved: dict, conn, out_dir: pathlib.Path) -> tuple[dict, dict[str, set[str]]]:
     """Export the 12 visually-reviewed public photos with stripped metadata and detail crops."""
     items = []
-    stem_to_public: dict[str, str] = {}
+    exported_variants: dict[str, set[str]] = {}
     arena_img_root = REPO_ROOT / "out" / "arena" / "img"
 
     for entry in approved["gallery"]:
         pid = entry["public_id"]
         stem = entry["source_stem"]
-        stem_to_public[stem] = pid
+        exported_variants[pid] = set()
         src_dir = arena_img_root / stem
         if not src_dir.exists():
             raise FileNotFoundError(f"Missing arena image directory for {pid}: {src_dir}")
@@ -235,16 +235,17 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
             disp_rel = f"gallery/assets/{pid}/{v}.jpg"
             crop_rel = f"gallery/assets/{pid}/crop-{v}.jpg"
             disp_img = resize_max_side(img, 1400)
-            dw, dh = write_stripped_jpeg(disp_img, OUT_DIR / disp_rel, quality=90)
+            dw, dh = write_stripped_jpeg(disp_img, out_dir / disp_rel, quality=90)
 
             ih, iw = img.shape[:2]
             img_aligned = cv2.resize(img, (rw, rh), interpolation=cv2.INTER_AREA) if (ih, iw) != (rh, rw) else img
             crop_img = img_aligned[y0:y1, x0:x1]
-            cw_px, ch_px = write_stripped_jpeg(crop_img, OUT_DIR / crop_rel, quality=92)
+            cw_px, ch_px = write_stripped_jpeg(crop_img, out_dir / crop_rel, quality=92)
 
             if v != "lightroom":
                 metrics_vs_ref[v] = cielab_metrics(img_aligned, ref_img)
 
+            exported_variants[pid].add(v)
             variants_out.append(
                 {
                     "id": v,
@@ -256,14 +257,14 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
                     "crop_width": cw_px,
                     "crop_height": ch_px,
                     "colour_space": "sRGB",
-                    "sha256": sha256_file(OUT_DIR / disp_rel),
+                    "sha256": sha256_file(out_dir / disp_rel),
                 }
             )
 
         # Thumbnail from auto5 (or lightroom)
         thumb_src = cv2.imread(str(src_dir / ("auto5.jpg" if (src_dir / "auto5.jpg").exists() else "lightroom.jpg")))
         thumb_rel = f"gallery/assets/{pid}/thumb.jpg"
-        tw, th = write_stripped_jpeg(resize_max_side(thumb_src, 480), OUT_DIR / thumb_rel, quality=84)
+        tw, th = write_stripped_jpeg(resize_max_side(thumb_src, 480), out_dir / thumb_rel, quality=84)
 
         items.append(
             {
@@ -279,9 +280,9 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
                 "capture": {
                     "camera": model or "Unknown",
                     "lens": lens,
-                    "iso": int(iso) if iso is not None else None,
-                    "focal_mm": round(float(focal_mm), 1) if focal_mm is not None else None,
-                    "aperture": f"f/{float(f_number):.1f}" if f_number is not None else None,
+                    "iso": int(iso) if iso is not None and int(iso) > 0 else None,
+                    "focal_mm": round(float(focal_mm), 1) if focal_mm is not None and float(focal_mm) > 0 else None,
+                    "aperture": f"f/{float(f_number):.1f}" if f_number is not None and float(f_number) > 0 else None,
                     "exposure": format_exposure(exposure_s),
                 },
                 "thumb_asset": thumb_rel,
@@ -310,18 +311,26 @@ def export_gallery(approved: dict, conn) -> tuple[dict, dict[str, str]]:
         "colour_space_note": "All display variants are stripped sRGB JPEGs (max 1400 px long side, q90) registered on the Lightroom reference frame. Viewers' displays are not calibrated.",
         "items": items,
     }
-    return gallery_doc, stem_to_public
+    return gallery_doc, exported_variants
 
 
 def parse_sharpening_comparison() -> dict:
     """Parse the verified A7C processor comparison tables from docs/sharpening_comparison.md."""
     md = (REPO_ROOT / "docs" / "sharpening_comparison.md").read_text(encoding="utf-8")
     sections: dict[str, list[dict]] = {}
+    in_a7c = False
     current_section: str | None = None
     in_table = False
     headers: list[str] = []
 
     for line in md.splitlines():
+        if line.startswith("## "):
+            in_a7c = line.strip() == "## A7C set"
+            current_section = None
+            in_table = False
+            continue
+        if not in_a7c:
+            continue
         if line.startswith("### "):
             current_section = line[4:].strip()
             in_table = False
@@ -354,15 +363,28 @@ def parse_sharpening_comparison() -> dict:
         "evidence_refs": ["E7"],
         "subsets": [
             {"id": "all", "label": "All A7C (46)", "rows": sections.get("All pictures", [])},
-            {"id": "iso_low", "label": "ISO 0–250 (12)", "rows": sections.get("ISO 0-250 (12 pictures)", [])},
-            {"id": "iso_mid", "label": "ISO 250–1000 (11)", "rows": sections.get("ISO 250-1000 (11 pictures)", [])},
-            {"id": "iso_high", "label": "ISO 1000–3200 (14)", "rows": sections.get("ISO 1000-3200 (14 pictures)", [])},
-            {"id": "iso_vhigh", "label": "ISO 3200+ (9)", "rows": sections.get("ISO 3200+ (9 pictures)", [])},
+            {"id": "iso_0_250", "label": "ISO 0–250 (12)", "rows": sections.get("ISO 0-250 (12 pictures)", [])},
+            {"id": "iso_251_800", "label": "ISO 251–800 (7)", "rows": sections.get("ISO 251-800 (7 pictures)", [])},
+            {
+                "id": "iso_801_2500",
+                "label": "ISO 801–2500 (10)",
+                "rows": sections.get("ISO 801-2500 (10 pictures)", []),
+            },
+            {
+                "id": "iso_2501_6000",
+                "label": "ISO 2501–6000 (7)",
+                "rows": sections.get("ISO 2501-6000 (7 pictures)", []),
+            },
+            {
+                "id": "iso_6001_plus",
+                "label": "ISO 6001+ (10)",
+                "rows": sections.get("ISO 6001-1000000 (10 pictures)", []),
+            },
         ],
     }
 
 
-def export_develop(approved: dict) -> dict:
+def export_develop(approved: dict, out_dir: pathlib.Path) -> dict:
     """Slice registered 1:1 processor comparison crops and summarise RAW quality checks."""
     neutral_assets = REPO_ROOT / "out" / "report" / "neutral" / "assets"
     tile_names = [
@@ -386,7 +408,7 @@ def export_develop(approved: dict) -> dict:
             raise FileNotFoundError(f"Missing neutral report assets for {pid}")
 
         ov_rel = f"develop/assets/{pid}/overview.jpg"
-        ow, oh = write_stripped_jpeg(resize_max_side(ov_img, 960), OUT_DIR / ov_rel, quality=88)
+        ow, oh = write_stripped_jpeg(resize_max_side(ov_img, 960), out_dir / ov_rel, quality=88)
 
         gh, gw = grid_img.shape[:2]
         cell_h = gh // 2
@@ -401,7 +423,7 @@ def export_develop(approved: dict) -> dict:
             x1 = (c + 1) * cell_w
             tile_img = grid_img[y0:y1, x0:x1]
             t_rel = f"develop/assets/{pid}/{tid}.jpg"
-            tw, th = write_stripped_jpeg(tile_img, OUT_DIR / t_rel, quality=94)
+            tw, th = write_stripped_jpeg(tile_img, out_dir / t_rel, quality=94)
             tiles.append(
                 {
                     "id": tid,
@@ -409,7 +431,7 @@ def export_develop(approved: dict) -> dict:
                     "asset": t_rel,
                     "width": tw,
                     "height": th,
-                    "sha256": sha256_file(OUT_DIR / t_rel),
+                    "sha256": sha256_file(out_dir / t_rel),
                 }
             )
 
@@ -680,13 +702,20 @@ def export_learning(conn) -> dict:
     }
 
 
-def export_arena(stem_to_public: dict[str, str]) -> dict:
+def export_arena(exported_variants: dict[str, set[str]]) -> dict:
     """Export the real live arena snapshot using stratastills.arena calculations."""
     st = arena_store.get()
     pool = st.pool()
     votes = st.votes()
     retired = sorted(st.retired())
     current = AR.current_votes(votes, pool)
+
+    latest_ts = max((float(v["t"]) for v in votes if v.get("t") is not None), default=None)
+    snapshot_date = (
+        dt.datetime.fromtimestamp(latest_ts, dt.UTC).strftime("%Y-%m-%d")
+        if latest_ts is not None
+        else dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    )
 
     bt_all = AR.bradley_terry(votes)
     ci_all = AR.bootstrap(votes, n=300)
@@ -734,6 +763,9 @@ def export_arena(stem_to_public: dict[str, str]) -> dict:
     ]
     demo_pairs = []
     for pid, left_v, right_v, caption in demo_specs:
+        avail = exported_variants.get(pid, set())
+        if left_v not in avail or right_v not in avail:
+            continue
         demo_pairs.append(
             {
                 "id": f"demo-{pid}-{left_v}-{right_v}",
@@ -750,7 +782,7 @@ def export_arena(stem_to_public: dict[str, str]) -> dict:
 
     return {
         "schema_version": 1,
-        "snapshot_date": "2026-11-25",
+        "snapshot_date": snapshot_date,
         "evidence_refs": ["E5", "E6"],
         "total_votes": len(votes),
         "current_revision_votes": len(current),
@@ -957,63 +989,79 @@ def export_experiments() -> dict:
 
 def main() -> None:
     approved = tomllib.loads(APPROVED_TOML.read_text(encoding="utf-8"))
-    if OUT_DIR.exists():
-        shutil.rmtree(OUT_DIR)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    staging_dir = OUT_DIR.parent / f".staging-{OUT_DIR.name}"
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir)
+    staging_dir.mkdir(parents=True, exist_ok=True)
 
-    eng = connect(settings.database_url())
-    with eng.connect() as conn:
-        gallery_doc, stem_to_public = export_gallery(approved, conn)
-        learning_doc = export_learning(conn)
+    try:
+        eng = connect(settings.database_url())
+        with eng.connect() as conn:
+            gallery_doc, exported_variants = export_gallery(approved, conn, staging_dir)
+            learning_doc = export_learning(conn)
 
-    develop_doc = export_develop(approved)
-    arena_doc = export_arena(stem_to_public)
-    performance_doc = export_performance()
-    experiments_doc = export_experiments()
+        develop_doc = export_develop(approved, staging_dir)
+        arena_doc = export_arena(exported_variants)
+        performance_doc = export_performance()
+        experiments_doc = export_experiments()
 
-    outputs = {
-        "gallery/index.json": gallery_doc,
-        "develop/index.json": develop_doc,
-        "learning/index.json": learning_doc,
-        "arena/summary.json": arena_doc,
-        "performance/index.json": performance_doc,
-        "experiments/index.json": experiments_doc,
-    }
+        outputs = {
+            "gallery/index.json": gallery_doc,
+            "develop/index.json": develop_doc,
+            "learning/index.json": learning_doc,
+            "arena/summary.json": arena_doc,
+            "performance/index.json": performance_doc,
+            "experiments/index.json": experiments_doc,
+        }
 
-    for rel, doc in outputs.items():
-        p = OUT_DIR / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        for rel, doc in outputs.items():
+            p = staging_dir / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Build file checksum inventory
-    files_manifest = {}
-    for f in sorted(OUT_DIR.rglob("*")):
-        if f.is_file() and f.name != "manifest.json":
-            rel = f.relative_to(OUT_DIR).as_posix()
-            files_manifest[rel] = {
-                "sha256": sha256_file(f),
-                "bytes": f.stat().st_size,
-            }
+        # Build file checksum inventory
+        manifest_path = staging_dir / "manifest.json"
+        files_manifest = {}
+        for f in sorted(staging_dir.rglob("*")):
+            if f.is_file() and f != manifest_path:
+                rel = f.relative_to(staging_dir).as_posix()
+                files_manifest[rel] = {
+                    "sha256": sha256_file(f),
+                    "bytes": f.stat().st_size,
+                }
 
-    manifest = {
-        "schema_version": 1,
-        "snapshot_id": f"stills-{approved['reviewed_at']}-{git_commit()}",
-        "source_commit": git_commit(),
-        "exported_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "reviewed_at": approved["reviewed_at"],
-        "licence_ref": approved["licence_ref"],
-        "data": {
-            "gallery": "gallery/index.json",
-            "develop": "develop/index.json",
-            "learning": "learning/index.json",
-            "arena": "arena/summary.json",
-            "performance": "performance/index.json",
-            "experiments": "experiments/index.json",
-        },
-        "evidence": EVIDENCE_INDEX,
-        "files": files_manifest,
-    }
-    (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        manifest = {
+            "schema_version": 1,
+            "snapshot_id": f"stills-{approved['reviewed_at']}-{git_commit()}",
+            "source_commit": git_commit(),
+            "exported_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "reviewed_at": approved["reviewed_at"],
+            "licence_ref": approved["licence_ref"],
+            "data": {
+                "gallery": "gallery/index.json",
+                "develop": "develop/index.json",
+                "learning": "learning/index.json",
+                "arena": "arena/summary.json",
+                "performance": "performance/index.json",
+                "experiments": "experiments/index.json",
+            },
+            "evidence": EVIDENCE_INDEX,
+            "files": files_manifest,
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        backup_dir = OUT_DIR.parent / f".backup-{OUT_DIR.name}"
+        if backup_dir.exists():
+            shutil.rmtree(backup_dir)
+        if OUT_DIR.exists():
+            OUT_DIR.rename(backup_dir)
+        staging_dir.rename(OUT_DIR)
+        if backup_dir.exists():
+            shutil.rmtree(backup_dir)
+    except Exception:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir)
+        raise
 
     total_bytes = sum(v["bytes"] for v in files_manifest.values())
     print(f"Exported {len(files_manifest)} files ({total_bytes / (1024 * 1024):.2f} MB) to {OUT_DIR}")

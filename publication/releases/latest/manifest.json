@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "snapshot_id": "stills-2026-12-02-f1cd6f7",
-  "source_commit": "f1cd6f7",
-  "exported_at": "2026-12-02T23:03:02Z",
+  "snapshot_id": "stills-2026-12-02-6354da3",
+  "source_commit": "6354da3",
+  "exported_at": "2026-12-02T23:54:05Z",
   "reviewed_at": "2026-12-02",
   "licence_ref": "Author-owned personal photographs; licensed for display on this project site only.",
   "data": {
@@ -97,7 +97,7 @@
   ],
   "files": {
     "arena/summary.json": {
-      "sha256": "29c3464cb12fdd2c7d18830f5a9de966f0901819786ae6195d1b77a11f8c059a",
+      "sha256": "91a5eb4e634cd9b698b2f83fa525035cc90a618467c3f485e1b8aa7ffc17a0ba",
       "bytes": 9280
     },
     "develop/assets/cat-fabric/camera.jpg": {
@@ -173,8 +173,8 @@
       "bytes": 22610
     },
     "develop/index.json": {
-      "sha256": "3aa077b6e41ff635e24d41559863941f2cd20480aa4c56594f904522902408a4",
-      "bytes": 13772
+      "sha256": "81ae50a0edc47af0a54b7d2283c73451510362ea46750c1cb436909c757e4525",
+      "bytes": 19076
     },
     "experiments/index.json": {
       "sha256": "9ff753d9222e2ddb5bd3b1cef4e6820088f631c4580c01e8f393b0cc3e29d04c",
@@ -805,8 +805,8 @@
       "bytes": 44270
     },
     "gallery/index.json": {
-      "sha256": "a8158c4e37c3db204a0cd728ff0dcac7ae65d1716249f3ce3b9e6fda8a99930c",
-      "bytes": 56813
+      "sha256": "a7b71fe21a1cbb960c7d51dacbc2861961962a8a40204b99a28a6ef8e25a5ca4",
+      "bytes": 56811
     },
     "learning/index.json": {
       "sha256": "7169b1c6cfee82b045833dd42093cae38b743751006b57c1afb90fde8236db84",

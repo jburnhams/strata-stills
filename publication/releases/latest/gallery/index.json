@@ -156,8 +156,8 @@
         "camera": "NEX-5N",
         "lens": "----",
         "iso": 800,
-        "focal_mm": 0.0,
-        "aperture": "f/0.0",
+        "focal_mm": null,
+        "aperture": null,
         "exposure": "1/60s"
       },
       "thumb_asset": "gallery/assets/tabby-eyes/thumb.jpg",

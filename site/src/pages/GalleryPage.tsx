@@ -17,7 +17,14 @@ export function GalleryPage({ bundle }: { bundle: SiteBundle }) {
 
   const [cameraFilter, setCameraFilter] = React.useState("all");
   const [lightingFilter, setLightingFilter] = React.useState("all");
-  const [outcomeFilter, setOutcomeFilter] = React.useState(searchParams.get("outcome") ?? "all");
+  const outcomeFilter = searchParams.get("outcome") ?? "all";
+
+  const setOutcomeFilter = (val: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (val === "all") next.delete("outcome");
+    else next.set("outcome", val);
+    setSearchParams(next, { replace: true });
+  };
 
   const filtered = React.useMemo(
     () =>
@@ -117,7 +124,7 @@ export function GalleryPage({ bundle }: { bundle: SiteBundle }) {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6" role="listbox" aria-label="Public gallery photographs">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6" role="group" aria-label="Public gallery photographs">
             {filtered.map((item) => {
               const isSelected = item.id === selected.id;
               const badge = OUTCOME_TONE[item.outcome];
@@ -127,8 +134,7 @@ export function GalleryPage({ bundle }: { bundle: SiteBundle }) {
                 <button
                   key={item.id}
                   type="button"
-                  role="option"
-                  aria-selected={isSelected}
+                  aria-pressed={isSelected}
                   onClick={() => selectPhoto(item.id)}
                   className={`group flex flex-col overflow-hidden rounded-surface border text-left transition-state focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                     isSelected ? "border-primary bg-accent/40 ring-1 ring-ring" : "border-border bg-card hover:border-foreground/30"

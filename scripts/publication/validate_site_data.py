@@ -12,11 +12,11 @@ import sys
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_RELEASE_DIR = REPO_ROOT / "publication" / "releases" / "latest"
 
-# Patterns that must NEVER appear in any public JSON file
+# Patterns that must NEVER appear in any public JSON file (including inside underscore-delimited stems)
 FORBIDDEN_PATTERNS = [
-    (re.compile(r"\bDSC\d{4,}\b"), "Camera filename (DSC...)"),
-    (re.compile(r"\bIMG_\d{4,}\b"), "Camera filename (IMG_...)"),
-    (re.compile(r"\bDJI_\d{8,}"), "Drone filename (DJI_...)"),
+    (re.compile(r"(?:^|[^A-Za-z0-9])DSC\d{4,}(?:$|[^A-Za-z0-9])"), "Camera filename (DSC...)"),
+    (re.compile(r"(?:^|[^A-Za-z0-9])IMG_\d{4,}(?:$|[^A-Za-z0-9])"), "Camera filename (IMG_...)"),
+    (re.compile(r"(?:^|[^A-Za-z0-9])DJI_\d{8,}"), "Drone filename (DJI_...)"),
     (re.compile(r"/home/[a-zA-Z0-9_-]+"), "Local home directory path"),
     (re.compile(r"postgres(?:ql)?://"), "Database connection string"),
     (re.compile(r"STRATASTILLS_DATABASE_URL"), "Database environment variable"),
@@ -38,26 +38,49 @@ def check_jpeg_stripped(path: pathlib.Path) -> list[str]:
     if not data.startswith(b"\xff\xd8"):
         return [f"{path}: not a valid JPEG"]
     i = 2
-    while i + 4 <= len(data):
+    while i + 2 <= len(data):
         if data[i] != 0xFF:
             break
-        marker = data[i + 1]
+        while i < len(data) and data[i] == 0xFF:
+            i += 1
+        if i >= len(data):
+            break
+        marker = data[i]
+        i += 1
         if marker == 0xDA:  # Start of Scan (image data)
             break
-        if marker in (0xD8, 0xD9) or (0xD0 <= marker <= 0xD7):
-            i += 2
+        if marker in (0x00, 0x01, 0xD8, 0xD9) or (0xD0 <= marker <= 0xD7):
             continue
-        seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
-        seg_payload = data[i + 4 : i + 2 + seg_len]
-        if marker == 0xE1:  # APP1 (EXIF or XMP)
+        if i + 2 > len(data):
+            break
+        seg_len = int.from_bytes(data[i : i + 2], "big")
+        if seg_len < 2 or i + seg_len > len(data):
+            errors.append(f"{path}: truncated JPEG segment 0xFF{marker:02X}")
+            break
+        seg_payload = data[i + 2 : i + seg_len]
+        if marker == 0xE1:  # APP1 (EXIF, XMP, or ExtendedXMP)
             if seg_payload.startswith(b"Exif\x00\x00"):
                 errors.append(f"{path}: contains EXIF segment (APP1)")
-            elif b"http://ns.adobe.com/xap" in seg_payload:
-                errors.append(f"{path}: contains XMP segment (APP1)")
+            elif b"http://ns.adobe.com/xap" in seg_payload or b"http://ns.adobe.com/xmp/extension/" in seg_payload:
+                errors.append(f"{path}: contains XMP/ExtendedXMP segment (APP1)")
         elif marker == 0xED:  # APP13 (IPTC / Photoshop)
             errors.append(f"{path}: contains IPTC/Photoshop segment (APP13)")
-        i += 2 + seg_len
+        i += seg_len
     return errors
+
+
+def scan_decoded_strings(obj, rel: str, errors: list[str]) -> None:
+    if isinstance(obj, str):
+        for pat, desc in FORBIDDEN_PATTERNS:
+            if pat.search(obj):
+                errors.append(f"Privacy leak in {rel} (decoded string): matched {desc}")
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            scan_decoded_strings(str(k), rel, errors)
+            scan_decoded_strings(v, rel, errors)
+    elif isinstance(obj, list):
+        for v in obj:
+            scan_decoded_strings(v, rel, errors)
 
 
 def collect_evidence_refs(obj, found: set[str]) -> None:
@@ -84,9 +107,7 @@ def validate(release_dir: pathlib.Path) -> list[str]:
 
     # 1. Verify every listed file exists and matches SHA-256
     actual_files = {
-        p.relative_to(release_dir).as_posix()
-        for p in release_dir.rglob("*")
-        if p.is_file() and p.name != "manifest.json"
+        p.relative_to(release_dir).as_posix() for p in release_dir.rglob("*") if p.is_file() and p != manifest_path
     }
     manifest_files = set(files_meta.keys())
     for missing in sorted(manifest_files - actual_files):
@@ -112,13 +133,15 @@ def validate(release_dir: pathlib.Path) -> list[str]:
                 if pat.search(raw):
                     errors.append(f"Privacy leak in {rel}: matched {desc}")
             doc = json.loads(raw)
+            scan_decoded_strings(doc, rel, errors)
             collect_evidence_refs(doc, referenced_evidence)
 
-    # Also scan manifest.json itself for privacy leaks
+    # Also scan manifest.json itself (raw and decoded) for privacy leaks
     manifest_raw = manifest_path.read_text(encoding="utf-8")
     for pat, desc in FORBIDDEN_PATTERNS:
         if pat.search(manifest_raw):
             errors.append(f"Privacy leak in manifest.json: matched {desc}")
+    scan_decoded_strings(manifest, "manifest.json", errors)
 
     # 2. Verify all evidence_refs resolve
     for ref in sorted(referenced_evidence):
