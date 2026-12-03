@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "snapshot_date": "2026-11-15",
+  "evidence_refs": [
+    "E5",
+    "E6"
+  ],
+  "total_votes": 1010,
+  "current_revision_votes": 161,
+  "superseded_votes": 849,
+  "distinct_images_voted": 639,
+  "distinct_images_current": 158,
+  "pool_size": 592,
+  "photographer_count": 1,
+  "retired_variants": [
+    "auto2",
+    "auto3",
+    "auto4",
+    "auto6"
+  ],
+  "side_advantage_odds": 1.207,
+  "sampling_note": "Pairs are adaptively sampled to prioritise informative differences, cast by one photographer. Bradley–Terry intervals are 300-resample bootstrap estimates over votes; they describe one photographer's consistency rather than a population preference.",
+  "version_policy": {
+    "resolution_px": 512,
+    "cielab_delta_e_threshold": 2.3,
+    "max_changed_pixel_pct": 2.0,
+    "note": "Historical retention rule [E6]: when a render changes, the old and new 512 px CIELAB renders are compared; if at most 2% of pixels exceed ΔE 2.3, prior votes are retained, otherwise they are marked superseded (never deleted)."
+  },
+  "ratings": [
+    {
+      "id": "auto7",
+      "label": "Learned (auto7)",
+      "rating": 1696.5,
+      "ci_low": 1519.3,
+      "ci_high": 1907.7,
+      "votes": 11,
+      "retired": false
+    },
+    {
+      "id": "lightroom",
+      "label": "Lightroom reference",
+      "rating": 1673.0,
+      "ci_low": 1632.1,
+      "ci_high": 1716.4,
+      "votes": 309,
+      "retired": false
+    },
+    {
+      "id": "auto5",
+      "label": "Learned (auto5)",
+      "rating": 1619.8,
+      "ci_low": 1573.0,
+      "ci_high": 1665.5,
+      "votes": 253,
+      "retired": false
+    },
+    {
+      "id": "auto1",
+      "label": "Learned (auto1)",
+      "rating": 1566.7,
+      "ci_low": 1521.6,
+      "ci_high": 1609.6,
+      "votes": 190,
+      "retired": false
+    },
+    {
+      "id": "auto2",
+      "label": "auto2",
+      "rating": 1546.0,
+      "ci_low": 1496.2,
+      "ci_high": 1592.1,
+      "votes": 184,
+      "retired": true
+    },
+    {
+      "id": "auto3",
+      "label": "auto3",
+      "rating": 1516.0,
+      "ci_low": 1468.9,
+      "ci_high": 1558.5,
+      "votes": 252,
+      "retired": true
+    },
+    {
+      "id": "auto6",
+      "label": "auto6",
+      "rating": 1486.2,
+      "ci_low": 1440.0,
+      "ci_high": 1529.9,
+      "votes": 256,
+      "retired": true
+    },
+    {
+      "id": "auto4",
+      "label": "auto4",
+      "rating": 1480.6,
+      "ci_low": 1439.1,
+      "ci_high": 1516.4,
+      "votes": 255,
+      "retired": true
+    },
+    {
+      "id": "neutral",
+      "label": "Neutral RAW",
+      "rating": 1213.3,
+      "ci_low": 1139.8,
+      "ci_high": 1277.1,
+      "votes": 146,
+      "retired": false
+    },
+    {
+      "id": "camera",
+      "label": "Camera JPEG",
+      "rating": 1202.0,
+      "ci_low": 1129.6,
+      "ci_high": 1256.9,
+      "votes": 164,
+      "retired": false
+    }
+  ],
+  "pairs": [
+    {
+      "a": "auto1",
+      "b": "auto2",
+      "aWins": 9,
+      "bWins": 11,
+      "ties": 1
+    },
+    {
+      "a": "auto1",
+      "b": "auto3",
+      "aWins": 13,
+      "bWins": 11,
+      "ties": 3
+    },
+    {
+      "a": "auto1",
+      "b": "auto4",
+      "aWins": 16,
+      "bWins": 9,
+      "ties": 0
+    },
+    {
+      "a": "auto1",
+      "b": "auto5",
+      "aWins": 5,
+      "bWins": 11,
+      "ties": 0
+    },
+    {
+      "a": "auto1",
+      "b": "auto6",
+      "aWins": 13,
+      "bWins": 12,
+      "ties": 0
+    },
+    {
+      "a": "auto1",
+      "b": "auto7",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "a": "auto1",
+      "b": "camera",
+      "aWins": 24,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "a": "auto1",
+      "b": "lightroom",
+      "aWins": 12,
+      "bWins": 18,
+      "ties": 1
+    },
+    {
+      "a": "auto1",
+      "b": "neutral",
+      "aWins": 19,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "auto3",
+      "aWins": 14,
+      "bWins": 11,
+      "ties": 1
+    },
+    {
+      "a": "auto2",
+      "b": "auto4",
+      "aWins": 13,
+      "bWins": 11,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "auto5",
+      "aWins": 10,
+      "bWins": 12,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "auto6",
+      "aWins": 11,
+      "bWins": 10,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "auto7",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "camera",
+      "aWins": 21,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto2",
+      "b": "lightroom",
+      "aWins": 7,
+      "bWins": 17,
+      "ties": 1
+    },
+    {
+      "a": "auto2",
+      "b": "neutral",
+      "aWins": 18,
+      "bWins": 3,
+      "ties": 0
+    },
+    {
+      "a": "auto3",
+      "b": "auto4",
+      "aWins": 18,
+      "bWins": 20,
+      "ties": 1
+    },
+    {
+      "a": "auto3",
+      "b": "auto5",
+      "aWins": 7,
+      "bWins": 21,
+      "ties": 1
+    },
+    {
+      "a": "auto3",
+      "b": "auto6",
+      "aWins": 24,
+      "bWins": 16,
+      "ties": 0
+    },
+    {
+      "a": "auto3",
+      "b": "auto7",
+      "aWins": 1,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto3",
+      "b": "camera",
+      "aWins": 19,
+      "bWins": 6,
+      "ties": 0
+    },
+    {
+      "a": "auto3",
+      "b": "lightroom",
+      "aWins": 15,
+      "bWins": 25,
+      "ties": 0
+    },
+    {
+      "a": "auto3",
+      "b": "neutral",
+      "aWins": 21,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto4",
+      "b": "auto5",
+      "aWins": 16,
+      "bWins": 34,
+      "ties": 2
+    },
+    {
+      "a": "auto4",
+      "b": "auto6",
+      "aWins": 15,
+      "bWins": 16,
+      "ties": 2
+    },
+    {
+      "a": "auto4",
+      "b": "auto7",
+      "aWins": 1,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto4",
+      "b": "camera",
+      "aWins": 12,
+      "bWins": 3,
+      "ties": 0
+    },
+    {
+      "a": "auto4",
+      "b": "lightroom",
+      "aWins": 11,
+      "bWins": 43,
+      "ties": 0
+    },
+    {
+      "a": "auto4",
+      "b": "neutral",
+      "aWins": 7,
+      "bWins": 3,
+      "ties": 0
+    },
+    {
+      "a": "auto5",
+      "b": "auto6",
+      "aWins": 33,
+      "bWins": 16,
+      "ties": 0
+    },
+    {
+      "a": "auto5",
+      "b": "auto7",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "a": "auto5",
+      "b": "camera",
+      "aWins": 14,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto5",
+      "b": "lightroom",
+      "aWins": 22,
+      "bWins": 33,
+      "ties": 0
+    },
+    {
+      "a": "auto5",
+      "b": "neutral",
+      "aWins": 12,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "a": "auto6",
+      "b": "auto7",
+      "aWins": 0,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto6",
+      "b": "camera",
+      "aWins": 13,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "auto6",
+      "b": "lightroom",
+      "aWins": 12,
+      "bWins": 44,
+      "ties": 0
+    },
+    {
+      "a": "auto6",
+      "b": "neutral",
+      "aWins": 13,
+      "bWins": 2,
+      "ties": 0
+    },
+    {
+      "a": "camera",
+      "b": "lightroom",
+      "aWins": 1,
+      "bWins": 24,
+      "ties": 0
+    },
+    {
+      "a": "camera",
+      "b": "neutral",
+      "aWins": 10,
+      "bWins": 9,
+      "ties": 2
+    },
+    {
+      "a": "lightroom",
+      "b": "neutral",
+      "aWins": 19,
+      "bWins": 4,
+      "ties": 0
+    }
+  ],
+  "demo_pairs": [
+    {
+      "id": "demo-fountain-evening-neutral-auto5",
+      "photo_id": "fountain-evening",
+      "caption": "Evening park fountain — neutral RAW vs learned auto5",
+      "a": {
+        "variant": "neutral",
+        "label": "Neutral RAW",
+        "src": "gallery/assets/fountain-evening/neutral.jpg"
+      },
+      "b": {
+        "variant": "auto5",
+        "label": "Learned (auto5)",
+        "src": "gallery/assets/fountain-evening/auto5.jpg"
+      }
+    },
+    {
+      "id": "demo-mossy-kitten-neutral-auto5",
+      "photo_id": "mossy-kitten",
+      "caption": "ISO 3200 kitten in stone wall — neutral RAW vs learned auto5",
+      "a": {
+        "variant": "neutral",
+        "label": "Neutral RAW",
+        "src": "gallery/assets/mossy-kitten/neutral.jpg"
+      },
+      "b": {
+        "variant": "auto5",
+        "label": "Learned (auto5)",
+        "src": "gallery/assets/mossy-kitten/auto5.jpg"
+      }
+    },
+    {
+      "id": "demo-heron-profile-camera-auto5",
+      "photo_id": "heron-profile",
+      "caption": "Grey heron over lily pads — Camera JPEG vs learned auto5",
+      "a": {
+        "variant": "camera",
+        "label": "Camera JPEG",
+        "src": "gallery/assets/heron-profile/camera.jpg"
+      },
+      "b": {
+        "variant": "auto5",
+        "label": "Learned (auto5)",
+        "src": "gallery/assets/heron-profile/auto5.jpg"
+      }
+    },
+    {
+      "id": "demo-glazed-dome-auto5-lightroom",
+      "photo_id": "glazed-dome",
+      "caption": "Backlit glazed dome (hard case) — learned auto5 vs Lightroom reference",
+      "a": {
+        "variant": "auto5",
+        "label": "Learned (auto5)",
+        "src": "gallery/assets/glazed-dome/auto5.jpg"
+      },
+      "b": {
+        "variant": "lightroom",
+        "label": "Lightroom reference",
+        "src": "gallery/assets/glazed-dome/lightroom.jpg"
+      }
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+# Explicit allowlist for the public strata-stills GitHub Pages snapshot.
+# Every source photograph listed here was visually inspected on 2026-12-02:
+# zero recognizable people, zero private addresses, zero sensitive documents.
+# All exported derivatives are re-encoded to sRGB JPEG with EXIF/XMP/IPTC/GPS stripped
+# and renamed to opaque public IDs so private archive filenames never leave the machine.
+
+schema_version = 1
+reviewed_at = "2026-12-02"
+licence_ref = "Author-owned personal photographs; licensed for display on this project site only."
+
+[[gallery]]
+public_id = "fountain-evening"
+source_stem = "2024-08-21_DSC07369"
+title = "Park fountain in evening light"
+selection_kind = "hero"
+selection_reason = "Selected for illustration: clear tone and colour recovery from flat neutral RAW to golden-hour greens and stone contrast."
+outcome = "improvement"
+lighting = "daylight"
+subject = "architecture"
+crop_box = [0.22, 0.34, 0.42, 0.42]
+crop_label = "Fountain jet and balustrade detail"
+observation = "Neutral develop renders the stonework and foliage flat and cool (ΔE 17.74 vs Lightroom). auto5 recovers warm evening greens and shadow separation (ΔE 7.93)."
+
+[[gallery]]
+public_id = "tabby-eyes"
+source_stem = "2012-06-01_DSC01394"
+title = "Tabby cat close-up"
+selection_kind = "representative"
+selection_reason = "High-detail fur and teal-green eye colour at ISO 800 on NEX-5N."
+outcome = "improvement"
+lighting = "daylight"
+subject = "cat"
+crop_box = [0.46, 0.22, 0.36, 0.36]
+crop_label = "Eye iris and fur texture"
+observation = "auto5 reduces colour distance from 7.99 to 5.66 while preserving fine fur micro-contrast and teal iris saturation."
+
+[[gallery]]
+public_id = "mossy-kitten"
+source_stem = "2013-10-19_DSC08279"
+title = "Kitten in mossy stone wall"
+selection_kind = "representative"
+selection_reason = "High-ISO (3200) shaded outdoor scene on NEX-5N where neutral looks washed out."
+outcome = "improvement"
+lighting = "low_light"
+subject = "cat"
+crop_box = [0.30, 0.30, 0.34, 0.34]
+crop_label = "Whiskers and dark fur at ISO 3200"
+observation = "At ISO 3200, auto5 halves both lightness error (5.95 → 2.87) and colour distance (11.77 → 5.91), deepening the shadow cavity without crushing fur detail."
+
+[[gallery]]
+public_id = "basket-kitten"
+source_stem = "2014-10-16_DSC00522"
+title = "Tabby kitten in wicker basket"
+selection_kind = "representative"
+selection_reason = "Indoor window light with warm terracotta tiles and fine woven basket texture."
+outcome = "improvement"
+lighting = "indoor"
+subject = "cat"
+crop_box = [0.22, 0.28, 0.36, 0.36]
+crop_label = "Kitten face and wicker weave"
+observation = "Mixed indoor daylight and warm floor bounce; auto5 trims colour distance from 11.70 to 10.26 while keeping highlight roll-off on the sunlit tiles."
+
+[[gallery]]
+public_id = "heron-profile"
+source_stem = "2023-07-12_DSC03858"
+title = "Grey heron over lily pads"
+selection_kind = "representative"
+selection_reason = "Sony A7C telephoto wildlife shot with bright plumage against dark pond water."
+outcome = "improvement"
+lighting = "daylight"
+subject = "wildlife"
+crop_box = [0.34, 0.10, 0.34, 0.34]
+crop_label = "Plumage and eye detail"
+observation = "auto5 cuts colour distance from 14.00 to 8.88 and deepens the dark pond reflection without clipping the white neck feathers."
+
+[[gallery]]
+public_id = "red-flowers"
+source_stem = "2024-08-21_DSC07358"
+title = "Dark red blossoms in shallow focus"
+selection_kind = "representative"
+selection_reason = "Sony A7C macro-style shot testing saturated reds against soft green bokeh."
+outcome = "improvement"
+lighting = "daylight"
+subject = "nature"
+crop_box = [0.16, 0.24, 0.38, 0.38]
+crop_label = "Petals and thin stems"
+observation = "Lightness error drops from 10.84 to 7.34 and colour distance from 19.66 to 12.44; learned tone curve adds depth to the background bokeh."
+
+[[gallery]]
+public_id = "banyan-dusk"
+source_stem = "2016-02-11_DSC07361"
+title = "Banyan tree aerial roots at dusk"
+selection_kind = "hard_case"
+selection_reason = "High-ISO (3200) mixed artificial uplighting and twilight sky on NEX-5N."
+outcome = "improvement"
+lighting = "night"
+subject = "nature"
+crop_box = [0.28, 0.26, 0.40, 0.40]
+crop_label = "Bark and hanging roots at ISO 3200"
+observation = "Mixed tungsten uplighting and dusk sky: auto5 reduces colour distance from 14.98 to 11.19, though warm bark saturation still trails the manual Lightroom edit."
+
+[[gallery]]
+public_id = "harbour-gull"
+source_stem = "2013-04-16_DSC05988"
+title = "Motorboat and gull in calm estuary"
+selection_kind = "representative"
+selection_reason = "Bright coastal daylight with clean white hull highlights and blue water."
+outcome = "improvement"
+lighting = "daylight"
+subject = "seascape"
+crop_box = [0.26, 0.36, 0.34, 0.34]
+crop_label = "Gull and cabin roof highlights"
+observation = "Subtle daylight correction: colour distance drops from 7.66 to 6.04 while keeping the white cabin highlights cleanly separated."
+
+[[gallery]]
+public_id = "upland-bog"
+source_stem = "2013-10-19_DSC08303"
+title = "Upland bog pond and valley"
+selection_kind = "representative"
+selection_reason = "Overcast landscape with muted greens, peat tones, and misty distant hills."
+outcome = "improvement"
+lighting = "daylight"
+subject = "landscape"
+crop_box = [0.38, 0.56, 0.38, 0.38]
+crop_label = "Pond edge and heather texture"
+observation = "Overcast landscape where subtle contrast matters: auto5 reduces colour distance from 7.92 to 5.25 without pushing the distant mist too dark."
+
+[[gallery]]
+public_id = "heron-reeds"
+source_stem = "2023-07-12_DSC03852"
+title = "Grey heron beside reeds"
+selection_kind = "non_improvement"
+selection_reason = "Included as a non-improvement: auto5 slightly increases colour distance over neutral."
+outcome = "non_improvement"
+lighting = "daylight"
+subject = "wildlife"
+crop_box = [0.24, 0.14, 0.40, 0.40]
+crop_label = "Head feathers and reed backdrop"
+observation = "Non-improvement: lightness error nudges down (7.70 → 7.17) but colour distance worsens slightly (12.99 → 13.33) due to warmer reed greens than the reference."
+
+[[gallery]]
+public_id = "glazed-dome"
+source_stem = "2023-01-22_DSC00236"
+title = "Ornate glazed dome ceiling"
+selection_kind = "failure"
+selection_reason = "Included as a failure case: extreme backlit dynamic range where the learned look barely moves toward the manual edit."
+outcome = "failure"
+lighting = "indoor"
+subject = "architecture"
+crop_box = [0.34, 0.34, 0.34, 0.34]
+crop_label = "Central boss and backlit glazing"
+observation = "Failure case: neutral ΔL* is 20.86 and auto5 remains 20.73 (ΔE 24.22 → 23.18). The global look model cannot replicate heavy local highlight/shadow recovery in extreme backlighting."
+
+[[gallery]]
+public_id = "candle-shrine"
+source_stem = "2016-07-09_DSC09614"
+title = "Candlelit stone basin"
+selection_kind = "failure"
+selection_reason = "Included as a hard dark-scene failure: ISO 3200 dim chamber with warm candle reflection."
+outcome = "failure"
+lighting = "night"
+subject = "architecture"
+crop_box = [0.32, 0.32, 0.38, 0.38]
+crop_label = "Lantern reflection and wet stonework"
+observation = "Hard dark scene at ISO 3200: residual error stays high (ΔE 16.55 → 13.74). Intentionally dark scenes remain a documented weakness of global brightness prediction."
+
+[[develop_crops]]
+public_id = "goose-feathers"
+source_stem = "2023-05-24_DSC01839"
+title = "Egyptian goose — feather detail (2× magnified crop)"
+camera = "Sony ILCE-7C"
+note = "Registered 2× magnified crop (200×140 source pixels from the 3000 px neutral report). Camera JPEG shows blockiness; darktable is softer; RawTherapee and Strata Stills preserve individual feather barbs."
+
+[[develop_crops]]
+public_id = "cat-fabric"
+source_stem = "2023-08-06_DSC03900"
+title = "Tabby cat on chair — woven fabric (2× magnified crop)"
+camera = "Sony ILCE-7C"
+note = "Registered 2× magnified crop (200×140 source pixels) of high-frequency chair weave. Demonstrates activity-masked sharpening resolving fine textile pattern without amplifying flat-area noise."

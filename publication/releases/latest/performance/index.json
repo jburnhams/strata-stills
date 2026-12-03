@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "evidence_refs": [
+    "E10"
+  ],
+  "hardware": "NVIDIA RTX 3060 (12 GB VRAM) + desktop CPU",
+  "workload": "48 MP RAW end-to-end development trial (docs/progress.md, 2026-10-22)",
+  "caveat": "Representative single-image historical timings, not distributional latency percentiles. Same-settings CPU vs GPU speedup is 94.5 / 14.4 ≈ 6.6×; total before/after programme speedup including CPU work elimination is 110 / 14.4 ≈ 7.6×. Cached run skips detail analysis and is a different workload.",
+  "runs": [
+    {
+      "id": "original",
+      "label": "Original CPU pipeline",
+      "seconds": 110.0,
+      "workload_note": "Before redundant-work elimination and GPU port",
+      "speedup_vs_original": 1.0,
+      "is_cached": false
+    },
+    {
+      "id": "opt-cpu",
+      "label": "Optimised CPU path",
+      "seconds": 94.5,
+      "workload_note": "Same pipeline settings on CPU after removing repeated work",
+      "speedup_vs_original": 1.16,
+      "is_cached": false
+    },
+    {
+      "id": "gpu-cold",
+      "label": "Optimised GPU path (cold)",
+      "seconds": 14.4,
+      "workload_note": "PyTorch CUDA on RTX 3060, full end-to-end run",
+      "speedup_vs_original": 7.64,
+      "is_cached": false
+    },
+    {
+      "id": "gpu-cached",
+      "label": "GPU path (detail cached)",
+      "seconds": 10.0,
+      "workload_note": "Reuses cached detail-analysis stage (different workload)",
+      "speedup_vs_original": 11.0,
+      "is_cached": true
+    }
+  ],
+  "engineering_notes": [
+    {
+      "title": "CPU/GPU numerical equivalence",
+      "detail": "The PyTorch GPU path is validated against the CPU reference implementation via automated parity checks (scripts/gpu_parity.py) to ensure visual and numerical consistency."
+    },
+    {
+      "title": "Memory-aware tiled processing",
+      "detail": "Large sensors and panoramas exceeding single-pass VRAM budgets fall back to overlapping tiles (src/stratastills/gpu_tiled.py and cpu_tiled.py) with seam-free blending."
+    },
+    {
+      "title": "Hardware measurement scope",
+      "detail": "Benchmarked timings above are measured on CUDA (RTX 3060) and desktop CPU. Code paths for Apple MPS exist with historical caveats and are not claimed as benchmarked here."
+    }
+  ]
+}

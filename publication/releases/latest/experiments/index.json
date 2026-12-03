@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "exp-neutral-input-training",
+      "date": "2026-11-09",
+      "domain": "Learning",
+      "question": "Does training the look model on neutral RAW renders instead of camera JPEGs improve held-out accuracy?",
+      "approaches": [
+        "Camera-trained XGBoost on neutral",
+        "Neutral-trained XGBoost",
+        "ResNet-18 + features on neutral"
+      ],
+      "outcome": "On 2,829 held-out photographs (128 px), mean |ΔL*| dropped from 7.64 to 6.65 (XGBoost) and 6.02 (ResNet-18 + features); colour distance dropped from 6.99 to 6.64 and 6.35.",
+      "decision": "Adopted",
+      "status": "Confirmed (held-out)",
+      "limitation": "Historical 128 px aggregate; split manifest and shoot-cluster bootstrap CIs are not yet exported as per-image public data.",
+      "evidence_refs": [
+        "E3"
+      ]
+    },
+    {
+      "id": "exp-vision-tag-ablation",
+      "date": "2026-11-14",
+      "domain": "Learning",
+      "question": "Do VLM-generated semantic scene and subject tags improve look prediction?",
+      "approaches": [
+        "ResNet-18 + image features",
+        "ResNet-18 + image features + vision tags"
+      ],
+      "outcome": "On the tagged training subset, adding vision tags moved error from 6.32 / 6.54 to 6.36 / 6.56 — no gain.",
+      "decision": "Rejected",
+      "status": "Negative result",
+      "limitation": "Tested on one tag schema and feature encoding; tags remain useful for catalogue search and privacy filtering.",
+      "evidence_refs": [
+        "E4"
+      ]
+    },
+    {
+      "id": "exp-variant-selector",
+      "date": "2026-11-25",
+      "domain": "Learning",
+      "question": "Can a per-image meta-selector pick the best auto variant for each photograph?",
+      "approaches": [
+        "Always auto5",
+        "Learned per-image selector",
+        "Per-image oracle"
+      ],
+      "outcome": "Tested selectors scored 9.24–9.27 ΔE2000 vs 9.26 for always using auto5 (oracle 8.36).",
+      "decision": "Rejected",
+      "status": "Negative result",
+      "limitation": "Per-image oracle headroom (0.90 ΔE2000) shows room exists, but current features do not reliably predict which model wins.",
+      "evidence_refs": [
+        "E5"
+      ]
+    },
+    {
+      "id": "exp-kit-zoom-shading",
+      "date": "2026-11-25",
+      "domain": "RAW Development",
+      "question": "Why did 53 Sony A7C kit-zoom photos fail tone matching, and how should shading correction be bounded?",
+      "approaches": [
+        "No lens profile (name mismatch)",
+        "Unconstrained Lensfun shading",
+        "Capped-gain shading branch"
+      ],
+      "outcome": "On the 53 failed-tone-match kit-zoom photos, tone-match rate rose from 0% to 55% (unconstrained) and 96% (capped-gain).",
+      "decision": "Adopted",
+      "status": "Confirmed (failure slice)",
+      "limitation": "96% is measured on the 53 deliberately selected failure images, not archive-wide accuracy.",
+      "evidence_refs": [
+        "E5"
+      ]
+    },
+    {
+      "id": "exp-activity-sharpening",
+      "date": "2026-10-24",
+      "domain": "RAW Development",
+      "question": "Can activity-masked sharpening match or beat external RAW processors without increasing halos or flat-area noise?",
+      "approaches": [
+        "Camera JPEG",
+        "darktable",
+        "RawTherapee",
+        "Strata Stills (previous vs new default)"
+      ],
+      "outcome": "Across 46 A7C photos (3000 px, q95), new-default reached sharpness 18.88 with halo/sharp 0.904 (lowest among all 5) and flat-area noise 0.73. Camera JPEG retained higher detail score (3.33 vs 3.19).",
+      "decision": "Adopted",
+      "status": "Confirmed (benchmark)",
+      "limitation": "Metrics are implementation-specific (compare_detail.py); JPEG quality strongly affects flat-area noise.",
+      "evidence_refs": [
+        "E7"
+      ]
+    },
+    {
+      "id": "exp-learned-vs-classical-denoise",
+      "date": "2026-10-22",
+      "domain": "RAW Development",
+      "question": "Does GPU neural denoising outperform the classical wavelet/chroma pipeline on real textures?",
+      "approaches": [
+        "GPU learned denoiser",
+        "Classical wavelet + chroma denoise"
+      ],
+      "outcome": "Learned denoising flattened fine roof, brick, and foliage texture and was slower; returned to the classical pipeline with tuned chroma suppression.",
+      "decision": "Retired learned denoiser",
+      "status": "Negative result",
+      "limitation": "Evaluated qualitatively and via detail/noise metrics on candidate crops; newer denoisers were not tested.",
+      "evidence_refs": [
+        "E1"
+      ]
+    },
+    {
+      "id": "exp-vote-version-retention",
+      "date": "2026-11-11",
+      "domain": "Arena",
+      "question": "How should blind pairwise votes behave when pipeline code changes?",
+      "approaches": [
+        "Discard all votes on code change",
+        "Retain votes within 512 px CIELAB ΔE ≤ 2.3 (≤2% pixels)",
+        "Strict hash match"
+      ],
+      "outcome": "Implemented perceptual-tolerance retention with non-destructive superseding (161 of 1,010 historical votes remain current after major look/alignment updates).",
+      "decision": "Adopted (with strict-hash preference for future runs)",
+      "status": "Active",
+      "limitation": "Downsampling to 512 px can miss fine sharpening/denoising changes; strict output-hash matching is preferred for future studies.",
+      "evidence_refs": [
+        "E6"
+      ]
+    },
+    {
+      "id": "exp-gpu-acceleration",
+      "date": "2026-10-22",
+      "domain": "Performance",
+      "question": "Where does end-to-end 48 MP RAW development time go, and how much does PyTorch CUDA acceleration save?",
+      "approaches": [
+        "Original CPU (110 s)",
+        "Optimised CPU (94.5 s)",
+        "RTX 3060 GPU cold (14.4 s)",
+        "RTX 3060 GPU cached (10.0 s)"
+      ],
+      "outcome": "6.6× same-settings CPU→GPU speedup (94.5 s → 14.4 s) and 7.6× overall programme reduction from 110 s, verified against CPU parity tests.",
+      "decision": "Adopted",
+      "status": "Confirmed (representative trial)",
+      "limitation": "Single-image representative trial on RTX 3060; Apple MPS is not benchmarked.",
+      "evidence_refs": [
+        "E10"
+      ]
+    }
+  ]
+}
