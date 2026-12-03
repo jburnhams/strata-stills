@@ -42,7 +42,7 @@ jobs:
       - name: Validate public snapshot privacy, EXIF stripping & checksums
         run: python3 scripts/publication/validate_site_data.py publication/releases/latest
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: "npm"
