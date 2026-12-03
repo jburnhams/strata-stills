@@ -411,6 +411,12 @@ def export_develop(approved: dict, out_dir: pathlib.Path) -> dict:
         ow, oh = write_stripped_jpeg(resize_max_side(ov_img, 960), out_dir / ov_rel, quality=88)
 
         gh, gw = grid_img.shape[:2]
+        # build_report.py writes a 4x2 sheet (8 panels, each 400 px wide) unless an optional 9th
+        # panel (3x3 sheet) is present. Verify the expected 4x2 geometry before slicing.
+        if gw != 1600 or gh % 2 != 0:
+            raise ValueError(
+                f"Unexpected report crop sheet geometry for {pid}: {gw}x{gh} (expected 4x2 8-panel sheet, 1600 px wide)"
+            )
         cell_h = gh // 2
         cell_w = gw // 4
         header_trim = 24  # strip the baked-in black text header bar at top of each tile
@@ -455,8 +461,8 @@ def export_develop(approved: dict, out_dir: pathlib.Path) -> dict:
         ("pinned", "Pinned / clipped pixels", "lower", "fraction"),
         ("curve_flat", "Tone curve flat spots", "lower", "fraction"),
         ("curve_steep", "Max tone curve slope", "lower", "slope"),
-        ("specks", "Dark-speck artifacts", "lower", "count"),
-        ("noise", "Flat-area luminance noise", "lower", "LAB std"),
+        ("specks", "Dark-speck artifacts", "lower", "per million smooth px"),
+        ("noise", "Flat-area luminance noise", "lower", "ratio vs RAW"),
         ("sharp", "Edge sharpness", "higher", "gradient"),
         ("halo", "Sharpening halo", "lower", "overshoot"),
     ]

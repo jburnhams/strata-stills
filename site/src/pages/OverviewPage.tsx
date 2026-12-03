@@ -203,7 +203,7 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
             <div>
               <h2 className="type-heading text-foreground">RAW development</h2>
               <p className="mt-0.5 type-caption text-muted-foreground">
-                Registered 1:1 feather detail across RAW processors ({devCrop.camera})
+                Registered 2× magnified feather detail across RAW processors ({devCrop.camera})
               </p>
             </div>
             <Link to="/develop" className="inline-flex items-center gap-1 type-caption font-medium text-primary hover:underline">

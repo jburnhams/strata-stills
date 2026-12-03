@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "snapshot_id": "stills-2026-12-02-6354da3",
-  "source_commit": "6354da3",
-  "exported_at": "2026-12-02T23:54:05Z",
+  "snapshot_id": "stills-2026-12-02-aadf22d",
+  "source_commit": "aadf22d",
+  "exported_at": "2026-12-03T00:32:38Z",
   "reviewed_at": "2026-12-02",
   "licence_ref": "Author-owned personal photographs; licensed for display on this project site only.",
   "data": {
@@ -173,8 +173,8 @@
       "bytes": 22610
     },
     "develop/index.json": {
-      "sha256": "81ae50a0edc47af0a54b7d2283c73451510362ea46750c1cb436909c757e4525",
-      "bytes": 19076
+      "sha256": "4b670f0ef25151f294ca0392847055470e35b3e0a8bfaa1b21e300184d85b16d",
+      "bytes": 19178
     },
     "experiments/index.json": {
       "sha256": "9ff753d9222e2ddb5bd3b1cef4e6820088f631c4580c01e8f393b0cc3e29d04c",

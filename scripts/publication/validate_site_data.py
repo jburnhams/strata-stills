@@ -8,9 +8,11 @@ import json
 import pathlib
 import re
 import sys
+import tomllib
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_RELEASE_DIR = REPO_ROOT / "publication" / "releases" / "latest"
+APPROVED_TOML = REPO_ROOT / "publication" / "approved.toml"
 
 # Patterns that must NEVER appear in any public JSON file (including inside underscore-delimited stems)
 FORBIDDEN_PATTERNS = [
@@ -147,6 +149,37 @@ def validate(release_dir: pathlib.Path) -> list[str]:
     for ref in sorted(referenced_evidence):
         if ref not in evidence_ids:
             errors.append(f"Unresolved evidence reference: {ref}")
+
+    # 3. Verify every published photo & develop crop is explicitly allowlisted in publication/approved.toml
+    if not APPROVED_TOML.exists():
+        errors.append(f"Missing allowlist: {APPROVED_TOML}")
+    else:
+        approved = tomllib.loads(APPROVED_TOML.read_text(encoding="utf-8"))
+        allowed_gallery = {entry["public_id"] for entry in approved.get("gallery", [])}
+        allowed_develop = {entry["public_id"] for entry in approved.get("develop_crops", [])}
+
+        gallery_index = release_dir / "gallery" / "index.json"
+        if gallery_index.exists():
+            gdoc = json.loads(gallery_index.read_text(encoding="utf-8"))
+            for item in gdoc.get("items", []):
+                if item.get("id") not in allowed_gallery:
+                    errors.append(f"Unapproved gallery item in index.json: {item.get('id')}")
+
+        develop_index = release_dir / "develop" / "index.json"
+        if develop_index.exists():
+            ddoc = json.loads(develop_index.read_text(encoding="utf-8"))
+            for crop in ddoc.get("processor_crops", []):
+                if crop.get("id") not in allowed_develop:
+                    errors.append(f"Unapproved develop crop in index.json: {crop.get('id')}")
+
+        for rel in sorted(actual_files):
+            parts = pathlib.PurePosixPath(rel).parts
+            if len(parts) >= 3 and parts[0] == "gallery" and parts[1] == "assets":
+                if parts[2] not in allowed_gallery:
+                    errors.append(f"Unapproved gallery asset directory: {rel}")
+            elif len(parts) >= 3 and parts[0] == "develop" and parts[1] == "assets":
+                if parts[2] not in allowed_develop:
+                    errors.append(f"Unapproved develop asset directory: {rel}")
 
     return errors
 

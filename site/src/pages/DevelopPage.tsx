@@ -36,7 +36,7 @@ export function DevelopPage({ bundle }: { bundle: SiteBundle }) {
         <h1 className="type-title text-foreground">RAW development</h1>
         <p className="type-body-sm text-muted-foreground">
           The neutral RAW pipeline turns sensor data into a faithful, consistent baseline before any learned aesthetic
-          transform is applied. Below are the pipeline stages, registered 1:1 processor crops, the 46-image benchmark,
+          transform is applied. Below are the pipeline stages, registered 2× magnified processor crops, the 46-image benchmark,
           and the kit-zoom shading fix. <EvidenceLinks refs={["E1", "E5", "E7", "E9"]} evidence={manifest.evidence} />
         </p>
       </header>
@@ -57,7 +57,7 @@ export function DevelopPage({ bundle }: { bundle: SiteBundle }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="type-heading text-foreground">Registered 1:1 processor and stage crops</h2>
+            <h2 className="type-heading text-foreground">Registered 2× magnified processor and stage crops</h2>
             <p className="type-caption text-muted-foreground">{activeCrop.note}</p>
           </div>
           <ToggleGroup

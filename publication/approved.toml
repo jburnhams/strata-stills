@@ -167,13 +167,13 @@ observation = "Hard dark scene at ISO 3200: residual error stays high (ΔE 16.55
 [[develop_crops]]
 public_id = "goose-feathers"
 source_stem = "2023-05-24_DSC01839"
-title = "Egyptian goose — feather detail (1:1 crop)"
+title = "Egyptian goose — feather detail (2× magnified crop)"
 camera = "Sony ILCE-7C"
-note = "Registered 1:1 crop from the neutral report (3000 px output). Camera JPEG shows blockiness; darktable is softer; RawTherapee and Strata Stills preserve individual feather barbs."
+note = "Registered 2× magnified crop (200×140 source pixels from the 3000 px neutral report). Camera JPEG shows blockiness; darktable is softer; RawTherapee and Strata Stills preserve individual feather barbs."
 
 [[develop_crops]]
 public_id = "cat-fabric"
 source_stem = "2023-08-06_DSC03900"
-title = "Tabby cat on chair — woven fabric (1:1 crop)"
+title = "Tabby cat on chair — woven fabric (2× magnified crop)"
 camera = "Sony ILCE-7C"
-note = "Registered 1:1 crop of high-frequency chair weave. Demonstrates activity-masked sharpening resolving fine textile pattern without amplifying flat-area noise."
+note = "Registered 2× magnified crop (200×140 source pixels) of high-frequency chair weave. Demonstrates activity-masked sharpening resolving fine textile pattern without amplifying flat-area noise."
