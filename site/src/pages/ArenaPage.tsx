@@ -102,7 +102,7 @@ export function ArenaPage({ bundle }: { bundle: SiteBundle }) {
         <h1 className="type-title text-foreground">Preference evaluation (Arena)</h1>
         <p className="type-body-sm text-muted-foreground">
           Automatic colour metrics do not always agree with what a photographer prefers. The arena presents blinded pairs
-          of renders, tracks votes against output hashes, and fits Bradley–Terry ratings with a side-bias term. Votes are never deleted; each one records the exact
+          of renders, tracks votes against output hashes, and fits Bradley–Terry ratings with a side-bias term. Votes are never deleted. Votes cast since 2026-11-11 record the exact
           rendered output hashes shown to the photographer.{" "}
           <EvidenceLinks refs={arena.evidence_refs} evidence={manifest.evidence} />
         </p>
