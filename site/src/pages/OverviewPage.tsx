@@ -34,8 +34,9 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
         <div className="max-w-3xl space-y-2">
           <h1 className="type-title text-foreground">RAW photo development and learning my Lightroom edits.</h1>
           <p className="type-body text-muted-foreground">
-            I wanted to develop photos automatically without losing the detail in the RAW file. I also had years of
-            manually edited photos: could I use them to learn how I like a picture to look?
+            I wanted to develop photos automatically without losing the detail in the RAW file. I have years of photos I
+            edited by hand. So the question behind strata-stills was whether I could use those to learn how I like a
+            picture to look.
           </p>
         </div>
 
@@ -247,7 +248,8 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
                 Training on the neutral RAW render reduced held-out lightness error from 7.64 to 6.65.
               </h3>
               <p className="type-caption text-muted-foreground">
-                Adding a ResNet-18 visual backbone lowered it further to 6.02 on 2,829 held-out photographs (128 px).
+                Adding a ResNet-18 visual backbone lowered it further, to 6.02. That figure is measured on 2,829 held-out
+                photographs at 128 px.
               </p>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
@@ -265,8 +267,8 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
                 Vision tags and a per-image variant selector added no measurable gain.
               </h3>
               <p className="type-caption text-muted-foreground">
-                Per-image selectors scored 9.24–9.27 ΔE2000 vs 9.26 for always using auto5; vision tags moved error from
-                6.32 to 6.36.
+                The per-image selectors scored 9.24–9.27 ΔE2000, against 9.26 for always using auto5. Vision tags moved the
+                error from 6.32 to 6.36.
               </p>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
@@ -284,7 +286,8 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
                 Fixing kit-zoom lens matching and capping shading gain recovered 51 of 53 failed tone matches.
               </h3>
               <p className="type-caption text-muted-foreground">
-                Unconstrained shading only reached 55%; capping gain raised the failure-slice tone-match rate to 96%.
+                Before that, unconstrained shading only reached 55%. With the gain capped, the failure-slice tone-match rate
+                rose to 96%.
               </p>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
