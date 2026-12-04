@@ -104,8 +104,9 @@ export function LearningPage({ bundle }: { bundle: SiteBundle }) {
       <header className="max-w-3xl space-y-2">
         <h1 className="type-title text-foreground">Learning the look</h1>
         <p className="type-body-sm text-muted-foreground">
-          Rather than predicting Lightroom's internal slider values, strata-stills trains models to predict a constrained
-          image transform on the neutral RAW render that moves it toward the photographer's finished edit.{" "}
+          Rather than predicting Lightroom's internal slider values, each model is trained to predict a constrained
+          image transform, applied to the neutral RAW render, that moves it toward the photographer's finished edit.
+          The Lightroom final is never an input at runtime; it is only used for training and held-out scoring.{" "}
           <EvidenceLinks refs={["E2", "E3"]} evidence={manifest.evidence} />
         </p>
       </header>

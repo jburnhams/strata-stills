@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-04
+
+**Rewrite the site's prose in plainer, understated wording (branch `claude/project-thread-x0rh6e`)**
+The Overview's opening, its finding bodies and the intros of the Learning, Development and Arena pages were drafted with strata-voice's writer from the facts already on the page (create mode, strict on, the writer's own wording kept where it stayed within those facts). Every number is unchanged. Headings, the privacy footer and the page's data are unchanged.
+- `site/src/pages/OverviewPage.tsx`: opening paragraph; bodies of the three findings.
+- `site/src/pages/LearningPage.tsx`, `DevelopPage.tsx`, `ArenaPage.tsx`: the intro paragraph of each.
+
 ## 2026-11-28
 
 **Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**

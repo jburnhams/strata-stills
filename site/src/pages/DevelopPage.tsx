@@ -35,9 +35,9 @@ export function DevelopPage({ bundle }: { bundle: SiteBundle }) {
       <header className="max-w-3xl space-y-2">
         <h1 className="type-title text-foreground">RAW development</h1>
         <p className="type-body-sm text-muted-foreground">
-          The neutral RAW pipeline turns sensor data into a faithful, consistent baseline before any learned aesthetic
-          transform is applied. Below are the pipeline stages, registered 2× magnified processor crops, the 46-image benchmark,
-          and the kit-zoom shading fix. <EvidenceLinks refs={["E1", "E5", "E7", "E9"]} evidence={manifest.evidence} />
+          This page covers the neutral RAW development pipeline. It turns sensor data into a faithful, consistent baseline
+          before any learned aesthetic transform is applied. Here you'll find the pipeline stages, registered 2×
+          magnified processor crops, a 46-image benchmark and the kit-zoom shading fix. <EvidenceLinks refs={["E1", "E5", "E7", "E9"]} evidence={manifest.evidence} />
         </p>
       </header>
 
