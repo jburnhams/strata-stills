@@ -69,7 +69,9 @@ def _base(L):
 
 def local_tone(L, shadows, highlights):
     """Lightroom-like Shadows and Highlights on the lightness plane `L` (0-100): the base is lifted where it is dark (shadows > 0) and pulled down where it is bright (highlights < 0), the detail on top of it is kept, so local contrast survives where the range is compressed. SHADOW_GAIN / HIGHLIGHT_GAIN are lightness units at slider 100."""
-    return shared_tone.local_tone(L, shadows, highlights, pin_blacks=False, shadow_gain=SHADOW_GAIN, highlight_gain=HIGHLIGHT_GAIN)
+    return shared_tone.local_tone(
+        L, shadows, highlights, pin_blacks=False, shadow_gain=SHADOW_GAIN, highlight_gain=HIGHLIGHT_GAIN
+    )
 
 
 def clarity(L, amount):

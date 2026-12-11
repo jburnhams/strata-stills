@@ -3133,7 +3133,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "0.2.29"
+version = "0.7.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -3142,9 +3142,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cd/86/1a898e0cd86312f5acdc19b17e50f9ce5c19a2e4c9f489936c5c1ebd8b9e/strata_python-0.2.29.tar.gz", hash = "sha256:777152896c4a03f32751e7003068455bec26368057b4a6f86f235de948e51d5d", size = 353959, upload-time = "2026-11-28T21:20:04.795Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e8/d4/1864738188b5625956cf6771e7eb673c50df0d2cbb702198db578149df5b/strata_python-0.7.9.tar.gz", hash = "sha256:67914652a702cee27cb7c79f1993e1321735d0fff8cfe991af9c2300b7b19b3c", size = 706591, upload-time = "2026-12-11T23:27:47.811Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8d/17/d3674979893f3940c3033ec5e0a63ec7ed86770a3f792df5cd27259925c6/strata_python-0.2.29-py3-none-any.whl", hash = "sha256:e0f192bd1fcc16116cce702479eb57adae94558c6510250183707c441c2a2577", size = 247334, upload-time = "2026-11-28T21:20:03.349Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/15/70cfb56d6188d5c3229243a113795289fadced129766fee3191fa6b99eee/strata_python-0.7.9-py3-none-any.whl", hash = "sha256:f8c853c6c1295690e6c6b2dabae486311e0dca46e5720bbde7501db0e99e6346", size = 481873, upload-time = "2026-12-11T23:27:46.413Z" },
 ]
 
 [package.optional-dependencies]
@@ -3217,7 +3217,7 @@ requires-dist = [
     { name = "rawpy", specifier = ">=0.25" },
     { name = "scikit-learn", specifier = ">=1.6" },
     { name = "scipy", specifier = ">=1.14" },
-    { name = "strata-python", extras = ["db"], specifier = ">=0.2.28,<0.3" },
+    { name = "strata-python", extras = ["db"], specifier = ">=0.7.9,<0.8" },
     { name = "tifffile" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "xgboost", specifier = ">=3.0" },
