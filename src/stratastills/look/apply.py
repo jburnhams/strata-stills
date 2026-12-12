@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+from strata_python import tone as shared_tone
 
 from stratastills.look.features import FINAL_C, FINAL_L, PCTS
 
@@ -51,20 +52,7 @@ def _lab(bgr):
 
 def curve_knots(src_L, dst_L):
     """The tone curve (x, y on L 0-100) taking the picture's lightness percentiles `src_L` to the wanted `dst_L`: ends pinned at 0 and 100, made monotone and its slope held within SLOPE."""
-    keep, last = [], 0.0
-    for i, v in enumerate(
-        src_L
-    ):  # percentiles that coincide (a flat picture, clipped highlights) say nothing about the slope between them; the ends stay pinned at (0, 0) and (100, 100)
-        if v > last + 0.5 and v < 99.5:
-            keep.append(i)
-            last = v
-    x = np.concatenate([[0.0], np.asarray(src_L)[keep], [100.0]])
-    y = np.concatenate([[0.0], np.asarray(dst_L)[keep], [100.0]])
-    for _ in range(3):
-        dy = np.clip(np.diff(y), SLOPE[0] * np.diff(x), SLOPE[1] * np.diff(x))
-        y = np.concatenate([[0.0], np.cumsum(dy)])
-        y = y * 100.0 / max(y[-1], 1e-6) if y[-1] > 100 else y
-    return x, y
+    return shared_tone.curve_knots(src_L, dst_L, slope=SLOPE)
 
 
 def slider(pred, name):
@@ -76,58 +64,29 @@ def slider(pred, name):
 
 def _base(L):
     """The smooth 'base' of the lightness plane (edge-preserving: a guided filter on a quarter-size copy, self-guided), for the local Shadows/Highlights: halos stay small because the base follows the edges."""
-    h, w = L.shape
-    k = 4
-    small = cv2.resize(L / 100, (max(8, w // k), max(8, h // k)), interpolation=cv2.INTER_AREA)
-    r = max(2, max(small.shape) // 30)
-    mean = lambda x: cv2.boxFilter(x, -1, (2 * r + 1, 2 * r + 1))
-    mi = mean(small)
-    var = mean(small * small) - mi * mi
-    A = var / (var + GUIDE_EPS)
-    B = mi - A * mi
-    return cv2.resize(mean(A) * small + mean(B), (w, h), interpolation=cv2.INTER_LINEAR) * 100
+    return shared_tone.guided_base(L, eps=GUIDE_EPS)
 
 
 def local_tone(L, shadows, highlights):
     """Lightroom-like Shadows and Highlights on the lightness plane `L` (0-100): the base is lifted where it is dark (shadows > 0) and pulled down where it is bright (highlights < 0), the detail on top of it is kept, so local contrast survives where the range is compressed. SHADOW_GAIN / HIGHLIGHT_GAIN are lightness units at slider 100."""
-    if abs(shadows) < 1 and abs(highlights) < 1:
-        return L
-    base = _base(L)
-    t = np.clip(base / 100, 0, 1)
-    lift = SHADOW_GAIN * shadows / 100 * (1 - t) ** 2 + HIGHLIGHT_GAIN * highlights / 100 * t**2
-    return np.clip(L + lift, 0, 100).astype(np.float32)
+    return shared_tone.local_tone(
+        L, shadows, highlights, pin_blacks=False, shadow_gain=SHADOW_GAIN, highlight_gain=HIGHLIGHT_GAIN
+    )
 
 
 def clarity(L, amount):
     """Lightroom-like Clarity: the mid-scale detail (lightness minus its blur at 1.5 % of the long side) added back in proportion to the slider, strongest in the midtones. CLARITY_GAIN is the extra detail at slider 100."""
-    if abs(amount) < 1:
-        return L
-    sigma = max(2.0, 0.015 * max(L.shape))
-    detail = L - cv2.GaussianBlur(L, (0, 0), sigma)
-    mid = 1 - ((L - 50) / 50) ** 2
-    return np.clip(L + CLARITY_GAIN * amount / 100 * np.clip(mid, 0, 1) * detail, 0, 100).astype(np.float32)
+    return shared_tone.clarity(L, amount, gain=CLARITY_GAIN)
 
 
 def vignette(L, amount):
     """Post-crop vignette: lightness scaled by 1 + amount/100 * r^2 (r = 0 at the centre, 1 in the corners); negative darkens the corners."""
-    if abs(amount) < 1:
-        return L
-    h, w = L.shape
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    r2 = (((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2) / 2
-    return (L * (1 + VIGNETTE_GAIN * amount / 100 * r2)).astype(np.float32)
+    return shared_tone.vignette(L, amount, gain=VIGNETTE_GAIN)
 
 
 def skin_rotation(L, a, b):
     """Degrees to turn the colour plane so that skin-like pixels (hue 25-75, moderate chroma, mid lightness) are not redder than SKIN_HUE (on 15 pictures with skin ours was 2-3 degrees redder than the person's finals on average): a guard against the reddish skin that a wrong guess of the light gives, the one error that looks wrong at once. Nothing when there is little skin-like area (under 3 %); bounded to SKIN_TURN and only a part (0.6) of the way."""
-    h = np.degrees(np.arctan2(b, a))
-    C = np.hypot(a, b)
-    m = (h > 25) & (h < 75) & (C > 12) & (C < 45) & (L > 25) & (L < 90)
-    if m.mean() < 0.03:
-        return 0.0
-    return float(
-        np.clip(0.6 * (SKIN_HUE - np.median(h[m])), 0, SKIN_TURN)
-    )  # one-sided: only skin redder than the person's reddest finals is turned; the finals' own spread is wide (10th-90th percentile 53.5-70.8, and a fixed target made the 65-degree pictures redder)
+    return shared_tone.skin_rotation(L, a, b, skin_hue=SKIN_HUE, skin_turn=SKIN_TURN)
 
 
 def _apply_look(bgr, pred, cam, colour=None):
