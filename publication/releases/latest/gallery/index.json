@@ -1,0 +1,1675 @@
+{
+  "schema_version": 1,
+  "selection_method": "Curated non-person subset visually reviewed on 2026-12-02 across two cameras, lighting conditions, improvements, hard cases, a non-improvement, and two failures. Not a random sample of the private archive.",
+  "colour_space_note": "All display variants are stripped sRGB JPEGs (max 1400 px long side, q90) registered on the Lightroom reference frame. Viewers' displays are not calibrated.",
+  "items": [
+    {
+      "id": "fountain-evening",
+      "title": "Park fountain in evening light",
+      "selection": {
+        "kind": "hero",
+        "reason": "Selected for illustration: clear tone and colour recovery from flat neutral RAW to golden-hour greens and stone contrast."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "architecture",
+      "capture": {
+        "camera": "ILCE-7C",
+        "lens": "FE 24-70mm F2.8 GM II",
+        "iso": 100,
+        "focal_mm": 49.0,
+        "aperture": "f/2.8",
+        "exposure": "1/1250s"
+      },
+      "thumb_asset": "gallery/assets/fountain-evening/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 306,
+      "crop_region": {
+        "label": "Fountain jet and balustrade detail",
+        "box_norm": [
+          0.22,
+          0.34,
+          0.42,
+          0.42
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/fountain-evening/camera.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-camera.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "25d65745edaf4ea0b186e83987b79297ad04e3c1459e019e1eff02fb91e07994"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/fountain-evening/neutral.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-neutral.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "48e4dc681bf700aeb591ff5f88126b62c10e0d1878168c0a9146a4eac3e552b8"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/fountain-evening/auto1.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-auto1.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "d6dbe025dddcbbec3c24901ca612e013a6550fd6549c4fc91fe543fb161a590d"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/fountain-evening/auto5.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-auto5.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "df2f45aafca94259427f7ab5ff6050f50b64e8e1c6f1f6032806e634336c159b"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/fountain-evening/auto7.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-auto7.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "df2f45aafca94259427f7ab5ff6050f50b64e8e1c6f1f6032806e634336c159b"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/fountain-evening/lightroom.jpg",
+          "crop_asset": "gallery/assets/fountain-evening/crop-lightroom.jpg",
+          "width": 1400,
+          "height": 893,
+          "crop_width": 588,
+          "crop_height": 375,
+          "colour_space": "sRGB",
+          "sha256": "d8308ddec0f9aace8823bd42a812b6786110f4be0285475be2461f05ea4590bf"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 5.68,
+          "colour_distance": 17.62
+        },
+        "neutral": {
+          "abs_lightness_diff": 5.8,
+          "colour_distance": 17.74
+        },
+        "auto1": {
+          "abs_lightness_diff": 4.76,
+          "colour_distance": 14.15
+        },
+        "auto5": {
+          "abs_lightness_diff": 4.76,
+          "colour_distance": 7.93
+        },
+        "auto7": {
+          "abs_lightness_diff": 4.76,
+          "colour_distance": 7.93
+        }
+      },
+      "observation": "Neutral develop renders the stonework and foliage flat and cool (ΔE 17.74 vs Lightroom). auto5 recovers warm evening greens and shadow separation (ΔE 7.93).",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "tabby-eyes",
+      "title": "Tabby cat close-up",
+      "selection": {
+        "kind": "representative",
+        "reason": "High-detail fur and teal-green eye colour at ISO 800 on NEX-5N."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "cat",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "----",
+        "iso": 800,
+        "focal_mm": null,
+        "aperture": null,
+        "exposure": "1/60s"
+      },
+      "thumb_asset": "gallery/assets/tabby-eyes/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 318,
+      "crop_region": {
+        "label": "Eye iris and fur texture",
+        "box_norm": [
+          0.46,
+          0.22,
+          0.36,
+          0.36
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/tabby-eyes/camera.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-camera.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "f4ba9d627a8ac12e061f147a31cc3ebf065f7480faa8b14be057b656c5200aa7"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/tabby-eyes/neutral.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-neutral.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "94b3cbef56734fd6518105b08f8e55371f499a5727a2ba89b2a028f63ade644f"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/tabby-eyes/auto1.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-auto1.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "9b879ed7a74b5f347a67c97837c0f6eea107edf2d09ea0ff9fef2028666279da"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/tabby-eyes/auto5.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-auto5.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "9940cc8e8ddd38cbeb45fdc62310726a6f1a7116587db37fd6b242fe22d4d978"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/tabby-eyes/auto7.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-auto7.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "9940cc8e8ddd38cbeb45fdc62310726a6f1a7116587db37fd6b242fe22d4d978"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/tabby-eyes/lightroom.jpg",
+          "crop_asset": "gallery/assets/tabby-eyes/crop-lightroom.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 504,
+          "crop_height": 334,
+          "colour_space": "sRGB",
+          "sha256": "3abe2143b0985998a0b35d2b4606c7c5c32c1e2783122241a4021dde9736b63c"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 2.05,
+          "colour_distance": 7.86
+        },
+        "neutral": {
+          "abs_lightness_diff": 2.3,
+          "colour_distance": 7.99
+        },
+        "auto1": {
+          "abs_lightness_diff": 2.85,
+          "colour_distance": 5.57
+        },
+        "auto5": {
+          "abs_lightness_diff": 2.85,
+          "colour_distance": 5.66
+        },
+        "auto7": {
+          "abs_lightness_diff": 2.85,
+          "colour_distance": 5.66
+        }
+      },
+      "observation": "auto5 reduces colour distance from 7.99 to 5.66 while preserving fine fur micro-contrast and teal iris saturation.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "mossy-kitten",
+      "title": "Kitten in mossy stone wall",
+      "selection": {
+        "kind": "representative",
+        "reason": "High-ISO (3200) shaded outdoor scene on NEX-5N where neutral looks washed out."
+      },
+      "outcome": "improvement",
+      "lighting": "low_light",
+      "subject": "cat",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E PZ 16-50mm F3.5-5.6 OSS",
+        "iso": 3200,
+        "focal_mm": 50.0,
+        "aperture": "f/5.6",
+        "exposure": "1/50s"
+      },
+      "thumb_asset": "gallery/assets/mossy-kitten/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 318,
+      "crop_region": {
+        "label": "Whiskers and dark fur at ISO 3200",
+        "box_norm": [
+          0.3,
+          0.3,
+          0.34,
+          0.34
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/mossy-kitten/camera.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-camera.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "a68c5f626b50f2bd6b8c52403773132b421575f6b93e8e1f714eb1a617368a02"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/mossy-kitten/neutral.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-neutral.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "d7a65c7842a6d255d1f6b30375024b4255ac2995470d5b78739f4790fd60fe8f"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/mossy-kitten/auto1.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-auto1.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "9704422fe9269e1c3d9e49bfac9a1c56cc75a2ff541d0b7650dd33848ae1cfd0"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/mossy-kitten/auto5.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-auto5.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "2d82af2cd8bed547f4f575bb9b0d70fbe3ffeca2018faeb873a9cc5e0b9a380f"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/mossy-kitten/auto7.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-auto7.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "2d82af2cd8bed547f4f575bb9b0d70fbe3ffeca2018faeb873a9cc5e0b9a380f"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/mossy-kitten/lightroom.jpg",
+          "crop_asset": "gallery/assets/mossy-kitten/crop-lightroom.jpg",
+          "width": 1400,
+          "height": 928,
+          "crop_width": 476,
+          "crop_height": 316,
+          "colour_space": "sRGB",
+          "sha256": "e4fc066c8868425517b3fbd87e74d793e08bb94e144546185ffbcda5103b7dd9"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 5.01,
+          "colour_distance": 10.33
+        },
+        "neutral": {
+          "abs_lightness_diff": 5.95,
+          "colour_distance": 11.77
+        },
+        "auto1": {
+          "abs_lightness_diff": 2.87,
+          "colour_distance": 9.16
+        },
+        "auto5": {
+          "abs_lightness_diff": 2.87,
+          "colour_distance": 5.91
+        },
+        "auto7": {
+          "abs_lightness_diff": 2.87,
+          "colour_distance": 5.91
+        }
+      },
+      "observation": "At ISO 3200, auto5 halves both lightness error (5.95 → 2.87) and colour distance (11.77 → 5.91), deepening the shadow cavity without crushing fur detail.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "basket-kitten",
+      "title": "Tabby kitten in wicker basket",
+      "selection": {
+        "kind": "representative",
+        "reason": "Indoor window light with warm terracotta tiles and fine woven basket texture."
+      },
+      "outcome": "improvement",
+      "lighting": "indoor",
+      "subject": "cat",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E PZ 16-50mm F3.5-5.6 OSS",
+        "iso": 250,
+        "focal_mm": 29.0,
+        "aperture": "f/4.5",
+        "exposure": "1/60s"
+      },
+      "thumb_asset": "gallery/assets/basket-kitten/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 317,
+      "crop_region": {
+        "label": "Kitten face and wicker weave",
+        "box_norm": [
+          0.22,
+          0.28,
+          0.36,
+          0.36
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/basket-kitten/camera.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-camera.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "bd648f096efe0cef53af9b19b4147fd914aaf09e224b2ddc624ffeeff7baf377"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/basket-kitten/neutral.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-neutral.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "87982727daec9cff2e47121c18e647d587a4e835d04c579d9ae65ed07a8f6c24"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/basket-kitten/auto1.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-auto1.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "e8007acb08960553abda36ae66ac0d0f3460206e18cca6cfec865f64d36a77a4"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/basket-kitten/auto5.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-auto5.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "8c23664129c7e2f7c2189ff4ab9addee363b1f6d47f6c27a6365de063f3c5f63"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/basket-kitten/auto7.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-auto7.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "8c23664129c7e2f7c2189ff4ab9addee363b1f6d47f6c27a6365de063f3c5f63"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/basket-kitten/lightroom.jpg",
+          "crop_asset": "gallery/assets/basket-kitten/crop-lightroom.jpg",
+          "width": 1388,
+          "height": 918,
+          "crop_width": 500,
+          "crop_height": 331,
+          "colour_space": "sRGB",
+          "sha256": "e0181ee20b2082cabde929bc74f8b16fc9e63f34203daef7357d530cac7a2136"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 8.76,
+          "colour_distance": 11.22
+        },
+        "neutral": {
+          "abs_lightness_diff": 8.86,
+          "colour_distance": 11.7
+        },
+        "auto1": {
+          "abs_lightness_diff": 8.52,
+          "colour_distance": 10.01
+        },
+        "auto5": {
+          "abs_lightness_diff": 8.52,
+          "colour_distance": 10.26
+        },
+        "auto7": {
+          "abs_lightness_diff": 8.52,
+          "colour_distance": 10.26
+        }
+      },
+      "observation": "Mixed indoor daylight and warm floor bounce; auto5 trims colour distance from 11.70 to 10.26 while keeping highlight roll-off on the sunlit tiles.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "heron-profile",
+      "title": "Grey heron over lily pads",
+      "selection": {
+        "kind": "representative",
+        "reason": "Sony A7C telephoto wildlife shot with bright plumage against dark pond water."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "wildlife",
+      "capture": {
+        "camera": "ILCE-7C",
+        "lens": "E 28-200mm F2.8-5.6 A071",
+        "iso": 500,
+        "focal_mm": 153.0,
+        "aperture": "f/5.6",
+        "exposure": "1/320s"
+      },
+      "thumb_asset": "gallery/assets/heron-profile/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 320,
+      "crop_region": {
+        "label": "Plumage and eye detail",
+        "box_norm": [
+          0.34,
+          0.1,
+          0.34,
+          0.34
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/heron-profile/camera.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-camera.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "020d1e189ab3780c7069115488791cd13bf636c3b4a6a1fc562be8caa2d176e4"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/heron-profile/neutral.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-neutral.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "8762e42d4b12df8dcb0d8f981a4051a9c50b40c240acf4b591bd5a443c86e5df"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/heron-profile/auto1.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-auto1.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "096d70c26cbfebdb8d8d403af916955c115f3305da41cebca4e77a3b810e1aed"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/heron-profile/auto5.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-auto5.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "a757bbde0b75a588476c41662c80056242864e5d2cb608dc4ff09b1bf4ee334c"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/heron-profile/auto7.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-auto7.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "a757bbde0b75a588476c41662c80056242864e5d2cb608dc4ff09b1bf4ee334c"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/heron-profile/lightroom.jpg",
+          "crop_asset": "gallery/assets/heron-profile/crop-lightroom.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 476,
+          "crop_height": 317,
+          "colour_space": "sRGB",
+          "sha256": "ef158867c87df75507197b3c8c98adc4aea1ba98c6a2bbd5b258913374936962"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 7.52,
+          "colour_distance": 14.57
+        },
+        "neutral": {
+          "abs_lightness_diff": 7.24,
+          "colour_distance": 14.0
+        },
+        "auto1": {
+          "abs_lightness_diff": 5.71,
+          "colour_distance": 11.29
+        },
+        "auto5": {
+          "abs_lightness_diff": 5.71,
+          "colour_distance": 8.88
+        },
+        "auto7": {
+          "abs_lightness_diff": 5.71,
+          "colour_distance": 8.88
+        }
+      },
+      "observation": "auto5 cuts colour distance from 14.00 to 8.88 and deepens the dark pond reflection without clipping the white neck feathers.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "red-flowers",
+      "title": "Dark red blossoms in shallow focus",
+      "selection": {
+        "kind": "representative",
+        "reason": "Sony A7C macro-style shot testing saturated reds against soft green bokeh."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "nature",
+      "capture": {
+        "camera": "ILCE-7C",
+        "lens": "FE 24-70mm F2.8 GM II",
+        "iso": 100,
+        "focal_mm": 70.0,
+        "aperture": "f/2.8",
+        "exposure": "1/200s"
+      },
+      "thumb_asset": "gallery/assets/red-flowers/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 320,
+      "crop_region": {
+        "label": "Petals and thin stems",
+        "box_norm": [
+          0.16,
+          0.24,
+          0.38,
+          0.38
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/red-flowers/camera.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-camera.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "28c17a514138c7355bb4574116eaad440d073ccb9305dec8cc446eb9d736b1aa"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/red-flowers/neutral.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-neutral.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "86f30db998b7dd216e107750a6681a1f5dd3d5947c0e3ab7e2a004c6ff064a41"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/red-flowers/auto1.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-auto1.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "00898a40e6cd13669f461e56401fce7fdababd64fc47fc3e99d03096c0586553"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/red-flowers/auto5.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-auto5.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "103b50f3e6b53138f9f0702a2c5914875d538185729eb975d27584441a00f348"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/red-flowers/auto7.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-auto7.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "103b50f3e6b53138f9f0702a2c5914875d538185729eb975d27584441a00f348"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/red-flowers/lightroom.jpg",
+          "crop_asset": "gallery/assets/red-flowers/crop-lightroom.jpg",
+          "width": 1400,
+          "height": 932,
+          "crop_width": 532,
+          "crop_height": 354,
+          "colour_space": "sRGB",
+          "sha256": "d28e847a78b7436dbf73f5007d88f8b9683e1f8b79320158d3dd4568b8ae2a8f"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 10.41,
+          "colour_distance": 19.32
+        },
+        "neutral": {
+          "abs_lightness_diff": 10.84,
+          "colour_distance": 19.66
+        },
+        "auto1": {
+          "abs_lightness_diff": 7.35,
+          "colour_distance": 10.73
+        },
+        "auto5": {
+          "abs_lightness_diff": 7.34,
+          "colour_distance": 12.44
+        },
+        "auto7": {
+          "abs_lightness_diff": 7.34,
+          "colour_distance": 12.44
+        }
+      },
+      "observation": "Lightness error drops from 10.84 to 7.34 and colour distance from 19.66 to 12.44; learned tone curve adds depth to the background bokeh.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "banyan-dusk",
+      "title": "Banyan tree aerial roots at dusk",
+      "selection": {
+        "kind": "hard_case",
+        "reason": "High-ISO (3200) mixed artificial uplighting and twilight sky on NEX-5N."
+      },
+      "outcome": "improvement",
+      "lighting": "night",
+      "subject": "nature",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E PZ 16-50mm F3.5-5.6 OSS",
+        "iso": 3200,
+        "focal_mm": 16.0,
+        "aperture": "f/3.5",
+        "exposure": "1/6s"
+      },
+      "thumb_asset": "gallery/assets/banyan-dusk/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 318,
+      "crop_region": {
+        "label": "Bark and hanging roots at ISO 3200",
+        "box_norm": [
+          0.28,
+          0.26,
+          0.4,
+          0.4
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/banyan-dusk/camera.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-camera.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "828735d96b29a7a91cb283107ea02cd7e22f7cd6efe12594dfa82fea8ba2022f"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/banyan-dusk/neutral.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-neutral.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "94d27cfa2abc3714bcaeb145edd2736691d32edc34b62a82e8ebd7e3b20e02f1"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/banyan-dusk/auto1.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-auto1.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "20f766f109b6c12813c0d8cd7504e3697451fa54fce39bd64e0118360905ee0a"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/banyan-dusk/auto5.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-auto5.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "b56bc9ec600ac1e6ba8f48f03b02e42f39907a3743fce824a079f494c5f3493e"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/banyan-dusk/auto7.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-auto7.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "b56bc9ec600ac1e6ba8f48f03b02e42f39907a3743fce824a079f494c5f3493e"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/banyan-dusk/lightroom.jpg",
+          "crop_asset": "gallery/assets/banyan-dusk/crop-lightroom.jpg",
+          "width": 1390,
+          "height": 922,
+          "crop_width": 556,
+          "crop_height": 369,
+          "colour_space": "sRGB",
+          "sha256": "cc665c5e469a24dd5ed87ac0037bd583041329a03e8a3c45460f20e7fba90947"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 4.21,
+          "colour_distance": 17.82
+        },
+        "neutral": {
+          "abs_lightness_diff": 7.33,
+          "colour_distance": 14.98
+        },
+        "auto1": {
+          "abs_lightness_diff": 5.14,
+          "colour_distance": 15.47
+        },
+        "auto5": {
+          "abs_lightness_diff": 5.15,
+          "colour_distance": 11.19
+        },
+        "auto7": {
+          "abs_lightness_diff": 5.15,
+          "colour_distance": 11.19
+        }
+      },
+      "observation": "Mixed tungsten uplighting and dusk sky: auto5 reduces colour distance from 14.98 to 11.19, though warm bark saturation still trails the manual Lightroom edit.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "harbour-gull",
+      "title": "Motorboat and gull in calm estuary",
+      "selection": {
+        "kind": "representative",
+        "reason": "Bright coastal daylight with clean white hull highlights and blue water."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "seascape",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E 50mm F1.8 OSS",
+        "iso": 100,
+        "focal_mm": 50.0,
+        "aperture": "f/4.0",
+        "exposure": "1/4000s"
+      },
+      "thumb_asset": "gallery/assets/harbour-gull/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 319,
+      "crop_region": {
+        "label": "Gull and cabin roof highlights",
+        "box_norm": [
+          0.26,
+          0.36,
+          0.34,
+          0.34
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/harbour-gull/camera.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-camera.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "9e96e606f0571386c6a1a1af61f549f02839acd096ee2e855c43a6ebd335523d"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/harbour-gull/neutral.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-neutral.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "27c4551321db6d0e5c65b7c349c149ef4ab5b5389bbffb88cc43b0a37736a331"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/harbour-gull/auto1.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-auto1.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "95f09cae4588e109343cce654d98ba90d4729c59dcf30228df995ba63752408b"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/harbour-gull/auto5.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-auto5.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "77bb0dfe938dc1ade704696737e51dc69bb98925f4fe74dce019825672a905a6"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/harbour-gull/auto7.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-auto7.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "77bb0dfe938dc1ade704696737e51dc69bb98925f4fe74dce019825672a905a6"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/harbour-gull/lightroom.jpg",
+          "crop_asset": "gallery/assets/harbour-gull/crop-lightroom.jpg",
+          "width": 1386,
+          "height": 922,
+          "crop_width": 472,
+          "crop_height": 313,
+          "colour_space": "sRGB",
+          "sha256": "0fe54fd11a46e30bae5820dc5e71fd32bc6f7e5a49a8c7d24c15eb90cd12e3de"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 2.14,
+          "colour_distance": 7.17
+        },
+        "neutral": {
+          "abs_lightness_diff": 2.81,
+          "colour_distance": 7.66
+        },
+        "auto1": {
+          "abs_lightness_diff": 2.43,
+          "colour_distance": 4.58
+        },
+        "auto5": {
+          "abs_lightness_diff": 2.42,
+          "colour_distance": 6.04
+        },
+        "auto7": {
+          "abs_lightness_diff": 2.42,
+          "colour_distance": 6.04
+        }
+      },
+      "observation": "Subtle daylight correction: colour distance drops from 7.66 to 6.04 while keeping the white cabin highlights cleanly separated.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "upland-bog",
+      "title": "Upland bog pond and valley",
+      "selection": {
+        "kind": "representative",
+        "reason": "Overcast landscape with muted greens, peat tones, and misty distant hills."
+      },
+      "outcome": "improvement",
+      "lighting": "daylight",
+      "subject": "landscape",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E PZ 16-50mm F3.5-5.6 OSS",
+        "iso": 100,
+        "focal_mm": 28.0,
+        "aperture": "f/7.1",
+        "exposure": "1/60s"
+      },
+      "thumb_asset": "gallery/assets/upland-bog/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 300,
+      "crop_region": {
+        "label": "Pond edge and heather texture",
+        "box_norm": [
+          0.38,
+          0.56,
+          0.38,
+          0.38
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/upland-bog/camera.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-camera.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "1bc07eae967a34c0c295347a2d2cf6809588ee90ac7265adfa10ed048612ef95"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/upland-bog/neutral.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-neutral.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "8639696f04f690f4a40a2373eff0879d470ef2068f344074fc8d1cf3ef13e466"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/upland-bog/auto1.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-auto1.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "91992317bf68537649d7e4b6967e9e4b6376e83ec71adff9bdf0dd670e21a785"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/upland-bog/auto5.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-auto5.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "b22c2c90071bd912f91b9001a7eaccfc3948128bf83b248923f1bcd3c4a6b885"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/upland-bog/auto7.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-auto7.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "b22c2c90071bd912f91b9001a7eaccfc3948128bf83b248923f1bcd3c4a6b885"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/upland-bog/lightroom.jpg",
+          "crop_asset": "gallery/assets/upland-bog/crop-lightroom.jpg",
+          "width": 1386,
+          "height": 867,
+          "crop_width": 526,
+          "crop_height": 329,
+          "colour_space": "sRGB",
+          "sha256": "70f80944e1d396081529760a18ad8d278c0eb338188ea432a1e4348e1efdec7f"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 4.05,
+          "colour_distance": 7.75
+        },
+        "neutral": {
+          "abs_lightness_diff": 4.23,
+          "colour_distance": 7.92
+        },
+        "auto1": {
+          "abs_lightness_diff": 4.04,
+          "colour_distance": 5.71
+        },
+        "auto5": {
+          "abs_lightness_diff": 4.05,
+          "colour_distance": 5.25
+        },
+        "auto7": {
+          "abs_lightness_diff": 4.05,
+          "colour_distance": 5.25
+        }
+      },
+      "observation": "Overcast landscape where subtle contrast matters: auto5 reduces colour distance from 7.92 to 5.25 without pushing the distant mist too dark.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "heron-reeds",
+      "title": "Grey heron beside reeds",
+      "selection": {
+        "kind": "non_improvement",
+        "reason": "Included as a non-improvement: auto5 slightly increases colour distance over neutral."
+      },
+      "outcome": "non_improvement",
+      "lighting": "daylight",
+      "subject": "wildlife",
+      "capture": {
+        "camera": "ILCE-7C",
+        "lens": "E 28-200mm F2.8-5.6 A071",
+        "iso": 500,
+        "focal_mm": 200.0,
+        "aperture": "f/5.6",
+        "exposure": "1/320s"
+      },
+      "thumb_asset": "gallery/assets/heron-reeds/thumb.jpg",
+      "thumb_width": 359,
+      "thumb_height": 480,
+      "crop_region": {
+        "label": "Head feathers and reed backdrop",
+        "box_norm": [
+          0.24,
+          0.14,
+          0.4,
+          0.4
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/heron-reeds/camera.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-camera.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "cee16dbb1d711886825dcdbc8598a0a4feb91a77d87b63353253dfa3c00a348c"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/heron-reeds/neutral.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-neutral.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "277e5ea553825c851f708aee4bd7dc041b09bda7bfbc4c8213024e8ac27a44dd"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/heron-reeds/auto1.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-auto1.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "9508c1102245ae1c3d897a8f2ec2e73947ac6978b6ca2b2e40d8f902f731431c"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/heron-reeds/auto5.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-auto5.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "5c2950a4fbecebcba6b49ea438bb8ea2c5f642073b9bae15df0daaffb087704c"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/heron-reeds/auto7.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-auto7.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "5c2950a4fbecebcba6b49ea438bb8ea2c5f642073b9bae15df0daaffb087704c"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/heron-reeds/lightroom.jpg",
+          "crop_asset": "gallery/assets/heron-reeds/crop-lightroom.jpg",
+          "width": 1048,
+          "height": 1400,
+          "crop_width": 419,
+          "crop_height": 560,
+          "colour_space": "sRGB",
+          "sha256": "0863e8fe6260b350fa07506a8da907f8d896f82e922220dc0497c2eb35be12df"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 7.24,
+          "colour_distance": 13.34
+        },
+        "neutral": {
+          "abs_lightness_diff": 7.7,
+          "colour_distance": 12.99
+        },
+        "auto1": {
+          "abs_lightness_diff": 7.16,
+          "colour_distance": 12.19
+        },
+        "auto5": {
+          "abs_lightness_diff": 7.17,
+          "colour_distance": 13.33
+        },
+        "auto7": {
+          "abs_lightness_diff": 7.17,
+          "colour_distance": 13.33
+        }
+      },
+      "observation": "Non-improvement: lightness error nudges down (7.70 → 7.17) but colour distance worsens slightly (12.99 → 13.33) due to warmer reed greens than the reference.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "glazed-dome",
+      "title": "Ornate glazed dome ceiling",
+      "selection": {
+        "kind": "failure",
+        "reason": "Included as a failure case: extreme backlit dynamic range where the learned look barely moves toward the manual edit."
+      },
+      "outcome": "failure",
+      "lighting": "indoor",
+      "subject": "architecture",
+      "capture": {
+        "camera": "ILCE-7C",
+        "lens": "FE 28-60mm F4-5.6",
+        "iso": 100,
+        "focal_mm": 28.0,
+        "aperture": "f/4.5",
+        "exposure": "1/80s"
+      },
+      "thumb_asset": "gallery/assets/glazed-dome/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 320,
+      "crop_region": {
+        "label": "Central boss and backlit glazing",
+        "box_norm": [
+          0.34,
+          0.34,
+          0.34,
+          0.34
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/glazed-dome/camera.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-camera.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "5ca8db45a7c3b557c76dc907922ee55e382b57a91f87883e9ba43ed844e92909"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/glazed-dome/neutral.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-neutral.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "727a38d7f457a58ef9337b94d88cc14c4c595ee737f1f894b7d08b4f3d233d25"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/glazed-dome/auto1.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-auto1.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "dceb828d905af32348c2ba6d2929f1c7c0f9a97bc0bbc05aae16bc2a0bb58329"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/glazed-dome/auto5.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-auto5.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "4bd2f66f2dd2595b831ab8fcc4014db6d05153935d0e55dc79e615e852c9ea97"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/glazed-dome/auto7.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-auto7.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "4bd2f66f2dd2595b831ab8fcc4014db6d05153935d0e55dc79e615e852c9ea97"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/glazed-dome/lightroom.jpg",
+          "crop_asset": "gallery/assets/glazed-dome/crop-lightroom.jpg",
+          "width": 1390,
+          "height": 926,
+          "crop_width": 472,
+          "crop_height": 315,
+          "colour_space": "sRGB",
+          "sha256": "f1909523f04bfd60542f1823ee98fce5fc1813888081e964131cb16ceab72a5c"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 20.82,
+          "colour_distance": 24.29
+        },
+        "neutral": {
+          "abs_lightness_diff": 20.86,
+          "colour_distance": 24.22
+        },
+        "auto1": {
+          "abs_lightness_diff": 20.74,
+          "colour_distance": 23.43
+        },
+        "auto5": {
+          "abs_lightness_diff": 20.73,
+          "colour_distance": 23.18
+        },
+        "auto7": {
+          "abs_lightness_diff": 20.73,
+          "colour_distance": 23.18
+        }
+      },
+      "observation": "Failure case: neutral ΔL* is 20.86 and auto5 remains 20.73 (ΔE 24.22 → 23.18). The global look model cannot replicate heavy local highlight/shadow recovery in extreme backlighting.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    },
+    {
+      "id": "candle-shrine",
+      "title": "Candlelit stone basin",
+      "selection": {
+        "kind": "failure",
+        "reason": "Included as a hard dark-scene failure: ISO 3200 dim chamber with warm candle reflection."
+      },
+      "outcome": "failure",
+      "lighting": "night",
+      "subject": "architecture",
+      "capture": {
+        "camera": "NEX-5N",
+        "lens": "E PZ 16-50mm F3.5-5.6 OSS",
+        "iso": 3200,
+        "focal_mm": 50.0,
+        "aperture": "f/6.3",
+        "exposure": "1/5s"
+      },
+      "thumb_asset": "gallery/assets/candle-shrine/thumb.jpg",
+      "thumb_width": 480,
+      "thumb_height": 317,
+      "crop_region": {
+        "label": "Lantern reflection and wet stonework",
+        "box_norm": [
+          0.32,
+          0.32,
+          0.38,
+          0.38
+        ],
+        "note": "Registered crop from the 1400 px arena display render (not a 1:1 sensor RAW loupe)."
+      },
+      "variants": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "display_asset": "gallery/assets/candle-shrine/camera.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-camera.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "5b1b460298a32ec92d4511e5bcfdc339cf9e06b634aafb6041e29b1383a8b7bd"
+        },
+        {
+          "id": "neutral",
+          "label": "Neutral RAW",
+          "display_asset": "gallery/assets/candle-shrine/neutral.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-neutral.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "4eb82e1ef36546690632ae1810900e29f817905fffa8cdf9a4d94d309bf50d32"
+        },
+        {
+          "id": "auto1",
+          "label": "Learned (auto1)",
+          "display_asset": "gallery/assets/candle-shrine/auto1.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-auto1.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "ec14aad8f9414030c8b4ccab859d642da34097cc19664e56598a40c0c4251d83"
+        },
+        {
+          "id": "auto5",
+          "label": "Learned (auto5)",
+          "display_asset": "gallery/assets/candle-shrine/auto5.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-auto5.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "5a6493a072dcd7f9237a37817fc7b9cb3c0633bcbbded759c825e8413b2a5d7a"
+        },
+        {
+          "id": "auto7",
+          "label": "Learned (auto7)",
+          "display_asset": "gallery/assets/candle-shrine/auto7.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-auto7.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "5a6493a072dcd7f9237a37817fc7b9cb3c0633bcbbded759c825e8413b2a5d7a"
+        },
+        {
+          "id": "lightroom",
+          "label": "Lightroom reference",
+          "display_asset": "gallery/assets/candle-shrine/lightroom.jpg",
+          "crop_asset": "gallery/assets/candle-shrine/crop-lightroom.jpg",
+          "width": 1394,
+          "height": 922,
+          "crop_width": 530,
+          "crop_height": 350,
+          "colour_space": "sRGB",
+          "sha256": "fe32cdb766b436309f43084b566cd751d486abafe1c4d3be2482261d2caf7e2c"
+        }
+      ],
+      "metrics_vs_lightroom": {
+        "camera": {
+          "abs_lightness_diff": 9.01,
+          "colour_distance": 15.36
+        },
+        "neutral": {
+          "abs_lightness_diff": 9.37,
+          "colour_distance": 16.55
+        },
+        "auto1": {
+          "abs_lightness_diff": 8.97,
+          "colour_distance": 11.44
+        },
+        "auto5": {
+          "abs_lightness_diff": 8.96,
+          "colour_distance": 13.74
+        },
+        "auto7": {
+          "abs_lightness_diff": 8.96,
+          "colour_distance": 13.74
+        }
+      },
+      "observation": "Hard dark scene at ISO 3200: residual error stays high (ΔE 16.55 → 13.74). Intentionally dark scenes remain a documented weakness of global brightness prediction.",
+      "consent": {
+        "approved": true,
+        "reviewed_at": "2026-12-02",
+        "licence_ref": "Author-owned personal photographs; licensed for display on this project site only."
+      },
+      "evidence_refs": [
+        "E3",
+        "E4",
+        "E6"
+      ]
+    }
+  ]
+}

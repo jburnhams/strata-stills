@@ -6,6 +6,8 @@ import json
 import os
 import threading
 
+from strata_python import files
+
 from stratastills import settings
 
 REPORTS = ("neutral", "auto")
@@ -33,11 +35,8 @@ class FileStore:
                 cur[pic] = entry
             else:
                 cur.pop(pic, None)
-            f = self._f(report)
-            os.makedirs(os.path.dirname(f), exist_ok=True)
-            tmp = f + ".tmp"
-            json.dump(cur, open(tmp, "w", encoding="utf8"), indent=1, sort_keys=True)
-            os.replace(tmp, f)
+            with files.atomic_open(self._f(report)) as f:
+                json.dump(cur, f, indent=1, sort_keys=True)
         return cur.get(pic, {})
 
 
@@ -50,7 +49,7 @@ def get():
     if not url or "flags" not in settings.db_reads():
         return FileStore()
     if url not in _stores:
-        from .db.flags import DbStore  # needs omarchy-db (dev group); only imported when the database is switched on
+        from .db.flags import DbStore  # needs strata-python[db]; only imported when the database is switched on
 
         _stores[url] = DbStore(url)
     return _stores[url]

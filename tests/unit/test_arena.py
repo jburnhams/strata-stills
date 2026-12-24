@@ -13,13 +13,19 @@ def test_elo_and_bradley_terry_rank_the_winner_first():
     assert e["x"] > e["y"] and bt["x"] > bt["y"] and abs(bt["x"] + bt["y"] - 3000) < 1
 
 
-def test_ties_move_the_ratings_together_and_retired_variants_are_skipped():
+def test_ties_move_the_ratings_together():
     e = arena.elo(votes(("x", "y", "a"), ("x", "y", "tie")))
     assert e["x"] > e["y"]
-    assert (
-        arena.elo(votes(("x", "y", "a")), retired={"y"}) == {}
-        and arena.bradley_terry(votes(("x", "y", "a")), retired={"x"}) == {}
-    )
+
+
+def test_a_retired_variant_is_left_out_but_its_votes_still_rate_the_others():
+    # x and y never met: only the votes against the retired r tell them apart
+    vs = votes(*[("x", "r", "a")] * 8 + [("r", "y", "a")] * 8 + [("x", "r", "b"), ("r", "y", "b")])
+    for rate in (arena.elo, arena.bradley_terry):
+        got = rate(vs, retired={"r"})
+        assert set(got) == {"x", "y"} and got["x"] > got["y"] and got == {k: rate(vs)[k] for k in got}
+    assert set(arena.bootstrap(vs, retired={"r"}, n=20)) == {"x", "y"}
+    assert arena.head_to_head(vs + votes(("x", "y", "a")), retired={"r"}) == {("x", "y"): [1, 0, 0]}
 
 
 def test_head_to_head_counts_by_sorted_pair():
@@ -101,19 +107,19 @@ def test_side_term_takes_a_left_preference_out_of_the_strengths():
 
 
 def test_priority_weights_clear_pairs_of_interesting_variants_and_faces_but_never_drop_a_pair():
-    pool = {p: {v: {"file": f"{p}{v}", "hash": f"{p}{v}"} for v in ("auto4", "auto6", "camera")} for p in ("p1", "p2")}
+    pool = {p: {v: {"file": f"{p}{v}", "hash": f"{p}{v}"} for v in ("auto5", "auto7", "camera")} for p in ("p1", "p2")}
     pr = dict(
         faces=["p2"],
-        dist={"p1": {"auto4|auto6": 1.0, "auto4|camera": 12.0, "auto6|camera": 12.0}},
+        dist={"p1": {"auto5|auto7": 1.0, "auto5|camera": 12.0, "auto7|camera": 12.0}},
     )
     seen, pn = {}, {}
-    assert arena.pair_weight(pr, "p1", "auto4", "auto6", seen, pn) < arena.pair_weight(
-        pr, "p1", "auto4", "camera", seen, pn
+    assert arena.pair_weight(pr, "p1", "auto5", "auto7", seen, pn) < arena.pair_weight(
+        pr, "p1", "auto5", "camera", seen, pn
     )
-    assert arena.pair_weight(pr, "p2", "auto4", "auto6", seen, pn) > arena.pair_weight(
-        pr, "p1", "auto4", "auto6", seen, pn
+    assert arena.pair_weight(pr, "p2", "auto5", "auto7", seen, pn) > arena.pair_weight(
+        pr, "p1", "auto5", "auto7", seen, pn
     )
-    assert arena.pair_weight(pr, "p1", "auto4", "auto6", seen, pn) > 0
+    assert arena.pair_weight(pr, "p1", "auto5", "auto7", seen, pn) > 0
     rng, hits = random.Random(0), {}
     for _ in range(400):
         pic, a, b = arena.pick_pair(pool, [], rng, priority=pr)
@@ -123,8 +129,8 @@ def test_priority_weights_clear_pairs_of_interesting_variants_and_faces_but_neve
 
 def test_load_priorities_reads_the_file_or_says_none(tmp_path):
     assert arena.load_priorities(str(tmp_path)) is None
-    (tmp_path / "priorities.json").write_text('{"interest": {"auto6": 2}}')
-    assert arena.load_priorities(str(tmp_path)) == {"interest": {"auto6": 2}}
+    (tmp_path / "priorities.json").write_text('{"interest": {"auto7": 2}}')
+    assert arena.load_priorities(str(tmp_path)) == {"interest": {"auto7": 2}}
     (tmp_path / "priorities.json").write_text("[1]")
     assert arena.load_priorities(str(tmp_path)) is None
 

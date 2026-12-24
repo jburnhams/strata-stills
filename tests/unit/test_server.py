@@ -4,6 +4,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+import stratastills
 from stratastills.server.app import create_app
 
 
@@ -16,6 +17,22 @@ def client(tmp_path, monkeypatch):
 
 def test_landing_page_and_empty_list(client):
     assert "strata-stills" in client.get("/").text and client.get("/api/projects").json() == []
+
+
+def test_health_and_the_page_at_any_screen_path(client):
+    """strata-python's skeleton: /api/health, and the page at a path the web app owns with a <base href> back to the root (a reload behind Caddy keeps its assets);
+    an unknown /api path stays a 404 rather than the page."""
+    from strata_python import web
+
+    from stratastills import __version__
+
+    h = client.get("/api/health").json()
+    assert (
+        h["ok"] is True and h["version"] == __version__ and h.get("commit") == web.source_commit(stratastills.__file__)
+    )
+    page = client.get("/some/screen")
+    assert page.status_code == 200 and '<base href="../">' in page.text
+    assert client.get("/api/no-such-thing").status_code == 404
 
 
 def test_project_lifecycle(client, tmp_path):
@@ -82,9 +99,31 @@ def test_sources_items_primary_and_image(client, tmp_path):
     assert client.get("/api/project/item", params=dict(id="demo", item=it["id"])).json()["stem"] == "X_1"
 
 
-def test_settings_roundtrip(client, tmp_path):
+def test_settings_roundtrip(client, tmp_path, monkeypatch):
+    monkeypatch.delenv("STRATASTILLS_SOURCES", raising=False)
     assert client.put("/api/settings", json=dict(projects_dir="relative")).status_code == 400
-    assert client.get("/api/settings").json()["projects_dir"] == str(tmp_path / "projects")
+    assert client.put("/api/settings", json=dict(nope="x")).status_code == 400
+    got = client.get("/api/settings").json()
+    assert (
+        got["projects_dir"] == str(tmp_path / "projects")
+        and got["source_roots"] == []
+        and got["nsfw_threshold"] == "0.45"
+    )
+    roots = [str(tmp_path / "drone"), str(tmp_path / "raw")]
+    assert client.put("/api/settings", json=dict(source_roots=roots)).json()["source_roots"] == roots
+    # the database URL is read from the same file but never sent: it can hold a password
+    (tmp_path / "home" / "settings.json").write_text(
+        json.dumps(dict(source_roots=roots, database_url="postgresql://u:secret@h/db"))
+    )
+    assert "database_url" not in client.get("/api/settings").json() and "secret" not in client.get("/api/settings").text
+
+
+def test_system_names_the_folders_and_strata_models(client, fake_models):
+    s = client.get("/api/system").json()
+    assert {f["name"] for f in s["folders"]} == {"projects", "thumbnails", "arena", "report"}
+    assert s["services"][0]["name"] == "strata-models" and s["services"][0]["ok"] is True
+    fake_models.down = True
+    assert client.get("/api/system").json()["services"][0]["ok"] is False
 
 
 def test_the_visual_report_is_served_from_its_folder(client, tmp_path, monkeypatch):
@@ -109,7 +148,8 @@ def test_the_visual_report_is_served_from_its_folder(client, tmp_path, monkeypat
         and client.get("/report", follow_redirects=False).status_code in (302, 307)
     )
     assert (
-        client.get("/report/../secret.txt").status_code == 404
+        client.get("/report/../secret.txt").text
+        != "no"  # the client makes it /secret.txt, which the web app's catch-all answers with the page, never the file
         and client.get("/report/%2e%2e/secret.txt").status_code == 404
     )
 
@@ -263,3 +303,27 @@ def test_arena_alerts_hide_a_version_until_resolved_and_are_listed_with_metadata
         client.post("/api/arena/alert/clear", json=dict(token=p["token"], side="right")).json()["cleared"] == 1
         and client.get("/api/arena/next").status_code == 200
     )  # pressed again: undone, the version is offered again
+
+
+def test_browser_endpoints(client, tmp_path, monkeypatch):
+    from PIL import Image
+
+    day = tmp_path / "raw" / "2019-03-02"
+    day.mkdir(parents=True)
+    Image.new("RGB", (400, 300), (10, 200, 10)).save(day / "IMG_0001.JPG")
+    Image.new("RGB", (400, 300), (10, 20, 200)).save(day / "IMG_0002.JPG")
+    monkeypatch.setenv("STRATASTILLS_SOURCES", str(tmp_path / "raw"))
+    monkeypatch.setenv("STRATASTILLS_THUMBS", str(tmp_path / "thumbs"))
+    assert client.get("/api/browse/folders").json()[0]["key"] == "raw"
+    assert client.get("/api/browse/folders", params=dict(folder="raw")).json()[0]["pictures"] == 2
+    assert client.get("/api/browse/folders", params=dict(folder="raw/..")).status_code == 400
+    pics = client.get("/api/browse/pictures", params=dict(folder="raw/2019-03-02")).json()["pictures"]
+    assert [p["stem"] for p in pics] == ["IMG_0001", "IMG_0002"]
+    r = client.get("/api/browse/thumb", params=dict(folder="raw/2019-03-02", stem="IMG_0001", source="jpeg", px=160))
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert client.get("/api/browse/thumb", params=dict(folder="raw/2019-03-02", stem="x")).status_code == 400
+    r = client.post("/api/browse/add", json=dict(name="Picks", pictures={"raw/2019-03-02": ["IMG_0002"]})).json()
+    assert r == dict(project="picks", sources=0, pictures=1, unchanged=0)
+    src = client.get("/api/project/sources", params=dict(id="picks")).json()[0]
+    assert src["stills"] == 1 and src["picked"] == 1
+    assert client.post("/api/browse/add", json=dict(folders=["raw/2019-03-02"])).status_code == 400

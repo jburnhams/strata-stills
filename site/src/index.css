@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "strata-react/strata.css";
+@import "./theme.generated.css";
+@import "./theme.css";
+@source "../node_modules/strata-react/dist";
+
+/* Chromatically neutral stage behind photographs so colour judgement is never tinted. */
+.photo-stage {
+  background-color: oklch(93% 0 0);
+}
+.dark .photo-stage {
+  background-color: oklch(18% 0 0);
+}

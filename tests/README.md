@@ -20,13 +20,13 @@ scripts/check                              # lockfile, ruff, ruff format, pyrigh
 diff-cover coverage.xml --compare-branch origin/main    # after `--cov-report=xml`: coverage of just the lines your change touches
 ```
 
-CI (`.github/workflows/`): `unit.yml` (lint, unit tests with coverage on Linux for Python 3.11-3.13 plus macOS and Windows; web typecheck, coverage gate and build) and `integration.yml` (integration tests on Linux, macOS and Windows; the web component tests; also weekly and on demand).
+A PR waits for one job: `.github/workflows/ci.yml` (Linux, Python 3.13), with parallel steps; add checks there, not as new jobs. `extended.yml` runs other platforms, which nothing waits for; a failure there is still one to fix.
 
 ## Layout
 
 - `unit/`: fast, isolated, synthetic data; no real photos, no models.
 - `integration/`: the CLI (in process and as a real process), pipelines end to end, the HTTP API over real project files, on synthetic photos written by `utils/photos.py`. Not part of the coverage gate.
-- Both suites are hermetic (autouse in `conftest.py`): `~`, `STRATASTILLS_HOME` and `STRATASTILLS_PROJECTS` point into a tmp dir outside `tmp_path`, the tuning variables (`STRATASTILLS_GPU`, `_DEVICE`, `_GPU_SLOTS`, `_MAX_PIXELS`, `_TILE`) are removed, and any outbound (non-loopback) connection fails the test.
+- Both suites are hermetic through [strata-python](https://pypi.org/project/strata-python/)'s pytest plugin, configured in `[tool.pytest.ini_options]` of `pyproject.toml` (`strata_env_prefix`, `strata_tuning_vars`, `strata_env`): `~`, `STRATASTILLS_HOME` and `STRATASTILLS_PROJECTS` point into a tmp dir outside `tmp_path` (the `isolated_env` fixture returns it), NSFW, lease and AI are off, the tuning variables (`STRATASTILLS_SOURCES`, `_GPU`, `_DEVICE`, `_GPU_SLOTS`, `_MAX_PIXELS`, `_TILE`) are removed, any outbound (non-loopback) connection fails the test (`no_network`), and tests under `tests/integration` get the `integration` marker. A new app variable every test needs goes in `strata_env`, not a fixture. Also from the plugin: `http_server`, `live_app`, `fake_urlopen`, `fake_popen`, `fake_run`, `no_sleep` (see its README); the integration `cli` and `cli_subprocess` fixtures are `strata_python.testing.run_cli` / `run_module`.
 - `utils/`: helpers importable by name in any test (`from photos import make_shoot`; `tests/utils` is on `pythonpath`). `photos.py` makes the synthetic photos: textured JPEGs with a DJI drone's XMP, a Lightroom-style linear DNG, a whole shoot folder.
 - One test file per module (`develop.py` -> `unit/test_develop.py`; add to the existing file if there is one).
 - Real photos (`shoots/`, the drone folders on `\\Server\Drone`) are never required by tests and never committed.

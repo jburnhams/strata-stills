@@ -1,0 +1,660 @@
+{
+  "schema_version": 1,
+  "pipeline_stages": [
+    {
+      "id": "decode",
+      "label": "Decode & demosaic",
+      "subtitle": "LibRaw / rawpy 16-bit linear",
+      "detail": "Reads sensor CFA data, black/white levels, and camera colour matrices into linear float32."
+    },
+    {
+      "id": "lens",
+      "label": "Sensor & lens correction",
+      "subtitle": "Lensfun + capped-gain shading",
+      "detail": "Corrects geometric distortion, TCA, and vignetting with bounded gain to avoid shadow amplification.",
+      "metrics": [
+        {
+          "label": "kit-zoom fix",
+          "value": "0% → 96%"
+        }
+      ]
+    },
+    {
+      "id": "tone",
+      "label": "Colour, exposure & tone",
+      "subtitle": "Camera-profiled neutral curve",
+      "detail": "Applies white balance, matrix colour transform, and highlight-preserving tone curve."
+    },
+    {
+      "id": "denoise",
+      "label": "Noise & detail",
+      "subtitle": "Classical wavelet / chroma denoise",
+      "detail": "Suppresses chroma noise and high-ISO grain while retaining roof, brick, and foliage micro-texture."
+    },
+    {
+      "id": "geometry",
+      "label": "Level, resize & sharpen",
+      "subtitle": "Activity-masked unsharp mask",
+      "detail": "Horizon levelling, Lanczos/area downscale, and edge-activity-masked sharpening (halo/sharp 0.90)."
+    },
+    {
+      "id": "look",
+      "label": "Optional learned look",
+      "subtitle": "stratastills.look (auto5)",
+      "detail": "Applies photographer-specific tone and colour transform predicted from the neutral image."
+    }
+  ],
+  "lens_shading_case": {
+    "title": "Kit-zoom lens-name matching and capped-gain shading correction",
+    "cohort": "53 Sony A7C kit-zoom images deliberately selected for previously failed tone matching",
+    "caveat": "This 53-image subset was selected specifically because tone matching failed; 96% is the recovery rate on that failure slice, not archive-wide accuracy.",
+    "evidence_refs": [
+      "E5"
+    ],
+    "steps": [
+      {
+        "label": "No lens profile (name mismatch)",
+        "tone_match_rate_pct": 0,
+        "matched": 0,
+        "total": 53
+      },
+      {
+        "label": "Full unconstrained shading profile",
+        "tone_match_rate_pct": 55,
+        "matched": 29,
+        "total": 53
+      },
+      {
+        "label": "Capped-gain shading branch",
+        "tone_match_rate_pct": 96,
+        "matched": 51,
+        "total": 53
+      }
+    ]
+  },
+  "processor_comparison": {
+    "cohort": "46 A7C candidates at 3000 px long side (q95 comparison run, 2026-10-24)",
+    "caveat": "Metrics are implementation-specific (scripts/compare_detail.py). Higher is better for sharp and detail; lower is better for halo, ring, noise, cnoise, and halo/sharp. JPEG quality alone shifts flat-area noise, so all outputs were compared near q92–q96.",
+    "evidence_refs": [
+      "E7"
+    ],
+    "subsets": [
+      {
+        "id": "all",
+        "label": "All A7C (46)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 18.49,
+            "halo": 20.1,
+            "ring": 5.11,
+            "noise": 0.97,
+            "cnoise": 0.51,
+            "detail": 3.33,
+            "halo/sharp": 1.075
+          },
+          {
+            "program": "new-default",
+            "sharp": 18.88,
+            "halo": 16.87,
+            "ring": 4.72,
+            "noise": 0.73,
+            "cnoise": 0.5,
+            "detail": 3.19,
+            "halo/sharp": 0.904
+          },
+          {
+            "program": "previous-default",
+            "sharp": 17.21,
+            "halo": 19.6,
+            "ring": 4.6,
+            "noise": 0.73,
+            "cnoise": 0.5,
+            "detail": 2.98,
+            "halo/sharp": 1.149
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 15.91,
+            "halo": 18.47,
+            "ring": 4.56,
+            "noise": 0.96,
+            "cnoise": 0.81,
+            "detail": 2.47,
+            "halo/sharp": 1.194
+          },
+          {
+            "program": "darktable",
+            "sharp": 17.4,
+            "halo": 19.31,
+            "ring": 5.32,
+            "noise": 2.62,
+            "cnoise": 2.04,
+            "detail": 1.81,
+            "halo/sharp": 1.151
+          }
+        ]
+      },
+      {
+        "id": "iso_0_250",
+        "label": "ISO 0–250 (12)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 26.64,
+            "halo": 24.71,
+            "ring": 8.04,
+            "noise": 0.62,
+            "cnoise": 0.45,
+            "detail": 6.03,
+            "halo/sharp": 0.994
+          },
+          {
+            "program": "new-default",
+            "sharp": 24.68,
+            "halo": 19.56,
+            "ring": 8.29,
+            "noise": 0.9,
+            "cnoise": 0.51,
+            "detail": 5.39,
+            "halo/sharp": 0.676
+          },
+          {
+            "program": "previous-default",
+            "sharp": 23.53,
+            "halo": 23.77,
+            "ring": 7.69,
+            "noise": 0.85,
+            "cnoise": 0.51,
+            "detail": 5.16,
+            "halo/sharp": 1.011
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 23.1,
+            "halo": 23.84,
+            "ring": 6.78,
+            "noise": 0.71,
+            "cnoise": 0.71,
+            "detail": 4.6,
+            "halo/sharp": 1.039
+          },
+          {
+            "program": "darktable",
+            "sharp": 18.47,
+            "halo": 20.97,
+            "ring": 6.06,
+            "noise": 0.74,
+            "cnoise": 0.6,
+            "detail": 3.03,
+            "halo/sharp": 1.103
+          }
+        ]
+      },
+      {
+        "id": "iso_251_800",
+        "label": "ISO 251–800 (7)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 16.52,
+            "halo": 19.7,
+            "ring": 7.35,
+            "noise": 0.65,
+            "cnoise": 0.47,
+            "detail": 2.77,
+            "halo/sharp": 1.027
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.47,
+            "halo": 16.82,
+            "ring": 6.22,
+            "noise": 0.72,
+            "cnoise": 0.68,
+            "detail": 2.48,
+            "halo/sharp": 0.901
+          },
+          {
+            "program": "previous-default",
+            "sharp": 15.69,
+            "halo": 19.96,
+            "ring": 5.87,
+            "noise": 0.72,
+            "cnoise": 0.68,
+            "detail": 2.24,
+            "halo/sharp": 1.107
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 13.63,
+            "halo": 16.61,
+            "ring": 5.25,
+            "noise": 0.97,
+            "cnoise": 1.01,
+            "detail": 1.78,
+            "halo/sharp": 1.125
+          },
+          {
+            "program": "darktable",
+            "sharp": 16.06,
+            "halo": 18.09,
+            "ring": 5.34,
+            "noise": 0.9,
+            "cnoise": 1.09,
+            "detail": 2.26,
+            "halo/sharp": 1.079
+          }
+        ]
+      },
+      {
+        "id": "iso_801_2500",
+        "label": "ISO 801–2500 (10)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 17.36,
+            "halo": 19.31,
+            "ring": 3.62,
+            "noise": 0.94,
+            "cnoise": 0.54,
+            "detail": 3.0,
+            "halo/sharp": 1.15
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.02,
+            "halo": 15.48,
+            "ring": 3.46,
+            "noise": 0.89,
+            "cnoise": 0.59,
+            "detail": 2.82,
+            "halo/sharp": 0.935
+          },
+          {
+            "program": "previous-default",
+            "sharp": 15.49,
+            "halo": 18.06,
+            "ring": 3.2,
+            "noise": 0.87,
+            "cnoise": 0.59,
+            "detail": 2.56,
+            "halo/sharp": 1.174
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 15.6,
+            "halo": 18.14,
+            "ring": 3.33,
+            "noise": 1.43,
+            "cnoise": 1.11,
+            "detail": 1.82,
+            "halo/sharp": 1.258
+          },
+          {
+            "program": "darktable",
+            "sharp": 15.67,
+            "halo": 18.93,
+            "ring": 3.6,
+            "noise": 2.29,
+            "cnoise": 2.04,
+            "detail": 1.43,
+            "halo/sharp": 1.202
+          }
+        ]
+      },
+      {
+        "id": "iso_2501_6000",
+        "label": "ISO 2501–6000 (7)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 16.62,
+            "halo": 18.44,
+            "ring": 4.22,
+            "noise": 1.27,
+            "cnoise": 0.63,
+            "detail": 2.68,
+            "halo/sharp": 1.074
+          },
+          {
+            "program": "new-default",
+            "sharp": 17.47,
+            "halo": 16.79,
+            "ring": 3.26,
+            "noise": 0.69,
+            "cnoise": 0.48,
+            "detail": 3.35,
+            "halo/sharp": 0.909
+          },
+          {
+            "program": "previous-default",
+            "sharp": 16.12,
+            "halo": 19.0,
+            "ring": 3.23,
+            "noise": 0.68,
+            "cnoise": 0.48,
+            "detail": 3.04,
+            "halo/sharp": 1.179
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 14.51,
+            "halo": 17.74,
+            "ring": 2.81,
+            "noise": 0.81,
+            "cnoise": 0.78,
+            "detail": 2.57,
+            "halo/sharp": 1.218
+          },
+          {
+            "program": "darktable",
+            "sharp": 15.62,
+            "halo": 18.46,
+            "ring": 4.81,
+            "noise": 3.43,
+            "cnoise": 4.73,
+            "detail": 1.38,
+            "halo/sharp": 1.183
+          }
+        ]
+      },
+      {
+        "id": "iso_6001_plus",
+        "label": "ISO 6001+ (10)",
+        "rows": [
+          {
+            "program": "camera",
+            "sharp": 21.05,
+            "halo": 24.03,
+            "ring": 6.01,
+            "noise": 1.52,
+            "cnoise": 0.51,
+            "detail": 2.9,
+            "halo/sharp": 1.141
+          },
+          {
+            "program": "new-default",
+            "sharp": 19.98,
+            "halo": 18.87,
+            "ring": 4.3,
+            "noise": 0.64,
+            "cnoise": 0.38,
+            "detail": 3.52,
+            "halo/sharp": 1.0
+          },
+          {
+            "program": "previous-default",
+            "sharp": 18.54,
+            "halo": 22.86,
+            "ring": 4.69,
+            "noise": 0.64,
+            "cnoise": 0.38,
+            "detail": 3.21,
+            "halo/sharp": 1.248
+          },
+          {
+            "program": "rawtherapee",
+            "sharp": 18.25,
+            "halo": 23.05,
+            "ring": 4.91,
+            "noise": 1.09,
+            "cnoise": 0.67,
+            "detail": 2.6,
+            "halo/sharp": 1.264
+          },
+          {
+            "program": "darktable",
+            "sharp": 21.83,
+            "halo": 25.31,
+            "ring": 7.39,
+            "noise": 5.03,
+            "cnoise": 6.23,
+            "detail": 1.31,
+            "halo/sharp": 1.127
+          }
+        ]
+      }
+    ]
+  },
+  "processor_crops": [
+    {
+      "id": "goose-feathers",
+      "title": "Egyptian goose — feather detail (2× magnified crop)",
+      "camera": "Sony ILCE-7C",
+      "note": "Registered 2× magnified crop (200×140 source pixels from the 3000 px neutral report). Camera JPEG shows blockiness; darktable is softer; RawTherapee and Strata Stills preserve individual feather barbs.",
+      "overview_asset": "develop/assets/goose-feathers/overview.jpg",
+      "overview_width": 960,
+      "overview_height": 640,
+      "tiles": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "asset": "develop/assets/goose-feathers/camera.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "058c7f3fc34977deef99cbb8c2526118007605273abfcdf58b941135fb8b437d"
+        },
+        {
+          "id": "darktable",
+          "label": "darktable (default)",
+          "asset": "develop/assets/goose-feathers/darktable.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "827868e3dafefeb8329045cf318d467ba8adef4beb55435352388013eb9efc84"
+        },
+        {
+          "id": "rawtherapee",
+          "label": "RawTherapee (auto-matched)",
+          "asset": "develop/assets/goose-feathers/rawtherapee.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "bab6a886e6b7875e612f6a803356a10a626809e4a18d96716af97f3c264a5a7e"
+        },
+        {
+          "id": "ours_final",
+          "label": "Strata Stills (final JPEG)",
+          "asset": "develop/assets/goose-feathers/ours_final.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "f05ef21a7770156222ce97c877388c331af3f35e30f7f3d0bd7ca437fa6c1f70"
+        },
+        {
+          "id": "ours_developed",
+          "label": "Strata Stills: developed",
+          "asset": "develop/assets/goose-feathers/ours_developed.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "24ef638beab86f5d3a9183b1d85e97354a1c53f4aa0fc5f72af9e52a34082bcf"
+        },
+        {
+          "id": "ours_levelled",
+          "label": "Strata Stills: levelled",
+          "asset": "develop/assets/goose-feathers/ours_levelled.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "7a4b5c52fa31ed05af8523efa6924f9d950b51a96caf106b3e8a496c6d1d6580"
+        },
+        {
+          "id": "ours_resized",
+          "label": "Strata Stills: resized",
+          "asset": "develop/assets/goose-feathers/ours_resized.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "bbf47f4cb749ee06b6fae1d43d00e8e00b6453c9f2dc4bf4605dc8b75269da2f"
+        },
+        {
+          "id": "ours_sharpened",
+          "label": "Strata Stills: sharpened",
+          "asset": "develop/assets/goose-feathers/ours_sharpened.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "09541888e96c4cf798fbe3926073927aeda40cbb210373612165c043fc42130b"
+        }
+      ]
+    },
+    {
+      "id": "cat-fabric",
+      "title": "Tabby cat on chair — woven fabric (2× magnified crop)",
+      "camera": "Sony ILCE-7C",
+      "note": "Registered 2× magnified crop (200×140 source pixels) of high-frequency chair weave. Demonstrates activity-masked sharpening resolving fine textile pattern without amplifying flat-area noise.",
+      "overview_asset": "develop/assets/cat-fabric/overview.jpg",
+      "overview_width": 960,
+      "overview_height": 640,
+      "tiles": [
+        {
+          "id": "camera",
+          "label": "Camera JPEG",
+          "asset": "develop/assets/cat-fabric/camera.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "c0a8970332a6e205b94f6283df2f838c7d6c2f43fcdffc4d543476bc6c41db1c"
+        },
+        {
+          "id": "darktable",
+          "label": "darktable (default)",
+          "asset": "develop/assets/cat-fabric/darktable.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "0c75825180a726b12d3498b3efb11157a7c983816fc56112d3752ffe529f0145"
+        },
+        {
+          "id": "rawtherapee",
+          "label": "RawTherapee (auto-matched)",
+          "asset": "develop/assets/cat-fabric/rawtherapee.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "8284d3a546604d13d7ee0bc8143595fc7e9e196490676d62b610d5c9652dcf6a"
+        },
+        {
+          "id": "ours_final",
+          "label": "Strata Stills (final JPEG)",
+          "asset": "develop/assets/cat-fabric/ours_final.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "4305a4ba4c6ca748fe095b386ee083cc1368a49e83e76efc1eec88f498c22e87"
+        },
+        {
+          "id": "ours_developed",
+          "label": "Strata Stills: developed",
+          "asset": "develop/assets/cat-fabric/ours_developed.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "d6c93a63e0a5657e209cb738b84870860f70f2d54c95aab90ab08643d90660df"
+        },
+        {
+          "id": "ours_levelled",
+          "label": "Strata Stills: levelled",
+          "asset": "develop/assets/cat-fabric/ours_levelled.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "10d15d63d3622fb5388feb65e205a03f7e2041dc71017bb36ee7ee014f05f753"
+        },
+        {
+          "id": "ours_resized",
+          "label": "Strata Stills: resized",
+          "asset": "develop/assets/cat-fabric/ours_resized.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "b6e3878c535f18bb1cd0154ab835c2e46ea368732fa52e9e04d922f3f74dcdbf"
+        },
+        {
+          "id": "ours_sharpened",
+          "label": "Strata Stills: sharpened",
+          "asset": "develop/assets/cat-fabric/ours_sharpened.jpg",
+          "width": 400,
+          "height": 256,
+          "sha256": "5183a0d319d2f960a9f3144666a1645c1c9b5e406f3a23c083dce381a86ffa70"
+        }
+      ]
+    }
+  ],
+  "quality_raw": {
+    "cohort": "90 calibration RAWs across 5 cameras (docs/quality_raw.json, 2026-10-31)",
+    "evidence_refs": [
+      "E9"
+    ],
+    "metrics": [
+      {
+        "id": "colour",
+        "label": "Colour fidelity vs RAW",
+        "direction": "higher",
+        "unit": "ratio",
+        "n": 90,
+        "median": 0.956,
+        "p90": 0.9768,
+        "max": 0.9878
+      },
+      {
+        "id": "pinned",
+        "label": "Pinned / clipped pixels",
+        "direction": "lower",
+        "unit": "fraction",
+        "n": 90,
+        "median": 0.0003,
+        "p90": 0.0058,
+        "max": 0.0175
+      },
+      {
+        "id": "curve_flat",
+        "label": "Tone curve flat spots",
+        "direction": "lower",
+        "unit": "fraction",
+        "n": 69,
+        "median": 0.0,
+        "p90": 0.0,
+        "max": 0.4708
+      },
+      {
+        "id": "curve_steep",
+        "label": "Max tone curve slope",
+        "direction": "lower",
+        "unit": "slope",
+        "n": 69,
+        "median": 2.7795,
+        "p90": 3.0516,
+        "max": 3.0614
+      },
+      {
+        "id": "specks",
+        "label": "Dark-speck artifacts",
+        "direction": "lower",
+        "unit": "per million smooth px",
+        "n": 90,
+        "median": 64.2527,
+        "p90": 1381.6337,
+        "max": 12776.3538
+      },
+      {
+        "id": "noise",
+        "label": "Flat-area luminance noise",
+        "direction": "lower",
+        "unit": "ratio vs RAW",
+        "n": 90,
+        "median": 0.5803,
+        "p90": 0.9708,
+        "max": 2.3758
+      },
+      {
+        "id": "sharp",
+        "label": "Edge sharpness",
+        "direction": "higher",
+        "unit": "gradient",
+        "n": 90,
+        "median": 20.578,
+        "p90": 53.8647,
+        "max": 63.97
+      },
+      {
+        "id": "halo",
+        "label": "Sharpening halo",
+        "direction": "lower",
+        "unit": "overshoot",
+        "n": 90,
+        "median": 19.5022,
+        "p90": 37.9755,
+        "max": 48.3057
+      }
+    ]
+  }
+}

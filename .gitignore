@@ -13,6 +13,8 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 web/node_modules/
+site/node_modules/
+site/dist/
 src/stratastills/server/static/
 web/coverage/
 

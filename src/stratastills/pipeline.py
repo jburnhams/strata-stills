@@ -4,6 +4,7 @@
   level     turn the picture square to the scene (transforms.py), measured on the working picture, applied at full size              (no settings; leave the stage out to skip it)
   resize    the size to make it: 'auto' (the detail limit measured on the picture itself, detail.py), 'native', or a long side in px   settings: size
   sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG)
+  look      the person's learned look (stratastills.look: auto1, auto5, auto7, the arena's versions; 'best' the arena's leader; 'none' our neutral picture)   settings: variant
   encode    JPEG (4:4:4; quality 90 by default, or 'auto' = the lowest whose error the picture's own noise hides, jpeg_quality.py) or 16 bit TIFF      settings: format, quality
 
 `develop` comes first and `encode` last; the others are in that order and each appears at most once. A generated picture is a new VARIANT of the item (projects.generated_variants), identified by the KEY of the stage settings that made it (item, source variant, every stage's settings and version):
@@ -21,7 +22,6 @@ import json
 import math
 import os
 import re
-import time
 
 import cv2
 import numpy as np
@@ -49,8 +49,15 @@ from stratastills import (
 
 DEFAULT_QUALITY = 90  # the JPEG quality of the built-in presets: chosen by the user from side-by-side crops of q85 to q99 (docs/progress.md); 'auto' (jpeg_quality.py) stays available in the Advanced panel
 SHARPEN_AMOUNT = 2.0  # 2026-10-30: 3.0 -> 2.0 with detail.KNEE 0.03 in place of the hard clamp (amount 3 went far past the measured blur and the clamp cut it back, so thin lines came out as flat stepped bands and low-contrast fur as flat cells; docs/progress.md). Earlier: chosen with scripts/sharpen_sweep.py + compare_detail.py against RawTherapee, darktable and the camera JPEG (docs/progress.md): with the roll-off and overshoot of detail.py at 3.0 the sharpness is the camera JPEG's on the A7C set and RawTherapee's on the DJI set, with less overshoot than either
-ORDER = ("develop", "level", "resize", "sharpen", "encode")
-LABELS = dict(develop="Develop", level="Level", resize="Size", sharpen="Sharpen", encode="Encode")
+ORDER = (
+    "develop",
+    "level",
+    "resize",
+    "sharpen",
+    "look",
+    "encode",
+)  # the look last, on the finished picture: what the arena's versions were voted on (the look applied to our sharpened neutral picture), so the arena and a project make the same picture
+LABELS = dict(develop="Develop", look="Look", level="Level", resize="Size", sharpen="Sharpen", encode="Encode")
 
 
 # ---- the stages -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -130,6 +137,17 @@ def _develop_params(p):
     )  # match: a merged panorama is brought to the levels of its neighbouring frames (match.py)
 
 
+def _look_params(p):
+    from stratastills import look
+
+    v = str(p.get("variant", look.DEFAULT)).lower()
+    if v == look.DEFAULT or v in look.RETIRED:
+        v = look.winner()  # resolved here, so a picture's key names the version it was made with
+    if v not in look.VARIANTS + ("none",):
+        raise P.ProjectError(f"look is one of best, {', '.join(look.VARIANTS)} or none")
+    return dict(variant=v)
+
+
 def _level_params(p):
     return dict(
         nadir=bool(p.get("nadir", False))
@@ -174,12 +192,21 @@ def _encode_params(p):
 
 
 PARAMS = dict(
-    develop=_develop_params, level=_level_params, resize=_resize_params, sharpen=_sharpen_params, encode=_encode_params
+    develop=_develop_params,
+    look=_look_params,
+    level=_level_params,
+    resize=_resize_params,
+    sharpen=_sharpen_params,
+    encode=_encode_params,
 )
 
 
 def version(stage):
     """The version of a stage's code: part of a picture's key, so a change of the recipe is a different picture."""
+    if stage == "look":
+        from stratastills import look
+
+        return look.version()  # the code's version and the bundle's models: a new bundle is a different picture
     return dict(
         develop=develop.VERSION, level=transforms.VERSION["level"], resize=1000 * detail.TILE + 3, sharpen=7, encode=4
     )[stage]  # encode 4: nvJPEG output checked, so a corrupt file made by version 3 is generated again
@@ -201,6 +228,7 @@ class State:
         self.quality = None
         self.file = None
         self.analysis = None
+        self.geometry = []  # what the stages did to the frame (crop, turn), so the look can find the camera preview's faces in the picture (look.map_faces)
 
     @property
     def rgb(self):
@@ -260,6 +288,7 @@ def crop_to_image_circle(st, frame):
     if f >= 1.0:
         return
     st.rgb = np.ascontiguousarray(_centre(st.rgb, f))
+    getattr(st, "geometry", []).append(("centre", f))  # (a test may pass a bare state)
     if st.analysis is not None:
         st.analysis = np.ascontiguousarray(_centre(st.analysis, f))
     st.rec["frame"] = dict(
@@ -331,6 +360,47 @@ def run_develop(st, p):
             )
 
 
+def run_look(st, p):
+    """The person's learned look on the finished picture (stratastills.look): after resize and sharpen, as the arena's versions were made. Its inputs come from the camera's preview of this picture (features, faces) and the strata-models service (faces, CLIP); without a look bundle the picture is left as developed and the record says why."""
+    from stratastills import look
+
+    if p["variant"] == "none":
+        return
+    try:
+        b = look.bundle()
+    except look.LookUnavailable as e:
+        st.rec["look"] = dict(applied=False, variant=p["variant"], reason=str(e))
+        st.rec["steps"].append(f"look {p['variant']} not applied: {e}")
+        return
+    st.say(f"applying your look ({p['variant']})")
+    pv = look.preview(st.path)
+    ex, meta = look.exif(st.path)
+    emb = look.clip_embedding(pv)
+    fl = look.map_faces(look.faces(pv), getattr(st, "geometry", []))
+    x = look.feature_row(pv, ex, meta, emb, b)
+    rgb = st.rgb
+    neu = np.ascontiguousarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)[..., ::-1])
+    out, did = look.render(p["variant"], neu, x, fl, b)
+    st.rgb = out[..., ::-1].astype(np.float32) / 255
+    st.rec["look"] = dict(
+        applied=True,
+        variant=p["variant"],
+        faces=len(fl),
+        real_faces=sum(f["real"] >= 0.5 for f in fl),
+        clip=emb is not None,
+        **{
+            k: v
+            for k, v in did.items()
+            if k in ("transform", "chroma_scale", "cast", "sliders", "face_dL", "face_target", "face_shift_ab")
+        },
+    )
+    st.rec["steps"].append(
+        f"your look ({p['variant']})"
+        + ("" if emb is not None else ", without CLIP (strata-models not running)")
+        + (f", {len(fl)} face{'s' if len(fl) != 1 else ''}" if fl else "")
+    )
+
+
 def run_level(st, p):
     st.say("levelling")
     if (
@@ -347,6 +417,8 @@ def run_level(st, p):
         info = transforms.apply("level", work, dict(preview._ctx(st.item), level_nadir=p["nadir"]))[1]
     st.rec["level"] = {k: info[k] for k in ("applied", "angle", "confidence", "reason") if k in info}
     if info.get("applied"):
+        h, w = st.rgb.shape[:2]
+        getattr(st, "geometry", []).append(("rotate", info["angle"], w, h))
         st.rgb = transforms.rotate_fill(st.rgb, info["angle"])
         st.rec["steps"].append(f"levelled by {info['angle']:+.2f} degrees")
 
@@ -454,10 +526,11 @@ BEST = [
     dict(stage="level"),
     dict(stage="resize", size="auto"),
     dict(stage="sharpen", amount=SHARPEN_AMOUNT),
+    dict(stage="look", variant="best"),
     dict(stage="encode", format="jpeg", quality=DEFAULT_QUALITY),
 ]
 BUILTIN = {
-    "best": dict(label="Best quality (automatic)", stages=BEST),
+    "best": dict(label="Best quality (automatic, your look)", stages=BEST),
     "archive": dict(
         label="Archive: 16 bit TIFF, native size, as developed",
         stages=[
@@ -477,6 +550,10 @@ BUILTIN = {
             dict(stage="encode", format="jpeg", quality=DEFAULT_QUALITY),
         ],
     ),
+    "neutral": dict(
+        label="Neutral develop (no look)",
+        stages=[s for s in BEST if s["stage"] != "look"],
+    ),  # the arena's 'neutral': what the look starts from
 }
 DEFAULT_PRESET = "best"
 
@@ -503,7 +580,7 @@ def normalize(stages):
 
 
 def apply_options(stages, options):
-    """The stages with the Advanced panel's flat options laid over them (only those given): size, format, quality, level (False removes the stage), sharpen (False removes it), sharpen_amount, highlight_contrast. Returns a new, normalised list."""
+    """The stages with the Advanced panel's flat options laid over them (only those given): look (a variant, or 'none' to leave the stage out), size, format, quality, level (False removes the stage), sharpen (False removes it), sharpen_amount, highlight_contrast. Returns a new, normalised list."""
     st = [dict(s) for s in stages]
     o = dict(options or {})
     unknown = set(o) - {
@@ -520,6 +597,7 @@ def apply_options(stages, options):
         "lens",
         "denoise",
         "frame",
+        "look",
     }
     if unknown:
         raise P.ProjectError(f"unknown option {sorted(unknown)[0]!r}")
@@ -550,6 +628,10 @@ def apply_options(stages, options):
         ensure("develop", denoise=o["denoise"])
     if o.get("frame") is not None:
         ensure("develop", frame=o["frame"])
+    if o.get("look") == "none":
+        st = [s for s in st if s["stage"] != "look"]
+    elif o.get("look") is not None:
+        ensure("look", variant=o["look"])
     if o.get("size") is not None:
         ensure("resize", size=o["size"])
     if o.get("level") is False:
@@ -660,6 +742,8 @@ def summary(stages):
     ]
     r = d.get("resize")
     parts.append("size " + ({"auto": "auto", "native": "native"}.get(r["size"], r["size"] + " px") if r else "native"))
+    if d.get("look", {}).get("variant", "none") != "none":
+        parts.append(f"look {d['look']['variant']}")
     if "level" in d:
         parts.append("levelled")
     if "sharpen" in d:
@@ -705,6 +789,63 @@ def find_existing(pid, iid, variant=None, stages=None, preset=None, options=None
     return key, next((g for g in item["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
 
 
+STAGE_WORDS = dict(
+    develop="Developing",
+    level="Levelling",
+    resize="Resizing",
+    sharpen="Sharpening",
+    look="Applying the look",
+    encode="Encoding",
+)
+
+
+def run_stages(state, st, iid, vid, folder, base, on_stage=None):
+    """Run the stages on `state` as a strata_python.workflow pipeline: each stage needs the one before (a failed stage stops the rest and is raised), reports its
+    progress to the job running it (`tasks.report_progress`: 'Sharpening', 4 of 6) and is timed. The last stage's key is the picture's own (`stage_key`), the
+    others' are it with their name. The records stay in memory (the picture's sidecar is the lasting record) and hand the working picture along as it is
+    (`json=False`). -> the stages' records, in order."""
+    from strata_python.workflow import MemoryStore, Pipeline, step
+
+    runners = dict(develop=run_develop, look=run_look, level=run_level, resize=run_resize, sharpen=run_sharpen)
+    index = {s["stage"]: i for i, s in enumerate(st)}
+
+    def stage(s):
+        p = {k: val for k, val in s.items() if k != "stage"}
+
+        def run(ctx):
+            a0 = gpu.allocations()
+            if s["stage"] == "encode":
+                os.makedirs(folder, exist_ok=True)
+                run_encode(state, p, base)
+            else:
+                runners[s["stage"]](state, p)
+            a1 = gpu.allocations()
+            ctx.measure(gpu=None if a0 is None or a1 is None else a1 > a0)
+            if on_stage:
+                on_stage(s["stage"], state)
+
+        i = index[s["stage"]]
+        return step(
+            s["stage"],
+            run,
+            version=version(s["stage"]),
+            needs=(st[i - 1]["stage"],) if i else (),
+            label=STAGE_WORDS.get(s["stage"], s["stage"]),
+        )
+
+    picture = stage_key(iid, vid, st)
+    last = st[-1]["stage"]
+    flow = Pipeline(
+        "generate",
+        [stage(s) for s in st],
+        key=lambda pipeline, s, inputs, needs: picture if s.name == last else f"{picture}:{s.name}",
+        json=False,
+    )
+    store = MemoryStore()
+    flow.advance(store, iid, {}, state)
+    return [store.load(iid)[name] for name in flow.names]
+
+
 def generate(pid, iid, variant=None, preset=None, options=None, stages=None, progress=None, on_stage=None):
     """Run a pipeline on a source variant and return the record of the new generated variant (`key`, `file`, `stages`, ...; `existing` True if these exact settings had been generated before, in which case nothing is done). `progress(text)` is called as the steps go; `on_stage(name, state)` after each stage (scripts/build_report.py takes the picture as it is at every stage)."""
     say = progress or (lambda t: None)
@@ -719,29 +860,10 @@ def generate(pid, iid, variant=None, preset=None, options=None, stages=None, pro
         if r is not None:
             return dict(r, existing=True)
     state = State(pid, iid, item, v, say)
-    runners = dict(develop=run_develop, level=run_level, resize=run_resize, sharpen=run_sharpen)
-    timing = state.rec[
-        "timing"
-    ] = []  # per stage: seconds, and whether the card was used (gpu.allocations went up; None: cannot tell)
-    for s in st:
-        p = {k: val for k, val in s.items() if k != "stage"}
-        t0 = time.perf_counter()
-        a0 = gpu.allocations()
-        if s["stage"] == "encode":
-            os.makedirs(d, exist_ok=True)
-            run_encode(state, p, base)
-        else:
-            runners[s["stage"]](state, p)
-        a1 = gpu.allocations()
-        timing.append(
-            dict(
-                stage=s["stage"],
-                seconds=round(time.perf_counter() - t0, 2),
-                gpu=None if a0 is None or a1 is None else a1 > a0,
-            )
-        )
-        if on_stage:
-            on_stage(s["stage"], state)
+    state.rec["timing"] = [
+        dict(stage=r.stage, seconds=round(r.elapsed_s, 2), gpu=r.metrics.get("gpu"))
+        for r in run_stages(state, st, iid, v["id"], d, base, on_stage)
+    ]  # per stage: seconds, and whether the card was used (gpu.allocations went up; None: cannot tell)
     rec = dict(
         state.rec,
         version=1,
@@ -829,8 +951,10 @@ def apply_rules(pid, progress=None, stop=lambda: False, workers=None):
     lock = threading.Lock()
     n = max(1, workers or resources.auto_workers(gpu.available()))
 
+    broken = []  # a sticky CUDA error seen by any worker: the queued pictures are skipped (they would all fail) and it is raised at the end
+
     def work(iid, vid, name):
-        if stop():
+        if stop() or broken:
             return
         short = iid.split("~")[-1]
         try:
@@ -844,6 +968,8 @@ def apply_rules(pid, progress=None, stop=lambda: False, workers=None):
         except Exception as e:
             with lock:
                 failed.append((iid, str(e)))
+            if gpu.cuda_broken(e):
+                broken.append(e)  # the CUDA context is unusable: every later picture would fail too
         else:
             with lock:
                 done[0] += 1
@@ -857,4 +983,6 @@ def apply_rules(pid, progress=None, stop=lambda: False, workers=None):
         ThreadPoolExecutor(n) as ex,
     ):
         list(ex.map(lambda a: work(*a), todo))
+    if broken:
+        raise broken[0]
     return dict(done=done[0], failed=failed, total=total, workers=n)

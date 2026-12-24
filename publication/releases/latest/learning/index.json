@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "dataset_profile": {
+    "archive_total_indexed": 21442,
+    "paired_raw_lightroom_count": 21367,
+    "shoot_count": 445,
+    "held_out_eval_count": 2829,
+    "evidence_refs": [
+      "E2",
+      "E3"
+    ],
+    "split_note": "Archive counts (21,367 paired RAWs across 445 shoots) are from the Lightroom pairing pipeline [E2]; the 2,829 held-out count is from the 8–9 November shoot-separated evaluation [E3]. Subsequent filtering changes eligible counts, so train size is not inferred by subtracting 2,829 from 21,367.",
+    "cameras": [
+      {
+        "label": "NEX-5N",
+        "count": 17002
+      },
+      {
+        "label": "ILCE-7C",
+        "count": 4280
+      },
+      {
+        "label": "Canon EOS 60D",
+        "count": 84
+      },
+      {
+        "label": "FC8482",
+        "count": 66
+      },
+      {
+        "label": "Unknown",
+        "count": 9
+      },
+      {
+        "label": "ILCE-5100",
+        "count": 1
+      }
+    ],
+    "iso_buckets": [
+      {
+        "label": "ISO ≤ 200",
+        "count": 14037
+      },
+      {
+        "label": "ISO 201–800",
+        "count": 3635
+      },
+      {
+        "label": "ISO 801–3200",
+        "count": 3394
+      },
+      {
+        "label": "ISO 3200+",
+        "count": 376
+      }
+    ],
+    "years": [
+      {
+        "year": 2012,
+        "count": 1193
+      },
+      {
+        "year": 2013,
+        "count": 1235
+      },
+      {
+        "year": 2014,
+        "count": 1654
+      },
+      {
+        "year": 2015,
+        "count": 2416
+      },
+      {
+        "year": 2016,
+        "count": 3918
+      },
+      {
+        "year": 2017,
+        "count": 3282
+      },
+      {
+        "year": 2018,
+        "count": 2046
+      },
+      {
+        "year": 2019,
+        "count": 1032
+      },
+      {
+        "year": 2020,
+        "count": 32
+      },
+      {
+        "year": 2021,
+        "count": 196
+      },
+      {
+        "year": 2022,
+        "count": 81
+      },
+      {
+        "year": 2023,
+        "count": 2805
+      },
+      {
+        "year": 2024,
+        "count": 1133
+      },
+      {
+        "year": 2025,
+        "count": 419
+      }
+    ]
+  },
+  "held_out_evaluation": {
+    "id": "look-neutral-2026-11-09",
+    "evidence_status": "logged_historical",
+    "evidence_refs": [
+      "E3"
+    ],
+    "cohort": {
+      "name": "held-out shoots (2026-11-08 – 09)",
+      "n_images": 2829,
+      "evaluation_resolution_px": 128
+    },
+    "caveat": "Logged historical aggregate at 128 px resolution from docs/progress.md [E3]. The oracle row fits directly using each image's target Lightroom edit and is an attainable-fit upper bound, not a deployable model.",
+    "candidates": [
+      {
+        "id": "neutral-unchanged",
+        "label": "Neutral input unchanged",
+        "category": "Baseline",
+        "abs_lightness_diff": 12.28,
+        "colour_distance": 8.19,
+        "is_oracle": false
+      },
+      {
+        "id": "camera-trained-on-neutral",
+        "label": "Camera-trained XGBoost on neutral",
+        "category": "Mismatched input",
+        "abs_lightness_diff": 7.64,
+        "colour_distance": 6.99,
+        "is_oracle": false
+      },
+      {
+        "id": "neutral-xgboost",
+        "label": "XGBoost trained on neutral",
+        "category": "Tabular",
+        "abs_lightness_diff": 6.65,
+        "colour_distance": 6.64,
+        "is_oracle": false
+      },
+      {
+        "id": "neutral-resnet",
+        "label": "ResNet-18 + features on neutral",
+        "category": "Neural",
+        "abs_lightness_diff": 6.02,
+        "colour_distance": 6.35,
+        "is_oracle": false
+      },
+      {
+        "id": "neutral-resnet-cam",
+        "label": "ResNet-18 + camera preview",
+        "category": "Neural",
+        "abs_lightness_diff": 6.0,
+        "colour_distance": 6.39,
+        "is_oracle": false
+      },
+      {
+        "id": "oracle-fit",
+        "label": "Per-image reference fit (oracle)",
+        "category": "Oracle bound",
+        "abs_lightness_diff": 2.88,
+        "colour_distance": 3.24,
+        "is_oracle": true
+      }
+    ]
+  },
+  "ablations": [
+    {
+      "id": "train-on-neutral",
+      "question": "Train on the actual neutral input instead of camera JPEG?",
+      "scope": "2,829 held-out photographs, 128 px (XGBoost)",
+      "observed": "Mean |ΔL*| 7.64 → 6.65; colour distance 6.99 → 6.64.",
+      "outcome": "improved",
+      "decision": "Adopted: match training inputs to inference inputs.",
+      "evidence_refs": [
+        "E3"
+      ]
+    },
+    {
+      "id": "add-resnet",
+      "question": "Add a ResNet-18 visual backbone alongside image features?",
+      "scope": "2,829 held-out photographs, 128 px",
+      "observed": "Mean |ΔL*| 6.65 → 6.02; colour distance 6.64 → 6.35.",
+      "outcome": "improved",
+      "decision": "Promoted to neural look candidates in the arena.",
+      "evidence_refs": [
+        "E3"
+      ]
+    },
+    {
+      "id": "add-camera-preview",
+      "question": "Feed the camera JPEG preview into the neutral-trained ResNet-18?",
+      "scope": "2,829 held-out photographs, 128 px",
+      "observed": "6.00 / 6.39 vs 6.02 / 6.35 (within noise, slightly worse colour).",
+      "outcome": "neutral",
+      "decision": "Not adopted: extra input dependency without clear gain.",
+      "evidence_refs": [
+        "E3"
+      ]
+    },
+    {
+      "id": "add-vision-tags",
+      "question": "Add VLM-generated scene/subject vision tags as features?",
+      "scope": "Tagged training subset, 128 px",
+      "observed": "6.32 / 6.54 → 6.36 / 6.56 (no improvement).",
+      "outcome": "negative",
+      "decision": "Rejected for look prediction; vision tags kept for search/filtering only.",
+      "evidence_refs": [
+        "E4"
+      ]
+    },
+    {
+      "id": "per-image-selector",
+      "question": "Train a per-image selector to pick the best auto variant?",
+      "scope": "Held-out ΔE2000 comparison against always using auto5",
+      "observed": "9.24–9.27 ΔE2000 vs 9.26 for always using auto5 (oracle 8.36).",
+      "outcome": "negative",
+      "decision": "Rejected: selector added complexity without beating a single default.",
+      "evidence_refs": [
+        "E5"
+      ]
+    }
+  ]
+}

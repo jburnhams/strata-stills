@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strata Stills — RAW development &amp; learning Lightroom edits</title>
+    <meta
+      name="description"
+      content="Technical case study of strata-stills: neutral RAW photo development, learning personal Lightroom edits from 21,367 RAW/Lightroom pairs, and blind pairwise preference evaluation."
+    />
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem("strata-color-scheme");
+          var dark = s === "dark" || (s !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

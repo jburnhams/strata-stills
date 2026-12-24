@@ -6,6 +6,8 @@ The generated variants (`generated`, `read_sidecar`, `write_sidecar`) are the si
 import json
 import os
 
+from strata_python import files
+
 from stratastills import settings
 
 FILE = "project.json"
@@ -31,10 +33,7 @@ def _source_id(path):
 
 
 def _write(path, data, indent=1):
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(data, f, indent=indent)
-    os.replace(tmp, path)
+    files.write_json_atomic(path, data, indent=indent)
 
 
 class FileStore:
@@ -116,7 +115,7 @@ def get():
     if not url or "projects" not in settings.db_reads():
         return FileStore()
     if url not in _stores:
-        from .db.projects import DbStore  # needs omarchy-db (dev group); only imported when the database is switched on
+        from .db.projects import DbStore  # needs strata-python[db]; only imported when the database is switched on
 
         _stores[url] = DbStore(url)
     return _stores[url]

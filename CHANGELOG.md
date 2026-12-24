@@ -2,6 +2,88 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-24: one CI job per PR
+
+- `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.
+- `.github/workflows/extended.yml`: other platforms and older Pythons, which nothing waits for.
+
+## 2026-12-23
+
+**macOS CI runs in its own workflow, so nothing waits for it**
+Asked: still see real macOS failures, without waiting for runners that are slow to start.
+
+- **new** `.github/workflows/macos.yml`: the macOS jobs, moved as they were.
+- The other workflows no longer have macOS in their matrices; docs that describe CI say so.
+
+## 2026-12-04
+
+**Rewrite the site's prose in plainer, understated wording (branch `claude/project-thread-x0rh6e`)**
+The Overview's opening, its finding bodies and the intros of the Learning, Development and Arena pages were drafted with strata-voice's writer from the facts already on the page (create mode, strict on, the writer's own wording kept where it stayed within those facts). Every number is unchanged. Headings, the privacy footer and the page's data are unchanged.
+- `site/src/pages/OverviewPage.tsx`: opening paragraph; bodies of the three findings.
+- `site/src/pages/LearningPage.tsx`, `DevelopPage.tsx`, `ArenaPage.tsx`: the intro paragraph of each.
+
+## 2026-11-28
+
+**Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**
+strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 10 s wait) and has the shared server end a session left idle in a transaction for 2 min, after the reels People tab ran the server out of connections. Jonathan asked for every app on the shared database to take the same pool and the same database-free file links. Audited: no transaction is held across the develop, the models or ffmpeg. The thumbnail and picture routes look a picture up in the database only when `db_reads` includes `projects`, which is off by default, so they were left as they are; if that read is turned on, those routes are the ones to move to `strata_python.links`.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.2.28,<0.3` (locked at 0.2.29).
+
+## 2026-11-25
+
+**Arena: our pictures line up with the Lightroom finals at the edges (branch `arena-alignment`)**
+Jonathan asked why nine wide pictures did not line up: their perspective was changed in Lightroom (361 of the 21,367 catalogue pictures have a perspective, Upright, manual distortion or profile scale edit). 23 others were 0.5-1.5 % off because the registration fitted the middle of the frame.
+
+- `scripts/build_lr_report.py`: `to_final` is one move from the sensor's frame (`sensor_to_crop` composed with the registration), so pixels Lightroom shows from outside its nominal crop are ours too, and the missing ones are known from that move; `register_even` draws the matches evenly over the frame and tries again with the local contrast evened out (dark pictures); `reshaped` pictures get a homography; `turn_code` (was `turn_to_ref`) returns the turn.
+- `scripts/build_arena.py`: framing 6, the new functions are part of every version's key.
+- `tests/unit/test_lr_report_framing.py`: **new**.
+
+**`best` stays the default until the default has enough votes (branch `best-keeps-default`)**
+The arena rebuild after the lens fix left auto5 with 1 current vote and auto1 with 56; four more votes would have made auto1 `best` with nothing to compare it with.
+
+- `src/stratastills/look/__init__.py`: `winner` returns `FALLBACK` while it has fewer than `MIN_VOTES` votes itself. `tests/unit/test_look.py`, `AGENTS.md`.
+- `scripts/build_arena.py`: every version's key carries the develop's code hash, as the neutral cache's does. The finals were not made again when the lens fix changed the cut, and lay 1.5 % off the other versions at the edges.
+
+**Retiring a version keeps its votes in the ratings (branch `retired-votes-count`)**
+Retiring four versions dropped every vote against them, half of auto5's (the ones it won), and auto1 became `best`. Retired now means hidden: the ratings are fitted over all votes and the retired versions left out of the result.
+
+- `src/stratastills/arena.py`: `shown`; `elo`, `bradley_terry`, `bootstrap`, `head_to_head` use it; `as_votes` and `side_advantage` no longer take `retired`.
+- `src/stratastills/look/__init__.py`, `src/stratastills/server/app.py`: a version's vote count includes the votes against retired ones, as its rating does.
+- `tests/unit/test_arena.py`, `test_look.py`.
+
+**The kit zoom gets its lens correction; auto2, auto3, auto4 and auto6 retired (branch `kit-zoom-lens`)**
+Jonathan asked for both after the review of the auto modes (2026-11-25). The measurements are in docs/progress.md.
+
+- `src/stratastills/lensfundb.py`: `find` ignores the editions a database name lists ("... OSS I/II", `EDITIONS`), so the E PZ 16-50mm (half the catalogue) is found; the shading gain of a profile is bounded (`MAX_GAIN` 1.5).
+- `src/stratastills/develop.py`: VERSION 20.
+- `src/stratastills/look/__init__.py`: VARIANTS is auto1, auto5, auto7; `RETIRED` names the other four and the pipeline reads them as `best`; `winner` only takes a version with `MIN_VOTES` (60) votes. The camera-trained colour model (`tmodel.pkl`) and the typical edit leave the bundle and the code (only retired versions used them).
+- `src/stratastills/pipeline.py`, `src/stratastills/arena.py`, `src/stratastills/server/app.py`, `scripts/arena_variants.py`, `scripts/arena_passes.py`, `scripts/export_look_bundle.py`, `scripts/lr_neutral_model.py`, `scripts/build_lr_report.py` (its columns are now auto1 and auto5), `AGENTS.md`: follow.
+- `tests/unit/test_lensfundb.py`, `test_look.py`, `test_arena.py`: the editions, the bound, the vote minimum, retired names.
+
+## 2026-11-14
+
+**The photos schema on strata_python.db instead of omarchy-db (branch `claude/project-thread-k3276m-db`, issue #102)**
+Jonathan chose to move the database code to strata-python now, as a second PR after #101. Same names and behaviour (strata_python.db is the omarchy-db code, released on PyPI); the environment variables are renamed.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]` and `pgvector` are app dependencies (were omarchy-db from a git source, pgvector and psycopg in the dev group: the service uses the database at run time, so they belong to the app); `[tool.omarchy-db]` renamed `[tool.strata-db]` (same keys); the `-p no:strata_python_db` stopgap of #101 removed.
+- `src/stratastills/db/*.py`, `src/stratastills/*_store.py`, `scripts/*.py`, `tests/unit/db/*.py`: imports from `strata_python.db` (`connect`, `session`, `make_base`, `strata_python.db.testing`); `OMARCHY_DB_LIVE` / `OMARCHY_DB_URL` in docstrings are `STRATA_DB_LIVE` / `STRATA_DB_URL`. `migrations/`: one comment only; the revisions are unchanged (the naming convention is byte-identical, so the live schema does not drift).
+- `.github/workflows/database.yml`: its own job instead of jburnhams/database's reusable workflow (which installs omarchy-db): a pgvector PostgreSQL 18 service, `strata-db check`, then `tests/unit/db` on SQLite and with `--pg`.
+- `AGENTS.md`: `strata-db` in place of `dbtool`, and the service's new variables (`STRATA_DB_LIVE=1`, `STRATA_DB_DATABASE`).
+- `src/stratastills/db/models.py`: `Base` is written as the class `make_base()` builds (same naming convention and dataclass models), because ty cannot use the `type[DataclassBase]` it returns as a base class.
+- Checked here: `strata-db check` ok on SQLite and PostgreSQL 16 with pgvector; `pytest tests/unit/db --pg` 99 passed.
+
+**strata-python 0.2.1 from PyPI, and its web, CLI, OS and test pieces adopted (branch `claude/project-thread-k3276m`, PR #101)**
+Jonathan asked to upgrade to the latest strata-python, through PyPI, and use its features fully. The PR started on 0.2.0 (0.2.1's release had failed on its token); once Jonathan fixed the token and 0.2.1 reached PyPI, its test helpers and extras were adopted too. `strata_python.db` is left for issue #102 (it changes the service environment).
+
+- `pyproject.toml`, `uv.lock`: `strata-python>=0.2.1,<0.3` from PyPI (was a git source tracking main); `fastapi`, `uvicorn`, `pydantic` and `pytest` dropped from the app's own list, and the dev group's ruff, pyright, ty, httpx and pytest plugins replaced by `strata-python[dev]` (strata-python brings them at the gate's versions). The plugin is configured with `strata_env_prefix = "STRATASTILLS"`, `strata_tuning_vars` and `strata_env` (projects folder, NSFW, lease and AI off). `-p no:strata_python_db` in `addopts`: its database plugin turns itself on when SQLAlchemy is installed (omarchy-db brings it) and adds a second `--pg`, so it stays off until #102.
+- `tests/conftest.py`: the hand-written `isolated_env`, `no_network` and `pytest_collection_modifyitems` removed in favour of the plugin's (the `integration` marker entry in `markers` too). The plugin's app home is `<env>/app-home` (was `<env>/stratastills-home`).
+- `tests/integration/conftest.py`: `cli` and `cli_subprocess` are `strata_python.testing.run_cli` and `run_module` (its `Result` class removed; `CliResult` has the same `stdout`, `stderr`, `code`, `out`).
+- `src/stratastills/server/app.py`: `web.base_app` (adds `GET /api/health`), `web.add_web` replaces the `/` route and the `/assets` mount (the page is now served at every non-API path with a relative `<base href>`, and files beside `index.html` at their name), and `web.serve` replaces the uvicorn wrapper. The settings routes stay: strata-python's `Settings` holds strings only and `source_roots` is a list (strata-python#10).
+- `src/stratastills/cli.py`: `serve` through `cli.add_serve`. `doctor` stays our own (it checks the GPU, cuDNN and ffmpeg; strata-python#15).
+- `scripts/hash_new.py`: CPU priority through `strata_python.oslib.lower_priority`; ionice stays local (strata-python#12). `scripts/read_meta.py` and `hash_to_jsonl.py` keep their copies: they run on the standard library alone.
+- `tests/unit/test_server.py`: **new** test of the health route and the page at a screen path; the report traversal check now asserts the secret is not served (the client normalises `/report/../secret.txt` to `/secret.txt`, which the page answers).
+- `.github/workflows/upgrade-strata-python.yml`: **removed**; dependabot's uv entry moves a PyPI dependency within its cap. `AGENTS.md`, `tests/README.md`: what comes from strata-python and what is not adopted yet, and why.
+
 ## 2026-11-09
 
 **Move the Python side to uv, ruff, pyright and the shared strata-python gate (branch `claude/project-thread-iw7199`)**
