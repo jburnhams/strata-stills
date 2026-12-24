@@ -66,6 +66,8 @@ jobs:
         run: python3 scripts/publication/validate_site_data.py publication/releases/latest
       - name: site pages build
         working-directory: site
+        env:
+          VITE_BASE: /strata-stills/
         run: |-
           npm ci
           npm run test
