@@ -9,13 +9,6 @@ on:
       - "publication/approved.toml"
       - "scripts/publication/**"
       - ".github/workflows/pages.yml"
-  pull_request:
-    paths:
-      - "site/**"
-      - "publication/releases/latest/**"
-      - "publication/approved.toml"
-      - "scripts/publication/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
