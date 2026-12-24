@@ -626,3 +626,41 @@ def test_a_failed_stage_stops_the_rest_and_is_raised(proj, monkeypatch):
     with pytest.raises(ValueError, match="no pixels"):
         PL.generate(pid, iid, options=dict(size="native", quality=92))
     assert ran == []
+
+
+def test_a_correction_comes_after_the_look_and_none_leaves_the_key_alone():
+    b = PL.normalize(PL.BEST)
+    zero = PL.apply_options(b, dict(brightness=0, warmth=0, tint=0))
+    assert zero == b and PL.stage_key("a~x", "raw", zero) == PL.stage_key("a~x", "raw", b)
+    c = PL.apply_options(b, dict(brightness=0.3, tint=-0.05))
+    assert [s["stage"] for s in c][-3:] == ["look", "adjust", "encode"]
+    assert c[-2] == dict(stage="adjust", brightness=0.3, warmth=0, tint=-0.05)
+    assert PL.summary(c).endswith("brightness +0.3 · tint -0.05")
+    assert PL.stage_key("a~x", "raw", c) != PL.stage_key("a~x", "raw", b)
+    assert PL.apply_options(c, dict(brightness=0, tint=0)) == b
+    for bad in (dict(brightness=2.1), dict(warmth=-1.1), dict(tint="x")):
+        with pytest.raises(P.ProjectError):
+            PL.apply_options(b, bad)
+
+
+def test_a_correction_is_made_kept_and_copied(proj):
+    pid, sid, iid = proj
+    plain = dict(size="native", level=False, sharpen=False, look="none", format="tiff")
+    a = PL.generate(pid, iid, options=plain)
+    b = PL.generate(pid, iid, options=dict(plain, brightness=0.5, warmth=0.4))
+    before, after = (cv2.imread(r["file"])[..., ::-1].astype(float).mean((0, 1)) for r in (a, b))
+    assert after.mean() > before.mean() + 5 and after[0] / after[2] > before[0] / before[2]
+    assert "your correction (brightness +0.5 · warmth +0.4)" in b["steps"]
+
+    other = P.item_id(sid, "S_0002")
+    with pytest.raises(P.ProjectError):
+        PL.copy_correction(pid, iid, "gen-" + a["key"], [other])  # it has none
+    with pytest.raises(P.ProjectError):
+        PL.copy_correction(pid, iid, "gen-nope", [other])
+    ((to, v, stages, origin, made),) = PL.copy_correction(pid, iid, "gen-" + b["key"], [iid, other, other])
+    assert to == other and made is None and stages == b["stages"] and origin == dict(item=iid, key=b["key"])
+    PL.generate(pid, to, v, stages=stages, copied_from=origin)
+    (g,) = generated(pid, other)
+    assert g["label"].endswith("(brightness +0.5 · warmth +0.4)") and g["source_variant"] == v
+    assert g["copied_from"] == origin and generated(pid, iid)[-1]["copied_from"] is None
+    assert PL.copy_correction(pid, iid, "gen-" + b["key"], [other])[0][-1]["id"] == g["id"]

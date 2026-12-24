@@ -9,6 +9,7 @@ export type Stage = { stage: string } & Record<string, string | number | boolean
 export interface Variant {
   id: string; label: string; path: string; kind: 'raw' | 'jpeg' | 'derived' | 'generated'; ext: string
   key?: string; preset?: string | null; stages?: Stage[]; summary?: string; created?: string; output?: [number, number]; bytes?: number; quality?: number | null
+  source_variant?: string | null; copied_from?: { item: string; key: string } | null
 }
 export interface Item { id: string; stem: string; kind: ItemKind; parent: string | null; primary: string | null; chosen: boolean; variants: Variant[]; n_sidecars: number; video: string | null }
 export interface TransformInfo { applied: boolean; angle?: number; confidence?: number; lines?: number; max_deg?: number; reason?: string | null; nadir?: boolean; pitch?: number | null }
@@ -116,6 +117,7 @@ export const api = {
   deletePipeline: (name: string) => req<Preset[]>('/api/pipeline?name=' + encodeURIComponent(name), { method: 'DELETE' }),
   checkGenerate: (id: string, item: string, b: GenerateBody) => req<GenerateCheck>('/api/project/generate/check' + qi(id, item), send('POST', b)),
   generate: (id: string, item: string, b: GenerateBody) => req<GenerateJob>('/api/project/generate' + qi(id, item), send('POST', b)),
+  copyCorrection: (id: string, item: string, variant: string, items: string[]) => req<{ queued: number; existing: number }>('/api/project/correction/copy' + qi(id, item), send('POST', { variant, items })),
   generateStatus: (id: string, item: string) => req<Task<GenerateResult> | Idle>('/api/project/generate' + qi(id, item)),
   fullres: (id: string, item: string, variant: string) => req<FullRes>('/api/project/fullres' + qi(id, item) + '&variant=' + encodeURIComponent(variant)),
   rules: (id: string) => req<Rules>('/api/project/rules' + q(id)),

@@ -488,3 +488,12 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 ## 2026-11-25: tagging in bulk
 
 - strata-models now takes normal and low priority work only on its bulk endpoint (a single `POST /api/jobs` is high priority only), and batches a bulk call of 20 or more on a Claude model through the Message Batches API at half the price. `scripts/tag_photos.py` submits rounds of 500 pictures (`--batch`), one `submit_many` per role (`tagging.submit_many`), so the Claude tags of a round go in one batch. Needs strata-python 0.2.22 (`submit_many`), now the floor in `pyproject.toml`.
+
+## 2026-12-24: the person's correction (brightness, warmth, tint) after the look
+
+- Why: a review of all the evals found that auto5's inconsistency is a tail of misses, not the raw developing: on 2,829 held-out pictures median 6.0 dE2000, but 13 % over 10 and 14 % worse than the camera's picture. The best brightness, warmth and tint for each picture (one linear gain per channel, 1,200 pictures) takes the median from 6.1 to 3.9, the 90th percentile from 11.0 to 6.3 and the pictures worse than the camera's from 14 % to 2 %. That is the ceiling for a person with these three controls, not a measurement of one.
+- New stage `adjust` (`adjust.py`), after the look: the look maps the tones it gets to the ones it predicts, so an exposure set in the develop should be mostly undone by it (from the code, not measured). A correction of 0 is left out of the stages, so no existing picture's key changes.
+- Over the measured plain gain it adds one thing: a brightened channel rolls off to white above 0.6 linear instead of clipping. A darkened one is the plain gain, so blown white turns light grey.
+- The item page shows the correction live: an SVG transfer table on the picture already made, taking back the correction that picture has first. Making it runs the whole pipeline again (28 to 63 s on the RTX 3060).
+- Copying is to pictures chosen by hand, nearest in the folder first: one correction laid over a whole shoot made it worse. Copies are marked (`copied_from`).
+- `doctor` now fails when there is a look bundle without torch, or denoise weights without spandrel. On 2026-12-11 a bare `uv sync` removed 66 packages from the live checkout; every `best` picture failed and the doctor said ok.

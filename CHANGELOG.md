@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-24
+
+**Brightness, warmth and tint after the automatic look, shown live and copied to other pictures (branch `claude/project-thread-db74z0`)**
+Asked: a critical look at why the automatic pictures are not consistent; then, of the ways forward, to repair the app and add quick controls. The review found misses in brightness and colour, not the raw developing; `docs/progress.md` 2026-12-24 has the numbers.
+
+- **new** `src/stratastills/adjust.py`: the correction, one curve per channel.
+- `src/stratastills/pipeline.py`: stage `adjust` between the look and the encoding, left out (same key) when all three are 0; `copy_correction`.
+- `src/stratastills/server/app.py`, `jobs.py`, `projects.py`: `POST /api/project/correction/copy`; a generated picture's record says when its correction was copied, and its label names the correction.
+- `src/stratastills/cli.py`: `doctor` fails for a look bundle without torch and for denoise weights without spandrel. It said ok while every `best` picture failed.
+- **new** `web/src/correction.ts`, `web/src/components/CorrectionPanel.tsx`: the sliders on the item page, the live preview and the copying. `ItemPage.tsx` shows them; ← and → belong to the sliders while the focus is in the panel.
+- Tests for each; the Python and web suites hold the two copies of the curve to the same numbers.
+
 ## 2026-12-24: one CI job per PR
 
 - `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.

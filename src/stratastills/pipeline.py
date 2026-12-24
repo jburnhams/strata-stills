@@ -5,6 +5,7 @@
   resize    the size to make it: 'auto' (the detail limit measured on the picture itself, detail.py), 'native', or a long side in px   settings: size
   sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG)
   look      the person's learned look (stratastills.look: auto1, auto5, auto7, the arena's versions; 'best' the arena's leader; 'none' our neutral picture)   settings: variant
+  adjust    the person's own correction after the look (adjust.py): brightness, warmth, tint; left out when all are 0             settings: brightness, warmth, tint (stops)
   encode    JPEG (4:4:4; quality 90 by default, or 'auto' = the lowest whose error the picture's own noise hides, jpeg_quality.py) or 16 bit TIFF      settings: format, quality
 
 `develop` comes first and `encode` last; the others are in that order and each appears at most once. A generated picture is a new VARIANT of the item (projects.generated_variants), identified by the KEY of the stage settings that made it (item, source variant, every stage's settings and version):
@@ -27,6 +28,7 @@ import cv2
 import numpy as np
 
 from stratastills import (
+    adjust,
     detail,
     develop,
     gpu,
@@ -55,9 +57,18 @@ ORDER = (
     "resize",
     "sharpen",
     "look",
+    "adjust",
     "encode",
-)  # the look last, on the finished picture: what the arena's versions were voted on (the look applied to our sharpened neutral picture), so the arena and a project make the same picture
-LABELS = dict(develop="Develop", look="Look", level="Level", resize="Size", sharpen="Sharpen", encode="Encode")
+)  # the look last (but for the person's own correction of it), on the finished picture: what the arena's versions were voted on (the look applied to our sharpened neutral picture), so the arena and a project make the same picture
+LABELS = dict(
+    develop="Develop",
+    look="Look",
+    level="Level",
+    resize="Size",
+    sharpen="Sharpen",
+    adjust="Correction",
+    encode="Encode",
+)
 
 
 # ---- the stages -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -171,6 +182,10 @@ def _sharpen_params(p):
     return dict(amount=_num(p, "amount", 0, 4, SHARPEN_AMOUNT))
 
 
+def _adjust_params(p):
+    return {k: _num(p, k, -lim, lim, 0) for k, lim in adjust.LIMITS.items()}
+
+
 def _encode_params(p):
     fmt = p.get("format", "jpeg")
     if fmt not in X.FORMATS:
@@ -197,6 +212,7 @@ PARAMS = dict(
     level=_level_params,
     resize=_resize_params,
     sharpen=_sharpen_params,
+    adjust=_adjust_params,
     encode=_encode_params,
 )
 
@@ -208,7 +224,12 @@ def version(stage):
 
         return look.version()  # the code's version and the bundle's models: a new bundle is a different picture
     return dict(
-        develop=develop.VERSION, level=transforms.VERSION["level"], resize=1000 * detail.TILE + 3, sharpen=7, encode=4
+        develop=develop.VERSION,
+        level=transforms.VERSION["level"],
+        resize=1000 * detail.TILE + 3,
+        sharpen=7,
+        adjust=adjust.VERSION,
+        encode=4,
     )[stage]  # encode 4: nvJPEG output checked, so a corrupt file made by version 3 is generated again
 
 
@@ -401,6 +422,13 @@ def run_look(st, p):
     )
 
 
+def run_adjust(st, p):
+    """The person's brightness, warmth and tint on the finished picture (adjust.py), whatever look it has."""
+    st.say("applying your correction")
+    st.rgb = adjust.apply(st.rgb, **p)
+    st.rec["steps"].append(f"your correction ({adjust.words(**p)})")
+
+
 def run_level(st, p):
     st.say("levelling")
     if (
@@ -559,7 +587,7 @@ DEFAULT_PRESET = "best"
 
 
 def normalize(stages):
-    """The stage settings with every default filled in and every value checked, as a new list [{stage, ...settings}]. `develop` must be first and `encode` last, the others in ORDER and at most once; an unknown stage or setting is refused."""
+    """The stage settings with every default filled in and every value checked, as a new list [{stage, ...settings}]. `develop` must be first and `encode` last, the others in ORDER and at most once; an unknown stage or setting is refused. A correction of nothing (`adjust` all 0) is left out, so it is the same picture, with the same key, as no correction."""
     out = []
     last = -1
     for s in stages or []:
@@ -573,14 +601,17 @@ def normalize(stages):
         if extra:
             raise P.ProjectError(f"stage {name!r} has no setting {sorted(extra)[0]!r}")
         last = k
-        out.append(dict(stage=name, **PARAMS[name](s)))
+        p = PARAMS[name](s)
+        if name == "adjust" and not any(p.values()):
+            continue
+        out.append(dict(stage=name, **p))
     if not out or out[0]["stage"] != "develop" or out[-1]["stage"] != "encode":
         raise P.ProjectError("a pipeline starts with develop and ends with encode")
     return out
 
 
 def apply_options(stages, options):
-    """The stages with the Advanced panel's flat options laid over them (only those given): look (a variant, or 'none' to leave the stage out), size, format, quality, level (False removes the stage), sharpen (False removes it), sharpen_amount, highlight_contrast. Returns a new, normalised list."""
+    """The stages with the Advanced panel's flat options laid over them (only those given): look (a variant, or 'none' to leave the stage out), size, format, quality, level (False removes the stage), sharpen (False removes it), sharpen_amount, highlight_contrast, brightness, warmth, tint (the person's correction). Returns a new, normalised list."""
     st = [dict(s) for s in stages]
     o = dict(options or {})
     unknown = set(o) - {
@@ -598,6 +629,7 @@ def apply_options(stages, options):
         "denoise",
         "frame",
         "look",
+        *adjust.LIMITS,
     }
     if unknown:
         raise P.ProjectError(f"unknown option {sorted(unknown)[0]!r}")
@@ -642,6 +674,9 @@ def apply_options(stages, options):
         st = [s for s in st if s["stage"] != "sharpen"]
     elif o.get("sharpen") is True or o.get("sharpen_amount") is not None:
         ensure("sharpen", **({"amount": o["sharpen_amount"]} if o.get("sharpen_amount") is not None else {}))
+    fix = {k: o[k] for k in adjust.LIMITS if o.get(k) is not None}
+    if fix:
+        ensure("adjust", **fix)
     if o.get("format") is not None:
         ensure("encode", format=o["format"])
     if o.get("quality") is not None:
@@ -758,6 +793,8 @@ def summary(stages):
             {"camera": "camera exposure", "match": "matched to the camera JPEG"}.get(ex)
             or f"camera exposure {ex:+g} EV"
         )
+    if "adjust" in d:
+        parts.append(adjust.words(**{k: d["adjust"][k] for k in adjust.LIMITS}))
     return " · ".join(parts)
 
 
@@ -795,6 +832,7 @@ STAGE_WORDS = dict(
     resize="Resizing",
     sharpen="Sharpening",
     look="Applying the look",
+    adjust="Correcting",
     encode="Encoding",
 )
 
@@ -806,7 +844,9 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
     (`json=False`). -> the stages' records, in order."""
     from strata_python.workflow import MemoryStore, Pipeline, step
 
-    runners = dict(develop=run_develop, look=run_look, level=run_level, resize=run_resize, sharpen=run_sharpen)
+    runners = dict(
+        develop=run_develop, look=run_look, level=run_level, resize=run_resize, sharpen=run_sharpen, adjust=run_adjust
+    )
     index = {s["stage"]: i for i, s in enumerate(st)}
 
     def stage(s):
@@ -846,8 +886,10 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
     return [store.load(iid)[name] for name in flow.names]
 
 
-def generate(pid, iid, variant=None, preset=None, options=None, stages=None, progress=None, on_stage=None):
-    """Run a pipeline on a source variant and return the record of the new generated variant (`key`, `file`, `stages`, ...; `existing` True if these exact settings had been generated before, in which case nothing is done). `progress(text)` is called as the steps go; `on_stage(name, state)` after each stage (scripts/build_report.py takes the picture as it is at every stage)."""
+def generate(
+    pid, iid, variant=None, preset=None, options=None, stages=None, progress=None, on_stage=None, copied_from=None
+):
+    """Run a pipeline on a source variant and return the record of the new generated variant (`key`, `file`, `stages`, ...; `existing` True if these exact settings had been generated before, in which case nothing is done). `progress(text)` is called as the steps go; `on_stage(name, state)` after each stage (scripts/build_report.py takes the picture as it is at every stage). `copied_from`: the {item, key} whose correction this picture was given (`copy_correction`), kept in its record: a copied correction is not the person's judgement of THIS picture."""
     say = progress or (lambda t: None)
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
@@ -883,8 +925,32 @@ def generate(pid, iid, variant=None, preset=None, options=None, stages=None, pro
         quality=state.quality,
         existing=False,
     )
+    if copied_from:
+        rec["copied_from"] = copied_from
     P.save_sidecar(pid, iid, key, rec)
     return rec
+
+
+def copy_correction(pid, iid, variant, items):
+    """What to make so that `items` get the correction of the generated picture `variant` of `iid`: [(item id, source variant id, stages, copied_from, the existing variant or None)], with all of that
+    picture's settings (its look, size and format too, so the frames match). The source is the same kind of file as the picture came from where the other item has it."""
+    have = next((v for v in P.get_item(pid, iid)["variants"] if v["id"] == variant and v["kind"] == "generated"), None)
+    if have is None:
+        raise P.ProjectError(f"item {iid!r} has no generated picture {variant!r}")
+    st = normalize(have["stages"])
+    if not any(s["stage"] == "adjust" for s in st):
+        raise P.ProjectError("this picture has no correction to copy")
+    out = []
+    for other in dict.fromkeys(items):
+        if other == iid:
+            continue
+        it = P.get_item(pid, other)
+        same = have.get("source_variant")
+        v = source_variant(it, same if any(x["id"] == same for x in it["variants"]) else None)
+        key = stage_key(other, v["id"], st)
+        made = next((g for g in it["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
+        out.append((other, v["id"], st, dict(item=iid, key=have["key"]), made))
+    return out
 
 
 # ---- rules: apply presets to source folders ---------------------------------------------------------------------------------------------------------------------------------------------------------------
