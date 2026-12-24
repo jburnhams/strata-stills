@@ -14,6 +14,10 @@ Asked: a critical look at why the automatic pictures are not consistent; then, o
 - **new** `web/src/correction.ts`, `web/src/components/CorrectionPanel.tsx`: the sliders on the item page, the live preview and the copying. `ItemPage.tsx` shows them; ← and → belong to the sliders while the focus is in the panel.
 - Tests for each; the Python and web suites hold the two copies of the curve to the same numbers.
 
+## 2026-12-24: Python 3.13 or later
+
+- `requires-python`, `uv.lock` and the lint and type-check targets now say 3.13, the version CI and the deployments already run.
+
 ## 2026-12-24: one CI job per PR
 
 - `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.

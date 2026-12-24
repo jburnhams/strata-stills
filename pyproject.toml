@@ -7,7 +7,7 @@ name = "strata-stills"
 version = "0.1.0"
 description = "Develops and sorts still photographs (raw and JPEG) with an automatic, GPU-accelerated pipeline and a review web app"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.2",
     "scipy>=1.14",
@@ -20,7 +20,7 @@ dependencies = [
     "imagecodecs",              # JPEG XL inside those DNGs
     "nudenet",                  # the nudity filter (nsfw.py, on by default): local ONNX detector, weights inside the package
     "onnxruntime",              # runs it
-    "strata-python[db]>=0.7.10,<0.8",  # from PyPI: shared server code (web serving, the serve command, OS helpers, the hermetic test plugin), the strata-check gate, the strata-models client (`strata_python.clients.models`: gpu.lease, the look's faces and CLIP, tagging), tonal primitives (`strata_python.tone`) and, with [db], the photos schema's connection, migrations and test fixtures (SQLAlchemy, Alembic, psycopg); brings FastAPI, uvicorn, pydantic and pytest. While 0.x a minor may break: read its CHANGELOG.md before moving the cap
+    "strata-python[db]>=0.7.10,<1.1",  # from PyPI: shared server code (web serving, the serve command, OS helpers, the hermetic test plugin), the strata-check gate, the strata-models client (`strata_python.clients.models`: gpu.lease, the look's faces and CLIP, tagging), tonal primitives (`strata_python.tone`) and, with [db], the photos schema's connection, migrations and test fixtures (SQLAlchemy, Alembic, psycopg); brings FastAPI, uvicorn, pydantic and pytest. While 0.x a minor may break: read its CHANGELOG.md before moving the cap
     "pgvector",                 # the `vector` column type of the photos schema (db/types.py)
     "xgboost>=3.0",             # the look stage (stratastills.look): the frozen look models are XGBoost regressors
     "scikit-learn>=1.6",        # which XGBoost's scikit-learn wrapper needs to unpickle them
@@ -90,7 +90,7 @@ fail_under = 88
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py313"
 extend-exclude = ["migrations", "web", "candidates", "models"]
 
 [tool.ruff.lint]
@@ -119,7 +119,7 @@ ignore = [
 
 [tool.pyright]
 include = ["src"]
-pythonVersion = "3.11"
+pythonVersion = "3.13"
 typeCheckingMode = "basic"
 # Ratchet: files listed here are checked strictly; the rest (typed in follow-up PRs) in basic mode. Add a file when it is fully annotated; never remove one.
 strict = ["src/stratastills/__init__.py"]
