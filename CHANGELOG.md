@@ -2,6 +2,10 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-25: white balance failures (experiment only, PR #154)
+
+Asked: the person rated auto5's 100 furthest held-out misses "nearly all good, its just a few where white balance is off", so find and fix those, not the distance to their edit. **new** `scripts/adjust_wb.py`, `scripts/adjust_wbfix.py`, `scripts/adjust_data_render.py`, `scripts/adjust_face.py`; `scripts/adjust_misses.py` (Good / Bad buttons), `scripts/adjust_lutnet.py`. Nothing in the app changed. Results: `docs/progress.md`.
+
 ## 2026-12-25
 
 **Experiment: can a language model choose the brightness, warmth and tint?**

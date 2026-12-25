@@ -410,55 +410,70 @@ def again(args):
     report(args, data["records"], np.load(os.path.join(args.data, "misses", "x.npy")), z, meta)
 
 
+PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The 100 worst misses</title>
+<style>body{background:#111;color:#ddd;font:15px/1.4 system-ui,sans-serif;margin:0;padding:8px}img{width:100%;height:auto;display:block}.p{border-top:1px solid #333;padding:8px 0;max-width:1200px}.c{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+@media(max-width:700px){.c{grid-template-columns:repeat(2,1fr)}}figure{margin:0}figcaption{font-size:12px;color:#aaa}button{font:inherit;min-width:88px;min-height:44px;margin:6px 8px 0 0;border:1px solid #555;border-radius:6px;background:#222;color:#ddd}
+button.on[data-v=good]{background:#2e7d32;border-color:#2e7d32;color:#fff}button.on[data-v=bad]{background:#b3261e;border-color:#b3261e;color:#fff}#bar{position:sticky;top:0;background:#111;padding:6px 0;z-index:1}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #444;padding:3px}</style>
+"""
+# the marks are kept by the app's report flags (PUT /api/report-flags/<report>/<pic>). The server takes only its own two report names, so they sit in the neutral report's
+# file under "misses-<catalogue index>": that report's page counts only its own pictures, and nothing that trains a model reads the flags.
+SCRIPT = """<script>(()=>{const API=location.pathname.split('/report/')[0]+'/api/report-flags/neutral';let F={};
+const say=t=>document.getElementById('msg').textContent=t;
+const paint=()=>{let g=0,b=0;document.querySelectorAll('.p').forEach(p=>{const r=(F[p.dataset.pic]||{}).rating||'';g+=r==='good';b+=r==='bad';p.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x.dataset.v===r);x.setAttribute('aria-pressed',x.dataset.v===r)})});
+document.getElementById('n').textContent=(g+b)+' of '+document.querySelectorAll('.p').length+' marked ('+g+' good, '+b+' bad)'};
+document.addEventListener('click',async e=>{const x=e.target.closest('button[data-v]');if(!x)return;const p=x.closest('.p').dataset.pic,now=(F[p]||{}).rating||'',rating=now===x.dataset.v?'':x.dataset.v;
+const was=F[p];if(rating)F[p]={rating:rating};else delete F[p];paint();
+try{const r=await fetch(API+'/'+p,{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({flag:true,rating:rating,reasons:[],note:'',status:'open'})});if(!r.ok)throw 0;say('')}catch(err){if(was)F[p]=was;else delete F[p];paint();say(' - NOT SAVED: reload and sign in again')}});
+fetch(API).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{F=j;paint()}).catch(()=>say(' - marks could not be read'))})()</script>"""
+
+
 def sheets(args):
     z = np.load(os.path.join(args.yardstick, "heldout.npz"))
     meta = json.load(open(os.path.join(args.yardstick, "heldout_meta.json")))
-    z = {k: z[k] for k in ("cam", "neu", "a5", "fin")}
+    z = {k: z[k] for k in ("cam", "a5", "fin", "ids")}
     base = os.path.join(args.data, "misses")
     data = json.load(open(os.path.join(base, "records.json")))
     recs, lut = data["records"], np.load(os.path.join(base, "lut.npy"))
     worst = sorted(range(len(recs)), key=lambda i: -recs[i]["de_auto5"])[:100]
     os.makedirs(args.sheets, exist_ok=True)
+    reasons = os.path.join(base, "reasons.html")  # the reasons judged by eye, when written
     page = [
-        "<!doctype html><meta charset=utf-8><title>The 100 worst misses</title><style>body{background:#111;color:#ddd;font:14px sans-serif}img{max-width:100%}</style>",
-        "<h1>The 100 held-out pictures auto5 misses most</h1><p>camera &middot; auto5 &middot; LUT model &middot; yours. Numbers are dE2000 to yours; b/w/t are the brightness, warmth and tint that would bring auto5 closest.</p>",
+        PAGE,
+        "<h1>The 100 worst misses</h1><p>The held-out pictures auto5 misses most: camera, auto5, the LUT model, yours. Numbers are dE2000 to yours; b/w/t are the brightness, warmth and tint that would bring auto5 closest. Tap Good or Bad to mark a picture; tap it again to clear.</p>",
     ]
-    for s in range(0, 100, 10):
-        lines = []
-        for rank, i in enumerate(worst[s : s + 10], s + 1):
-            r, m = recs[i], meta[i]
-            size = cv2.imread(m["final"], cv2.IMREAD_REDUCED_COLOR_8)
-            aspect = size.shape[1] / size.shape[0] if size is not None else 1.5
-            w, h = (300, int(300 / aspect)) if aspect >= 1.2 else (int(220 * aspect), 220)
-            small = lambda a: a.astype(np.float32)[..., ::-1] / 255
-            p = E.best_sliders(small(z["a5"][i]), small(z["fin"][i]))
-            cells = []
-            for pic, text in (
+    if os.path.exists(reasons):
+        page.append("<details><summary>Why, as judged by eye</summary>" + open(reasons).read() + "</details>")
+    page.append("<div id=bar><b id=n></b><span id=msg></span></div>")
+    for rank, i in enumerate(worst, 1):
+        r, m = recs[i], meta[i]
+        size = cv2.imread(m["final"], cv2.IMREAD_REDUCED_COLOR_8)
+        aspect = size.shape[1] / size.shape[0] if size is not None else 1.5
+        w, h = (400, int(400 / aspect)) if aspect >= 1 else (int(400 * aspect), 400)
+        small = lambda a: a.astype(np.float32)[..., ::-1] / 255
+        p = E.best_sliders(small(z["a5"][i]), small(z["fin"][i]))
+        cells = []
+        for k, (pic, text) in enumerate(
+            (
                 (z["cam"][i], "camera"),
                 (z["a5"][i], f"auto5 {r['de_auto5']:.1f}"),
                 (lut[i], f"model {r['de_lut']:.1f}"),
-                (z["fin"][i], f"yours  b{p[0]:+.1f} w{p[1]:+.1f} t{p[2]:+.1f}"),
-            ):
-                c = np.zeros((246, 304, 3), np.uint8)
-                c[2 : 2 + h, 2 : 2 + w] = cv2.resize(pic, (w, h), interpolation=cv2.INTER_CUBIC)
-                cv2.putText(
-                    c,
-                    f"#{rank} {text}" if text == "camera" else text,
-                    (6, 240),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.5,
-                    (230, 230, 230),
-                    1,
-                    cv2.LINE_AA,
-                )
-                cells.append(c)
-            lines.append(np.hstack(cells))
-            r["sliders"] = [round(float(v), 2) for v in p]
-        name = f"sheet{s // 10 + 1:02d}.jpg"
-        cv2.imwrite(os.path.join(args.sheets, name), np.vstack(lines), [cv2.IMWRITE_JPEG_QUALITY, 87])
-        page.append(f"<h2>{s + 1}-{s + 10}</h2><img loading=lazy src='{html.escape(name)}'>")
-    open(os.path.join(args.sheets, "index.html"), "w").write("\n".join(page))
-    json.dump(data, open(os.path.join(base, "records.json"), "w"))
+                (z["fin"][i], f"yours b{p[0]:+.1f} w{p[1]:+.1f} t{p[2]:+.1f}"),
+            )
+        ):
+            name = f"m{rank:03d}_{k}.jpg"
+            cv2.imwrite(
+                os.path.join(args.sheets, name),
+                cv2.resize(pic, (w, h), interpolation=cv2.INTER_CUBIC),
+                [cv2.IMWRITE_JPEG_QUALITY, 88],
+            )
+            cells.append(
+                f"<figure><a href={name}><img loading=lazy width={w} height={h} src={name}></a><figcaption>{html.escape(text)}</figcaption></figure>"
+            )
+        key = f"misses-{int(z['ids'][i])}"
+        page.append(
+            f"<section class=p data-pic='{key}'><b>#{rank}</b><div class=c>{''.join(cells)}</div><button data-v=good>Good</button><button data-v=bad>Bad</button></section>"
+        )
+    open(os.path.join(args.sheets, "index.html"), "w").write("\n".join(page + [SCRIPT]))
     print(args.sheets)
 
 

@@ -464,6 +464,9 @@ def stages(args):
         lease.release()
 
 
+CONVNEXT = dict(BASE, backbone="convnext_tiny", lr_body=5e-5)
+
+
 def clean(args):
     """One configuration (--run) on the training shoots without the pairs adjust_pairs.py excluded."""
     import torch
@@ -471,7 +474,14 @@ def clean(args):
 
     d, norm = data_of(args)
     keep = kept(args, d)
-    cfg = dict(base=BASE, grid=dict(BASE, grid=True), hyp3=dict(BASE, hyps=3), hyp5=dict(BASE, hyps=5))[args.run]
+    cfg = dict(
+        base=BASE,
+        grid=dict(BASE, grid=True),
+        hyp3=dict(BASE, hyps=3),
+        hyp5=dict(BASE, hyps=5),
+        fold0=CONVNEXT,
+        fold1=CONVNEXT,
+    )[args.run]
     lease = sm.acquire(
         "strata-stills", vram_gb=3.5, priority="low", note="adjust experiment: LUT model without bad pairs"
     )
@@ -484,8 +494,13 @@ def clean(args):
             torch.from_numpy(np.flatnonzero(d["val"] & keep)),
             torch.from_numpy(np.flatnonzero(~d["val"] & keep)),
         )
+        epochs = 30
+        if args.run.startswith("fold"):  # for out-of-fold answers: half the shoots, trained on as many steps
+            shoots = np.random.default_rng(7).permutation(np.unique(d["shoot"][tr_ix.numpy()]))
+            half = np.isin(d["shoot"], shoots[int(args.run[-1]) :: 2])
+            tr_ix, epochs = tr_ix[torch.from_numpy(half[tr_ix.numpy()])], 60
         started = time.time()
-        model, best, curve = train(cfg, d, t, feats, dev, val_ix, tr_ix)
+        model, best, curve = train(cfg, d, t, feats, dev, val_ix, tr_ix, epochs=epochs)
         torch.save(
             dict(cfg=cfg, state=model.net.state_dict()), os.path.join(args.data, "lutnet", f"clean_{args.run}.pt")
         )
@@ -559,7 +574,7 @@ def main():
     ap.add_argument("--data", required=True)
     ap.add_argument("--live")
     ap.add_argument("--yardstick")
-    ap.add_argument("--run", choices=["base", "grid", "hyp3", "hyp5"])
+    ap.add_argument("--run", choices=["base", "grid", "hyp3", "hyp5", "fold0", "fold1"])
     args = ap.parse_args()
     dict(prepare=prepare, sweep=sweep, stages=stages, test=test, clean=clean)[args.step](args)
 
