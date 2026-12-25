@@ -38,11 +38,11 @@ def test_colour_does_not_change_the_brightness_of_a_grey(k):
 
 
 @pytest.mark.parametrize("gain", [0.25, 0.7, 1.0, 1.1, 1.62, 4.0])
-def test_the_curve_only_rises_and_brightening_keeps_white_and_what_is_below_it_apart(gain):
+def test_the_curve_only_rises_without_jumps_and_keeps_white_white(gain):
     y = A.curve(np.linspace(0, 1, 4096), gain)
     assert (np.diff(y) > 0).all() and y[0] == pytest.approx(0, abs=1e-6)
-    if gain >= 1:
-        assert y[-1] == pytest.approx(1)
+    assert y[-1] == pytest.approx(1)
+    assert np.diff(A.curve(np.linspace(0, 1, 256), gain))[-16:].max() * 255 < 8  # no visible steps next to white
 
 
 def test_the_same_numbers_as_the_browser():
@@ -50,6 +50,7 @@ def test_the_same_numbers_as_the_browser():
     g = A.gains(0.5, 0.3, -0.2)
     assert g == pytest.approx(SAME["gains"], abs=1e-5)
     assert [float(A.curve(x, k)) for k in g for x in (0.02, 0.4, 0.9)] == pytest.approx(SAME["curve"], abs=1e-5)
+    assert [float(A.curve(x, 0.5)) for x in (0.02, 0.4, 0.7, 0.9)] == pytest.approx(SAME["darker"], abs=1e-5)
 
 
 def test_words():
@@ -59,4 +60,5 @@ def test_words():
 SAME = dict(
     gains=[1.397905, 1.447202, 1.135452],
     curve=[0.027958, 0.468151, 0.958547, 0.028944, 0.475761, 0.961736, 0.022709, 0.424732, 0.929936],
+    darker=[0.01, 0.285865, 0.52152, 0.775281],
 )

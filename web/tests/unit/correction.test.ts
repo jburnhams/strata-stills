@@ -9,6 +9,7 @@ describe('a correction', () => {
     const g = gains({ brightness: 0.5, warmth: 0.3, tint: -0.2 })
     near(g, [1.397905, 1.447202, 1.135452], 5)
     near(g.flatMap(k => [0.02, 0.4, 0.9].map(x => curve(x, k))), [0.027958, 0.468151, 0.958547, 0.028944, 0.475761, 0.961736, 0.022709, 0.424732, 0.929936], 5)
+    near([0.02, 0.4, 0.7, 0.9].map(x => curve(x, 0.5)), [0.01, 0.285865, 0.52152, 0.775281], 5)
   })
 
   it('is previewed from the picture it was made with: taken back first, then the new one', () => {

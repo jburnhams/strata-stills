@@ -28,12 +28,16 @@ export function gains({ brightness, warmth, tint }: Correction): number[] {
   return g.map(v => v * k)
 }
 
-/** A channel's display value (0..1) after a linear gain: white stays white when it is over 1, rolling off from the knee. */
+/** A channel's display value (0..1) after a linear gain: white stays white. Over 1 it rolls off from the knee, under 1 it climbs back to white above a knee that comes down with the gain. */
 export function curve(x: number, gain: number): number {
   let y = (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4) * gain
   if (gain > 1 && y > KNEE) {
     const top = (gain - KNEE) / (1 - KNEE), u = (y - KNEE) / (1 - KNEE)
     y = KNEE + (1 - KNEE) * u / (1 + (1 - 1 / top) * u)
+  }
+  if (gain < 1 && y > KNEE * gain * gain) {
+    const k = KNEE * gain, u = (y / gain - k) / (1 - k), p = gain * (1 - k) / (1 - k * gain)
+    y = k * gain + (1 - k * gain) * p * u / (1 - (1 - p) * u)
   }
   return y <= 0.0031308 ? y * 12.92 : 1.055 * y ** (1 / 2.4) - 0.055
 }

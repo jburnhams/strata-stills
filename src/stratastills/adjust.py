@@ -12,7 +12,7 @@ import numpy as np
 
 VERSION = 1
 LIMITS = dict(brightness=2.0, warmth=1.0, tint=1.0)  # in stops, both ways
-KNEE = 0.6  # linear light: above it a brightened channel rolls off to white instead of clipping
+KNEE = 0.6  # linear light: above it a brightened channel rolls off to white instead of clipping; a darkened one leaves the plain gain from KNEE * gain up
 _LUMA = (0.2126, 0.7152, 0.0722)
 
 
@@ -25,13 +25,20 @@ def gains(brightness=0.0, warmth=0.0, tint=0.0):
 
 
 def curve(x, gain):
-    """A channel's display value (sRGB, 0..1) after a linear gain. A gain over 1 keeps white white and rolls off from KNEE; one under 1 is the plain gain."""
+    """A channel's display value (sRGB, 0..1) after a linear gain. White stays white
+    either way. Over 1 it rolls off from KNEE. Under 1 it is the plain gain up to a knee and climbs back to white above it: with the plain gain all the way a lamp darkened by 1.7 stops
+    was a grey disc (2026-12-25, on real pictures). That knee comes down with the gain, so a strong darkening climbs over more of the range and not in a few steep levels."""
     x = np.clip(np.asarray(x, np.float64), 0, 1)
     y = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4) * gain
     if gain > 1:
         top = (gain - KNEE) / (1 - KNEE)  # where white lands, in units of the room above the knee
         u = np.maximum(y - KNEE, 0) / (1 - KNEE)
         y = np.where(y > KNEE, KNEE + (1 - KNEE) * u / (1 + (1 - 1 / top) * u), y)
+    elif gain < 1:
+        k = KNEE * gain  # of the input
+        u = np.maximum(y / gain - k, 0) / (1 - k)
+        p = gain * (1 - k) / (1 - k * gain)  # the slope that carries the plain gain on at the knee
+        y = np.where(u > 0, k * gain + (1 - k * gain) * p * u / (1 - (1 - p) * u), y)
     return np.where(y <= 0.0031308, y * 12.92, 1.055 * np.maximum(y, 1e-12) ** (1 / 2.4) - 0.055)
 
 
