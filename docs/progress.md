@@ -1,5 +1,41 @@
 # Progress log
 
+## 2026-12-25: can Sonnet choose the correction?
+
+Asked: give Sonnet the new controls as tools and see whether it chooses good values. Claude Code Sonnet over ACP, ordinary strata-agent runs (context `experiment=adjust-llm-20261225`), tools served over MCP (`scripts/adjust_mcp.py`, `strata_python.mcp`); it saw auto5 at 1024 px and never the final. 36 held-out pictures, one per shoot: 20 bad auto5 misses (8 warm indoor), 8 middling, 8 good. `scripts/adjust_experiment.py` has the steps; pictures and results stay on omarchy (`~/work/adjust-llm/data`).
+
+Mean dE2000 to the person's final, 36 pictures (medians in brackets):
+
+| | dE | better / worse by > 0.5 |
+|---|---|---|
+| auto5 untouched | 8.93 (9.07) | |
+| Sonnet, one answer, no preview | 8.55 (8.35) | 12 / 5 |
+| Sonnet, iterating, effort low | 8.61 (8.72) | 8 / 4 |
+| Sonnet, iterating, effort medium | 8.49 (8.89) | 9 / 3 |
+| Sonnet, told to be bold | 8.36 (8.99) | 15 / 9 |
+| Sonnet, plus masked local edits | 8.41 (8.46) | 10 / 3 |
+| Sonnet, made to use local edits, medium | 8.34 (8.65) | 16 / 10 |
+| best three sliders (fitted to the final) | 5.00 (4.73) | |
+| best global 3D LUT from auto5 (fitted to the final) | 1.96 (1.70) | |
+| small image-adaptive LUT model from our neutral | 8.13 (7.45) | |
+
+- **No.** Sonnet's direction is often right but far too small: mean |brightness| about 0.08 stops where the best fit uses 0.50, warmth 0.06 against 0.42. It closes about a tenth of the gap to the best sliders. Previews and more effort did not help; asking for boldness bought as many worse pictures (good ones especially: 3 of 8, 5 of 8 with forced local edits) as it gained.
+- **Local edits** (faces, ellipse, gradient, tonal ranges; there is no subject or sky segmenter) did not get near the global-LUT ceiling on any picture: 0 of 36.
+- **A global LUT can express nearly all of the difference** (dE 2 or less on average), so what is missing is predicting it, not local editing. That ceiling is fitted per picture to the answer: no model gets all of it.
+- The adaptive LUT (8 basis LUTs, weights from the shot features and an 8 x 8 copy of the neutral, trained on the 128 px pairs of the other shoots) looks better than auto5 on this sample only because the sample was picked by auto5's misses: on 1,200 unselected held-out pictures it is 6.70 against 6.88 (medians 6.05, 6.13; better 42 %, worse 33 %). A cheap model already matches auto5; whether a larger one (image backbone, full-size pairs) beats it is untested.
+- About 10 s a picture, 2 to 3 turns, 11k (one answer) to 21k input tokens, mostly cache reads.
+
+**The controls before the look** (asked: neutralise the picture with them, then apply auto5 on top; `scripts/adjust_prelook.py`). Mean dE2000, all 36 / the 20 misses: auto5 8.93 / 11.61; best three controls fitted BEFORE the look 6.12 / 7.75; the same fitted AFTER it 5.00 / 6.18; Sonnet seeing each try with the look on it 8.62 / 10.90; Sonnet correcting the neutral blind 8.86 / 10.98 (33 of 36 answered). So a neutralising step can help, but after the look is the better place, and Sonnet chooses no better here. The best before-look brightness is large (mean 1.06 stops) because the look places lightness itself and undoes much of it.
+
+**A bigger LUT model, and what the misses are** (same day; `scripts/adjust_lutnet.py`, `adjust_pairs.py`, `adjust_misses.py`, `adjust_choose.py`, `adjust_pick.py`, `adjust_heads.py`, `adjust_variants.py`; pictures, weights and exclusion list stay on omarchy). Held-out shoots, mean dE2000.
+
+- Sonnet prompt and tool variants (statistics, neighbours, taste notes, more controls, grids): none beat auto5 on unselected pictures.
+- Image-adaptive basis-LUT model (from our neutral and auto5, ResNet-18 or ConvNeXt-Tiny, ImageNet weights): all 2,821 clean held-out pictures, auto5 6.70, ConvNeXt 6.31. Vignette, clarity and local-grid stages after the LUT gained on validation and not on held-out. The score is taken on small pictures, so it understates clarity.
+- Misses: above 10 are 13 % of pictures and 25 % of the error; removing the worst tenth moves the mean 6.75 to 5.97, so the whole spread is raised. auto5 and the model miss the same pictures (rank correlation 0.92). Frames within a minute that the person edited separately agree to about 3.8 (26 of 60 such pairs had one edit pasted across both).
+- Wrong pairs: 42 of 21,361 (6 another photo, by capture time; 36 turned or mirrored). Retraining without them changed little.
+- Three answers from one model: 5.75 with a perfect chooser, 6.36 with a learned one, against 6.34 for one answer. Sonnet as chooser: 7.36 on 73 pictures against 7.53 by chance and 6.65 perfect.
+- Heads retrained on a frozen backbone (control 6.39): shoot-mean features 6.39, loss weighted to misses 6.44, one head per light (tungsten, dim, rest) 6.37. Not tried: face anchoring on the new model.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.
@@ -502,3 +538,31 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 - Where a darkened channel starts its climb back to white, refitted on 683 pictures (a random 300 and every one that needs darkening), median and 90th percentile dE2000 on the 365 darkened by more than 0.2 stop: plain gain 3.50 / 5.61 (white falls to 137 of 255 at a quarter of the light); knee at 0.6 x gain 3.43 / 5.49 (kept); 0.6 x sqrt(gain) 3.48 / 5.57; 0.8 x sqrt(gain) 3.48 / 5.58; fixed 0.6 3.47 / 5.62, with steps of 16 levels next to white. They are close.
 - Known fault: each channel climbs on its own, so a warm bright area darkened strongly (1.9 stops) gets too saturated: lit brick at chroma 32 against 14 in the person's final and 28 uncorrected. One factor for all three channels near white should help (not tried), but the browser preview cannot draw that with a table per channel.
 - The item page opens a generated picture as made. The levelled view measures the tilt again on each picture, and turned two corrections of one picture by -1.5 and -2.3 degrees where the uncorrected one was not turned.
+
+## 2026-12-25: white balance failures
+
+- The person's marks (held-out pictures, evaluation only, never training): auto5's 100 furthest from their edit, 87 good and 13 bad, all white balance. A shuffled page of 60 others, half suspected and half random: 58 good, 2 bad, both suspected. Bad in all: 15 pictures in 9 scenes (7 are one view through a window).
+- A test with no final (the brightest tenth greener or more magenta than in 98 % of training finals): 11 of the first 13, but the measure was chosen after seeing those marks; on fresh pictures 2 of 30 suspects were bad. Mostly false alarms. A test fixed beforehand (Mahalanobis distance of the overall cast) caught 4 of 13.
+- Estimate for auto5 on 2,829 held-out pictures: about 1 % bad white balance; 95 % upper limit about 10 % (0 bad of 30 random).
+- Fixes on suspects only (pull to the training range, neutralising greys, the camera's colour, Sonnet's direction): none fixes a scene outright; at most one colour error of 15 halved; the measure-driven ones visibly change 9 to 24 of 31 good pictures. Sonnet (yes / no and direction) called 7 of 15 bad and 2 of 31 good suspects wrong; its step changes 2 good pictures and helps some of the window views.
+- Not put into the pipeline, and not tuned further to these marks. The warmth and tint controls cover the rare miss.
+
+## 2026-12-25: face tuning on the LUT model
+
+`scripts/adjust_face.py`, `adjust_facepage.py`. Against the REAL auto5 (face anchor included; the earlier comparisons used auto5 without it): on 2,821 clean held-out pictures real auto5 6.83 mean dE2000 (6.70 without the anchor), LUT alone 6.31. The LUT model was trained on the render without the anchor.
+
+| 861 with a face | face distance | whole | above 10 |
+|---|---|---|---|
+| auto5 | 7.95 | 6.89 | 14.8 % |
+| auto7 | 7.87 | 7.00 | 15.0 % |
+| LUT | 8.15 | 6.20 | 8.2 % |
+| LUT + auto5's anchor | 7.69 | 6.39 | 10.5 % |
+| LUT + face step, retrained | 7.85 | 6.19 | 8.2 % |
+| LUT + anchor + face step (auto7's) | 7.86 | 6.47 | 8.7 % |
+| LUT + anchor + face step, retrained | 7.71 | 6.39 | 10.2 % |
+
+Tungsten with a face (108): face 11.41 auto5, 10.66 LUT + anchor, 10.19 LUT + auto7's treatment (whole 9.42, 8.44, 8.23; above 10: 45 %, 36 %, 22 %). Pictures without a usable face are identical to LUT alone in every arm. On validation the last row was chosen (level with LUT + anchor); it is on a blind left / right page against auto5.
+
+The person voted the first 40 pairs of that page (a dropped connection broke the rest; the page now retries). LUT + face 21, auto5 18, same 1. Split at the median difference of the 52 pairs (mean Lab 4.0): clearly different 10 to 11, near-identical 11 to 7; weighted by difference 50 % (95 % about 33 to 68 %). Tungsten, clearly different: 2 to 6, and all five where the LUT version added saturation went to auto5 (seen after the fact). A second page (`--largest`) shows the 25 unshown pairs that differ most.
+
+Second page: LUT + face 10, auto5 2, same 13 (the one repeated scene with a preference counted once: 9, 2, 12; two-sided sign test p about 0.07). Sides 6 left, 6 right. The first page leaned RIGHT (25 to 14 of 40), allowing for which side the LUT was on moves it from 54 % to 56 %. The tungsten lead did not repeat (6 to 0 for the LUT here, 4 to 0 where it was also more saturated or redder), so no warm-light rule. auto5's losses were mostly a flat, hazy look; the LUT's two were a wall pushed pink and dimmer fairy lights.
