@@ -1,5 +1,30 @@
 # Progress log
 
+## 2026-12-25: can Sonnet choose the correction?
+
+Asked: give Sonnet the new controls as tools and see whether it chooses good values. Claude Code Sonnet over ACP, ordinary strata-agent runs (context `experiment=adjust-llm-20261225`), tools served over MCP (`scripts/adjust_mcp.py`, `strata_python.mcp`); it saw auto5 at 1024 px and never the final. 36 held-out pictures, one per shoot: 20 bad auto5 misses (8 warm indoor), 8 middling, 8 good. `scripts/adjust_experiment.py` has the steps; pictures and results stay on omarchy (`~/work/adjust-llm/data`).
+
+Mean dE2000 to the person's final, 36 pictures (medians in brackets):
+
+| | dE | better / worse by > 0.5 |
+|---|---|---|
+| auto5 untouched | 8.93 (9.07) | |
+| Sonnet, one answer, no preview | 8.55 (8.35) | 12 / 5 |
+| Sonnet, iterating, effort low | 8.61 (8.72) | 8 / 4 |
+| Sonnet, iterating, effort medium | 8.49 (8.89) | 9 / 3 |
+| Sonnet, told to be bold | 8.36 (8.99) | 15 / 9 |
+| Sonnet, plus masked local edits | 8.41 (8.46) | 10 / 3 |
+| Sonnet, made to use local edits, medium | 8.34 (8.65) | 16 / 10 |
+| best three sliders (fitted to the final) | 5.00 (4.73) | |
+| best global 3D LUT from auto5 (fitted to the final) | 1.96 (1.70) | |
+| small image-adaptive LUT model from our neutral | 8.13 (7.45) | |
+
+- **No.** Sonnet's direction is often right but far too small: mean |brightness| about 0.08 stops where the best fit uses 0.50, warmth 0.06 against 0.42. It closes about a tenth of the gap to the best sliders. Previews and more effort did not help; asking for boldness bought as many worse pictures (good ones especially: 3 of 8, 5 of 8 with forced local edits) as it gained.
+- **Local edits** (faces, ellipse, gradient, tonal ranges; there is no subject or sky segmenter) did not get near the global-LUT ceiling on any picture: 0 of 36.
+- **A global LUT can express nearly all of the difference** (dE 2 or less on average), so what is missing is predicting it, not local editing. That ceiling is fitted per picture to the answer: no model gets all of it.
+- The adaptive LUT (8 basis LUTs, weights from the shot features and an 8 x 8 copy of the neutral, trained on the 128 px pairs of the other shoots) looks better than auto5 on this sample only because the sample was picked by auto5's misses: on 1,200 unselected held-out pictures it is 6.70 against 6.88 (medians 6.05, 6.13; better 42 %, worse 33 %). A cheap model already matches auto5; whether a larger one (image backbone, full-size pairs) beats it is untested.
+- About 10 s a picture, 2 to 3 turns, 11k (one answer) to 21k input tokens, mostly cache reads.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.
