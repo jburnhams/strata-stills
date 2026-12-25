@@ -12,7 +12,7 @@ const gen = (key: string, st: Stage[]) => ({ id: 'gen-' + key, label: 'Generated
 const auto = gen('auto', stages), fixed = gen('fixed', [...stages.slice(0, 2), { stage: 'adjust', brightness: 0.3, warmth: 0, tint: 0 }, stages[2]])
 const serve = (primary: string) => server.use(http.get('/api/project/item', () => HttpResponse.json({ ...items[0], primary, variants: [...items[0].variants, auto, fixed] } satisfies Item)))
 const slider = (name: string) => screen.findByRole('slider', { name })
-const picture = () => screen.getByRole('img', { name: /^Levelled/ })
+const picture = (name = /^With your correction/) => screen.getByRole('img', { name })
 
 describe('correcting a picture', () => {
   beforeEach(() => serve('gen-auto'))
@@ -26,9 +26,10 @@ describe('correcting a picture', () => {
   it('shows the change at once and makes it with everything else as it was', async () => {
     open(A1)
     const make = await screen.findByRole('button', { name: 'Make this picture' })
-    expect(make).toBeDisabled(); expect(picture().style.filter).toBe('')
+    expect(make).toBeDisabled(); expect(picture(/^Original/).style.filter).toBe(''); expect(picture(/^Original/).getAttribute('src')).toContain('transform=original')
     fireEvent.change(await slider('Brightness'), { target: { value: '0.5' } }); fireEvent.change(await slider('Warmth'), { target: { value: '-0.2' } })
     expect(picture().style.filter).toContain('#correction'); expect(document.querySelector('#correction feFuncR')?.getAttribute('tableValues')?.split(' ')).toHaveLength(129)
+    expect(picture(/^As made/).style.filter).toBe(''); expect(picture(/^As made/).getAttribute('src')).toBe(picture().getAttribute('src')) // the same view of the same picture, without the change
     expect(screen.getByText(/not made yet/)).toBeInTheDocument()
     await userEvent.click(make)
     await waitFor(() => expect(mock.generates).toHaveLength(1))

@@ -75,7 +75,7 @@ export default function ItemPage() {
   const proj = useLoad({ queryKey: ['project', project], queryFn: () => api.project(project) })
   const it = useLoad({ queryKey: ['item', project, item], queryFn: () => api.item(project, item) })
   const siblings = useLoad({ queryKey: ['items', project, source], queryFn: () => api.items(project, source) })
-  const [variant, setVariant] = useState<string | null>(null), [transform, setTransform] = useState('level'), [compare, setCompare] = useState(true)
+  const [variant, setVariant] = useState<string | null>(null), [chosenTransform, setTransform] = useState<string | null>(null), [compare, setCompare] = useState(true)
   const [point, setPoint] = useState<Point | null>(null), [locked, setLocked] = useState(false) // the loupe's point: follows the pointer over the picture until a click holds it
   const [draft, setDraft] = useState<{ variant: string; value: Correction } | null>(null), [correcting, setCorrecting] = useState(false) // a correction being tried belongs to one variant; while the focus is in its panel, ← and → move its sliders
   useEffect(() => { setVariant(null); setPoint(null); setLocked(false); setCorrecting(false) }, [item])
@@ -94,6 +94,8 @@ export default function ItemPage() {
   useHotkeys(shortcuts, { enabled: !correcting })
   const onGenerated = useCallback((id: string) => setVariant(id), [])
   const name = proj.status === 'ready' ? proj.data.name : project
+  // A generated picture opens as it was made: its pipeline levelled it already, and levelling measures the lines again, so two pictures that differ only in colour could come out turned differently.
+  const transform = chosenTransform ?? (shown?.kind === 'generated' ? 'original' : 'level')
   const label = TRANSFORMS.find(t => t.id === transform)?.label ?? transform
 
   return (
@@ -118,8 +120,8 @@ export default function ItemPage() {
                   <Switch label="Side by side with the original" on={compare} onChange={setCompare} className="ml-auto" />
                 </div>
                 <div className="flex flex-col gap-3 lg:flex-row">
-                  {compare && transform !== 'original' && <Picture project={project} item={item} variant={v} transform="original" label="Original" {...pic} />}
-                  <Picture project={project} item={item} variant={v} transform={transform} label={label} filter={trying ? 'url(#correction)' : undefined} {...pic} />
+                  {compare && (trying || transform !== 'original') && <Picture project={project} item={item} variant={v} transform={trying ? transform : 'original'} label={trying ? 'As made' : 'Original'} {...pic} />}
+                  <Picture project={project} item={item} variant={v} transform={transform} label={trying ? 'With your correction' : label} filter={trying ? 'url(#correction)' : undefined} {...pic} />
                 </div>
                 {trying && <CorrectionFilter id="correction" from={made} to={correction} />}
                 {shown?.stages && (
