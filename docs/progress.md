@@ -562,3 +562,5 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 | LUT + anchor + face step, retrained | 7.71 | 6.39 | 10.2 % |
 
 Tungsten with a face (108): face 11.41 auto5, 10.66 LUT + anchor, 10.19 LUT + auto7's treatment (whole 9.42, 8.44, 8.23; above 10: 45 %, 36 %, 22 %). Pictures without a usable face are identical to LUT alone in every arm. On validation the last row was chosen (level with LUT + anchor); it is on a blind left / right page against auto5.
+
+The person voted the first 40 pairs of that page (a dropped connection broke the rest; the page now retries). LUT + face 21, auto5 18, same 1. Split at the median difference of the 52 pairs (mean Lab 4.0): clearly different 10 to 11, near-identical 11 to 7; weighted by difference 50 % (95 % about 33 to 68 %). Tungsten, clearly different: 2 to 6, and all five where the LUT version added saturation went to auto5 (seen after the fact). A second page (`--largest`) shows the 25 unshown pairs that differ most.
