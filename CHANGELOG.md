@@ -7,6 +7,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **Experiment: can a language model choose the brightness, warmth and tint?**
 Asked: try Sonnet through strata-agent with the new controls as tools. It cannot, usefully: `docs/progress.md` 2026-12-25 has the numbers.
 
+- Then a larger LUT model, a study of the worst misses, wrong raw/final pairs and several-answer tests (`adjust_lutnet.py`, `adjust_misses.py`, `adjust_pairs.py`, `adjust_choose.py`, `adjust_pick.py`, `adjust_heads.py`).
 - **new** `scripts/adjust_experiment.py`, `adjust_data.py`, `adjust_mcp.py`, `adjust_runs.py`: the sample and renders, the MCP tools, the runs, the fitted ceilings and the scoring. Experiment code; no pipeline or app change.
 
 ## 2026-12-24

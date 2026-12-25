@@ -27,6 +27,15 @@ Mean dE2000 to the person's final, 36 pictures (medians in brackets):
 
 **The controls before the look** (asked: neutralise the picture with them, then apply auto5 on top; `scripts/adjust_prelook.py`). Mean dE2000, all 36 / the 20 misses: auto5 8.93 / 11.61; best three controls fitted BEFORE the look 6.12 / 7.75; the same fitted AFTER it 5.00 / 6.18; Sonnet seeing each try with the look on it 8.62 / 10.90; Sonnet correcting the neutral blind 8.86 / 10.98 (33 of 36 answered). So a neutralising step can help, but after the look is the better place, and Sonnet chooses no better here. The best before-look brightness is large (mean 1.06 stops) because the look places lightness itself and undoes much of it.
 
+**A bigger LUT model, and what the misses are** (same day; `scripts/adjust_lutnet.py`, `adjust_pairs.py`, `adjust_misses.py`, `adjust_choose.py`, `adjust_pick.py`, `adjust_heads.py`, `adjust_variants.py`; pictures, weights and exclusion list stay on omarchy). Held-out shoots, mean dE2000.
+
+- Sonnet prompt and tool variants (statistics, neighbours, taste notes, more controls, grids): none beat auto5 on unselected pictures.
+- Image-adaptive basis-LUT model (from our neutral and auto5, ResNet-18 or ConvNeXt-Tiny, ImageNet weights): all 2,821 clean held-out pictures, auto5 6.70, ConvNeXt 6.31. Vignette, clarity and local-grid stages after the LUT gained on validation and not on held-out. The score is taken on small pictures, so it understates clarity.
+- Misses: above 10 are 13 % of pictures and 25 % of the error; removing the worst tenth moves the mean 6.75 to 5.97, so the whole spread is raised. auto5 and the model miss the same pictures (rank correlation 0.92). Frames within a minute that the person edited separately agree to about 3.8 (26 of 60 such pairs had one edit pasted across both).
+- Wrong pairs: 42 of 21,361 (6 another photo, by capture time; 36 turned or mirrored). Retraining without them changed little.
+- Three answers from one model: 5.75 with a perfect chooser, 6.36 with a learned one, against 6.34 for one answer. Sonnet as chooser: 7.36 on 73 pictures against 7.53 by chance and 6.65 perfect.
+- Heads retrained on a frozen backbone (control 6.39): shoot-mean features 6.39, loss weighted to misses 6.44, one head per light (tungsten, dim, rest) 6.37. Not tried: face anchoring on the new model.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.

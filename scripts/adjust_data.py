@@ -7,6 +7,8 @@ Per picture <id>/: auto5.png, neutral.png and final.png (1024 px long side; the 
 picture the model sees is scored where it was placed; the model is never shown final.png), faces.json (strata-models, on auto5.png). The sample: 20 bad misses of auto5 (at least 8 in warm indoor light), 8 middling, 8 already good, one picture per shoot, seed 7."""
 
 import argparse
+import collections
+import datetime as dt
 import json
 import os
 import sys
@@ -17,6 +19,13 @@ import numpy as np
 ap = argparse.ArgumentParser()
 for a in ("--live", "--yardstick", "--out"):
     ap.add_argument(a, required=True)
+ap.add_argument(
+    "--set",
+    choices=["sample", "dev", "random"],
+    default="sample",
+    help="dev: 24 others to tune on; random: 40 taken at random",
+)
+ap.add_argument("--not-of", help="a sample.json whose shoots are left alone")
 args = ap.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "src"), HERE]
@@ -40,24 +49,46 @@ def warm(m):
 rng = np.random.default_rng(7)
 order = rng.permutation(len(de))
 q25, q45, q65, q85 = np.percentile(de, [25, 45, 65, 85])
-shoots, picked = set(), []
-for group, n, want in (
-    ("miss-warm", 8, lambda i: de[i] > q85 and warm(meta[i])),
-    ("miss", 12, lambda i: de[i] > q85 and not warm(meta[i])),
-    ("middle", 8, lambda i: q45 < de[i] < q65),
-    ("good", 8, lambda i: de[i] < q25),
-):
+# the held-out shoots are few (a tenth), so the other sets may share a shoot with the main sample, never a picture or one taken within five minutes of it
+picked, per_shoot = [], collections.Counter()
+taken = [meta[r["heldout"]] for r in json.load(open(args.not_of))] if args.not_of else []
+
+
+def when(m):
+    return dt.datetime.strptime(m.get("DateTimeOriginal", "1900:01:01 00:00:00")[:19], "%Y:%m:%d %H:%M:%S").timestamp()
+
+
+plans = dict(
+    sample=(
+        ("miss-warm", 8, lambda i: de[i] > q85 and warm(meta[i])),
+        ("miss", 12, lambda i: de[i] > q85 and not warm(meta[i])),
+        ("middle", 8, lambda i: q45 < de[i] < q65),
+        ("good", 8, lambda i: de[i] < q25),
+    ),
+    dev=(
+        ("miss-warm", 5, lambda i: de[i] > q85 and warm(meta[i])),
+        ("miss", 7, lambda i: de[i] > q85 and not warm(meta[i])),
+        ("middle", 6, lambda i: q45 < de[i] < q65),
+        ("good", 6, lambda i: de[i] < q25),
+    ),
+    random=(("random", 40, lambda i: True),),
+)
+for group, n, want in plans[args.set]:
     got = 0
     for i in order:
         if got == n:
             break
+        near = any(abs(when(meta[i]) - when(t)) < 300 for t in taken)
+        most = 1 if args.set == "sample" else 4
         if (
-            meta[i]["shoot"] not in shoots
+            per_shoot[meta[i]["shoot"]] < most
+            and not near
             and want(i)
             and os.path.exists(meta[i]["raw"])
             and os.path.exists(meta[i]["final"])
         ):
-            shoots.add(meta[i]["shoot"])
+            per_shoot[meta[i]["shoot"]] += 1
+            taken.append(meta[i])
             picked.append((int(i), group))
             got += 1
 os.makedirs(args.out, exist_ok=True)
