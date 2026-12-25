@@ -546,3 +546,19 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 - Estimate for auto5 on 2,829 held-out pictures: about 1 % bad white balance; 95 % upper limit about 10 % (0 bad of 30 random).
 - Fixes on suspects only (pull to the training range, neutralising greys, the camera's colour, Sonnet's direction): none fixes a scene outright; at most one colour error of 15 halved; the measure-driven ones visibly change 9 to 24 of 31 good pictures. Sonnet (yes / no and direction) called 7 of 15 bad and 2 of 31 good suspects wrong; its step changes 2 good pictures and helps some of the window views.
 - Not put into the pipeline, and not tuned further to these marks. The warmth and tint controls cover the rare miss.
+
+## 2026-12-25: face tuning on the LUT model
+
+`scripts/adjust_face.py`, `adjust_facepage.py`. Against the REAL auto5 (face anchor included; the earlier comparisons used auto5 without it): on 2,821 clean held-out pictures real auto5 6.83 mean dE2000 (6.70 without the anchor), LUT alone 6.31. The LUT model was trained on the render without the anchor.
+
+| 861 with a face | face distance | whole | above 10 |
+|---|---|---|---|
+| auto5 | 7.95 | 6.89 | 14.8 % |
+| auto7 | 7.87 | 7.00 | 15.0 % |
+| LUT | 8.15 | 6.20 | 8.2 % |
+| LUT + auto5's anchor | 7.69 | 6.39 | 10.5 % |
+| LUT + face step, retrained | 7.85 | 6.19 | 8.2 % |
+| LUT + anchor + face step (auto7's) | 7.86 | 6.47 | 8.7 % |
+| LUT + anchor + face step, retrained | 7.71 | 6.39 | 10.2 % |
+
+Tungsten with a face (108): face 11.41 auto5, 10.66 LUT + anchor, 10.19 LUT + auto7's treatment (whole 9.42, 8.44, 8.23; above 10: 45 %, 36 %, 22 %). Pictures without a usable face are identical to LUT alone in every arm. On validation the last row was chosen (level with LUT + anchor); it is on a blind left / right page against auto5.
