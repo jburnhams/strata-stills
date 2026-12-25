@@ -33,6 +33,23 @@ END = dict(
 )
 
 
+PRE = """You are preparing one photograph for an automatic edit that imitates how one photographer finishes their pictures. The edit works best from a neutral, well exposed input, and you can correct that input: brightness (stops, -2..2), warmth (-1..1, stops red gains over blue) and tint (-1..1, positive magenta). Your aim is a final picture that looks the way that photographer would have finished it: natural believable colour and skin, well judged brightness, keeping the mood of the light. Corrections of 0.3 to 1 are often needed; 0 is right when it already is."""
+FIRST = dict(
+    pre=(
+        "looked.png",
+        PRE
+        + "\nThe attached picture is the automatic edit of the uncorrected input. `apply` shows the edit of your corrected input (the edit reacts to the input, so a change may come through weaker or differently).",
+        "Here is the automatic edit with no correction.",
+    ),
+    neut=(
+        "neutral.png",
+        PRE
+        + "\nThe attached picture is the input itself, before the edit. Choose the correction that makes it neutral and well exposed: true whites and skin, sensible brightness.",
+        "Here is the input.",
+    ),
+)
+
+
 def spec(args, pid, arm, image_sha):
     variant, effort = arm.split("-")
     system = (
@@ -42,12 +59,16 @@ def spec(args, pid, arm, image_sha):
         + (MUSTLOCAL if variant == "boldlocal" else "")
     )
     system += END["once" if variant == "once" else "iterate"]
+    message = "Here is the automatic edit (all settings 0). Finish it."
+    if variant in FIRST:
+        system = FIRST[variant][1] + END["once" if variant == "neut" else "iterate"]
+        message = FIRST[variant][2]
     return engine.RunSpec(
         system_prompt=system,
         model=MODEL,
         priority="high",
         reasoning_effort=effort,
-        initial_user_message="Here is the automatic edit (all settings 0). Finish it.",
+        initial_user_message=message,
         initial_image_refs=[image_sha],
         budgets=engine.RunBudgets(max_turns=14 if variant.endswith("local") else 10, max_seconds=900),
         mcp_servers=[f"http://127.0.0.1:{args.port}/{pid}/{arm}"],
@@ -93,7 +114,9 @@ def main():
         while todo and len(live) < args.at_once:
             pid, arm = todo.pop(0)
             jpg = io.BytesIO()
-            Image.open(os.path.join(args.data, "pictures", pid, "auto5.png")).save(jpg, "JPEG", quality=92)
+            Image.open(os.path.join(args.data, "pictures", pid, FIRST.get(arm.split("-")[0], ["auto5.png"])[0])).save(
+                jpg, "JPEG", quality=92
+            )
             with db.session() as s:
                 ref = artifacts.store_bytes(s, jpg.getvalue(), kind="image", media_type="image/jpeg")
                 run = engine.create_run(s, spec(args, pid, arm, ref.sha256))

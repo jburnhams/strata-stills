@@ -287,7 +287,9 @@ def chosen_picture(data, pid, settings):
 def score(args):
     sample = json.load(open(os.path.join(args.data, "pictures", "sample.json")))
     fitted = json.load(open(os.path.join(args.data, "fit.json")))["pictures"]
-    got = choices(args.data)
+    got = {
+        k: v for k, v in choices(args.data).items() if k[1].split("-")[0] not in ("pre", "neut")
+    }  # before-look arms: adjust_prelook.py score
     arms = sorted({a for _, a in got})
     for (pid, arm), c in got.items():
         c["de"] = error(chosen_picture(args.data, pid, c["settings"]), load(args.data, pid, "final"))

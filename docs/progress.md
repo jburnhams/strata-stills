@@ -25,6 +25,8 @@ Mean dE2000 to the person's final, 36 pictures (medians in brackets):
 - The adaptive LUT (8 basis LUTs, weights from the shot features and an 8 x 8 copy of the neutral, trained on the 128 px pairs of the other shoots) looks better than auto5 on this sample only because the sample was picked by auto5's misses: on 1,200 unselected held-out pictures it is 6.70 against 6.88 (medians 6.05, 6.13; better 42 %, worse 33 %). A cheap model already matches auto5; whether a larger one (image backbone, full-size pairs) beats it is untested.
 - About 10 s a picture, 2 to 3 turns, 11k (one answer) to 21k input tokens, mostly cache reads.
 
+**The controls before the look** (asked: neutralise the picture with them, then apply auto5 on top; `scripts/adjust_prelook.py`). Mean dE2000, all 36 / the 20 misses: auto5 8.93 / 11.61; best three controls fitted BEFORE the look 6.12 / 7.75; the same fitted AFTER it 5.00 / 6.18; Sonnet seeing each try with the look on it 8.62 / 10.90; Sonnet correcting the neutral blind 8.86 / 10.98 (33 of 36 answered). So a neutralising step can help, but after the look is the better place, and Sonnet chooses no better here. The best before-look brightness is large (mean 1.06 stops) because the look places lightness itself and undoes much of it.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.
