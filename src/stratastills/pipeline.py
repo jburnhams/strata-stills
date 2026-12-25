@@ -157,7 +157,12 @@ def _look_params(p):
     if v not in look.VARIANTS + ("none",):
         raise P.ProjectError(f"look is one of best, {', '.join(look.VARIANTS)} or none")
     # auto8's weights are outside the look's version (so that adding them changed no other picture): they are part of ITS pictures' key
-    return dict(variant=v, model=look.lut_id() or "none") if v == "auto8" else dict(variant=v)
+    if v != "auto8":
+        return dict(variant=v)
+    weights = look.lut_id()
+    if weights is None:  # asked for by name: better said now than a picture left without its look
+        raise P.ProjectError("auto8 has no weights here (scripts/export_look_bundle.py --add-lut)")
+    return dict(variant=v, model=weights)
 
 
 def _level_params(p):

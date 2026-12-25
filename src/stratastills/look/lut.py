@@ -1,11 +1,14 @@
 """auto8's model: a small network that looks at our neutral picture and at the look's own render of it (128 px of each, with the picture's features) and answers with one 3D lookup table,
-applied to that render at full size. It was trained on the person's catalogue, on the shoots not held out (docs/progress.md 2026-12-25); its weights are private, in the look bundle
-(LUT_FILE, added by scripts/export_look_bundle.py --add-lut) and are no part of the other versions, so adding or replacing them changes no other picture."""
+applied to that render at full size. A picture with a real face then gets the face treatment: auto5's face anchor, and face first (face_first.py) with a skin target trained on THIS model's own output.
+The network was trained on the person's catalogue, on the shoots not held out (docs/progress.md 2026-12-25); its weights are private, in the look bundle
+(LUT_FILE and SKIN_FILE, added by scripts/export_look_bundle.py --add-lut) and are no part of the other versions, so adding or replacing them changes no other picture."""
 
 import cv2
 import numpy as np
 
 LUT_FILE = "lut-net.pt"
+SKIN_FILE = "lut-skin.pkl"  # dict(models, glob, local): face first's step for this model
+FILES = (LUT_FILE, SKIN_FILE)  # auto8 needs both
 SIDE = 128  # what the network sees
 
 

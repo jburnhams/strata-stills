@@ -85,7 +85,8 @@ def add_weights(bundle, tmp_path):
         net.identity.copy_(torch.stack(torch.meshgrid(g, g, g, indexing="ij")[::-1]))
     torch.save(dict(cfg=cfg, state=net.state_dict()), tmp_path / "model.pt")
     np.savez(tmp_path / "train.npz", x=np.random.default_rng(1).random((10, 2)).astype(np.float32))
-    export.add_lut(str(tmp_path / "model.pt"), str(tmp_path / "train.npz"), bundle.path)
+    pickle.dump({"lut+auto7r": ([Const(10.0)] * 3, 0.5, 0.6)}, open(tmp_path / "skin.pkl", "wb"))
+    export.add_lut(str(tmp_path / "model.pt"), str(tmp_path / "train.npz"), str(tmp_path / "skin.pkl"), bundle.path)
     look._bundles.clear()
     return look.bundle()
 
@@ -109,6 +110,58 @@ def test_its_weights_change_no_other_picture_and_are_in_its_own_key(bundle, tmp_
     out, did = look.render("auto8", im, x, [], b, gpu=False)
     plain = A.apply_look(im, look.predictions(x, [], b)["pred"], dict(zip(b.names, x)), gpu=False)[0]
     assert np.array_equal(out, plain) and did["lut"] == b.lut_id()  # the identity table: the look's own render
+
+
+def face():
+    """A face in the middle of the picture, its 68 landmarks on an oval (all the skin step needs)."""
+    t = np.linspace(0, 2 * np.pi, 68, endpoint=False)
+    lm = np.stack([0.5 + 0.2 * np.cos(t), 0.5 + 0.25 * np.sin(t)], 1)
+    lm[17:68] = 0.5 + (lm[17:68] - 0.5) * 0.15  # brows, eyes, mouth: small, inside the outline
+    return dict(
+        box=[0.3, 0.25, 0.4, 0.5], lm=lm.tolist(), pose=[0.0, 0.0, 0.0], real=0.99, score=0.9, cam=[60.0, 12.0, 18.0]
+    )
+
+
+def test_a_picture_with_a_face_gets_the_face_treatment_and_one_without_is_the_table_alone(bundle, tmp_path):
+    b = add_weights(bundle, tmp_path)
+    im, x = np.full((200, 200, 3), 140, np.uint8), np.zeros(2, np.float32)
+    bare = look.render("auto8", im, x, [], b, gpu=False)[0]
+    unreal, did_unreal = look.render("auto8", im, x, [dict(face(), real=0.1)], b, gpu=False)
+    out, did = look.render("auto8", im, x, [face()], b, gpu=False)
+    assert "face_shift_ab" in did and not np.array_equal(out, bare)
+    assert "face_shift_ab" not in did_unreal and np.array_equal(unreal, bare)
+
+
+def test_new_weights_are_noticed_without_a_restart(bundle, tmp_path):
+    b = add_weights(bundle, tmp_path)
+    first = b.lut_id()
+    pickle.dump(dict(models=[Const(3.0)] * 3, glob=0.25, local=0.6), open(os.path.join(b.path, L.SKIN_FILE), "wb"))
+    assert b.lut_id() != first and b.lut()[1]["glob"] == 0.25
+
+
+def test_auto8_without_weights_is_refused_by_name_and_left_unapplied_when_they_go(bundle, tmp_path, monkeypatch):
+    stages = [dict(stage="develop"), dict(stage="look", variant="auto8"), dict(stage="encode")]
+    with pytest.raises(PL.P.ProjectError, match="no weights"):
+        PL.normalize(stages)
+    # the weights taken away between the settings being read and the stage running: the picture is left, and the record says why
+    for name in ("preview", "exif", "clip_embedding", "faces", "feature_row"):
+        monkeypatch.setattr(
+            look,
+            name,
+            {
+                "preview": lambda p: noise(),
+                "exif": lambda p: ({}, {}),
+                "clip_embedding": lambda pv: None,
+                "faces": lambda pv: [],
+                "feature_row": lambda *a: np.zeros(2, np.float32),
+            }[name],
+        )
+    st = PL.State("p", "i", {}, {"path": "x.arw"}, lambda m: None)
+    st.rgb = noise().astype(np.float32) / 255
+    before = st.rgb.copy()
+    PL.run_look(st, dict(variant="auto8"))
+    assert st.rec["look"]["applied"] is False and "no weights" in st.rec["look"]["reason"]
+    assert np.array_equal(st.rgb, before)
 
 
 def test_best_does_not_take_auto8_without_the_arenas_votes(monkeypatch):

@@ -90,33 +90,48 @@ class Bundle:
 
         return self._get("clip", load)
 
-    def lut_id(self):
-        """The identity of auto8's weights, None without them."""
-        f = os.path.join(self.path, L.LUT_FILE)
-        if not os.path.isfile(f):
+    def _fresh(self, key, files, load):
+        """As `_get`, but loaded again when one of `files` has been replaced (--add-lut under a running server). None when one is missing."""
+        try:
+            stamp = tuple((s.st_mtime_ns, s.st_size) for s in (os.stat(os.path.join(self.path, f)) for f in files))
+        except OSError:
             return None
+        with self._lock:
+            if self._m.get(key, (None, None))[0] != stamp:
+                self._m[key] = (stamp, load())
+            return self._m[key][1]
+
+    def lut_id(self):
+        """The identity of auto8's weights (both files), None without them."""
 
         def load():
             import hashlib
 
-            with open(f, "rb") as h:
-                return hashlib.file_digest(h, "sha1").hexdigest()[:10]
+            h = hashlib.sha1()
+            for name in L.FILES:
+                with open(os.path.join(self.path, name), "rb") as f:
+                    h.update(hashlib.file_digest(f, "sha1").digest())
+            return h.hexdigest()[:10]
 
-        return self._get("lut-id", load)
+        return self._fresh("lut-id", L.FILES, load)
 
     def lut(self):
+        """auto8's network and its skin step: (model, dict(models, glob, local))."""
+
         def load():
             from stratastills import gpu
 
-            f = os.path.join(self.path, L.LUT_FILE)
-            if not os.path.isfile(f):
-                raise LookUnavailable(
-                    f"auto8 has no weights here: {f} is missing (scripts/export_look_bundle.py --add-lut)"
-                )
             dev = "cuda" if gpu.available() and gpu.torch_().cuda.is_available() else "cpu"
-            return L.load(f, dev)
+            with open(os.path.join(self.path, L.SKIN_FILE), "rb") as f:
+                skin = pickle.load(f)
+            return L.load(os.path.join(self.path, L.LUT_FILE), dev), skin
 
-        return self._get("lut", load)
+        got = self._fresh("lut", L.FILES, load)
+        if got is None:
+            raise LookUnavailable(
+                f"auto8 has no weights here: {' and '.join(L.FILES)} are needed in {self.path} (scripts/export_look_bundle.py --add-lut)"
+            )
+        return got
 
     def net(self):
         def load():
@@ -415,18 +430,28 @@ def render(variant, neu, x, fl, b=None, preds=None, gpu=None):
         return _render(variant, neu, x, fl, b, preds, gpu)
 
 
-def _auto8(b, neu, x, cam, pred, gpu):
-    """auto5 without the face anchor, then the picture's own lookup table (look/lut.py). The network sees what it was trained on: our neutral squeezed to 128 px and the look's render OF THAT thumb."""
+def _auto8(b, neu, x, fl, cam, p, gpu):
+    """auto5 without the face anchor, then the picture's own lookup table (look/lut.py), then the face treatment where there is a real face. The network sees what it was trained on: our neutral squeezed to 128 px and the look's render OF THAT thumb."""
     from stratastills import gpu as G
+    from stratastills.look import gpu as LG
 
-    model = b.lut()  # first: without the weights, no work is done
+    model, skin = b.lut()  # first: without the weights, no work is done
     params = neutral_params(neu, x, b)
-    out, did = A.apply_look(neu, pred, cam, colour=params, gpu=gpu)
+    out, did = A.apply_look(neu, p["pred"], cam, colour=params, gpu=gpu)
     small = L.thumb(neu)
-    base = A.apply_look(small, pred, cam, colour=params, gpu=False)[0]
+    base = A.apply_look(small, p["pred"], cam, colour=params, gpu=False)[0]
     table = L.predict(model, small, base, x)
     on_card = gpu is not False and G.available() and G.torch_().cuda.is_available()
-    return L.apply(out, table, gpu=on_card), dict(did, lut=b.lut_id())
+    out, did = L.apply(out, table, gpu=on_card), dict(did, lut=b.lut_id())
+    main = FF.main_face(fl)
+    if main is None or not main.get("lm"):
+        return out, did
+    anchor = p["face"]
+    if anchor is not None:
+        out, more = (LG if on_card else A).anchor_face(out, anchor["box"], anchor["target"])
+        did = dict(did, **more)
+    out, more = FF.apply(out, neu, x, main, skin["models"], skin["glob"], skin["local"])
+    return out, dict(did, **more)
 
 
 def _render(variant, neu, x, fl, b=None, preds=None, gpu=None):
@@ -438,7 +463,7 @@ def _render(variant, neu, x, fl, b=None, preds=None, gpu=None):
     if variant == "auto1":
         return A.apply_look(neu, p["pred"], cam, gpu=gpu)
     if variant == "auto8":
-        return _auto8(b, neu, x, cam, p["pred"], gpu)
+        return _auto8(b, neu, x, fl, cam, p, gpu)
     out, did = A.apply_look(neu, p["pred"], cam, colour=neutral_params(neu, x, b), face=p["face"], gpu=gpu)
     if variant == "auto7":
         main = FF.main_face(fl)

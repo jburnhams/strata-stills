@@ -1,6 +1,6 @@
 """Freeze the learned look into a bundle the app can run on any picture (stratastills.look, the pipeline's `look` stage and the arena).
   python scripts/export_look_bundle.py [--out DIR] [--meta-records FILE] [--clip FILE]
-  python scripts/export_look_bundle.py --add-lut MODEL.pt --lut-features TRAIN.npz [--out DIR]     (only adds auto8's weights to an existing bundle)
+  python scripts/export_look_bundle.py --add-lut MODEL.pt --lut-features TRAIN.npz --lut-skin SKIN.pkl [--out DIR]     (only adds auto8's weights to an existing bundle)
 -> DIR (default settings.look_dir()): manifest.json (feature names, how each block was made, the files' hashes), look.pkl,
    ftarget.pkl, skin.pkl, neutral-net.pt, neutral-range.npz, meta-encoder.json, clip-basis.npz, clip-prompts.json.
 
@@ -90,9 +90,10 @@ def sha(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
 
 
-def add_lut(model, features, out):
+def add_lut(model, features, skin, out):
     """auto8's weights into the bundle at `out`, and nothing else of it touched (its version, so every other picture's key, stays): `model` the trained {cfg, state},
-    `features` the npz whose x holds the training rows, for the standardisation the model was trained with."""
+    `features` the npz whose x holds the training rows, for the standardisation the model was trained with, `skin` face first's step for this model:
+    a pickle of {name: (models, whole-picture share, face share)} as scripts/adjust_face.py writes, its "lut+auto7r" entry (or dict(models, glob, local))."""
     import torch
 
     from stratastills.look import lut as L
@@ -110,6 +111,15 @@ def add_lut(model, features, out):
         or cfg.get("hyps", 1) != 1
     ):
         raise SystemExit(f"look/lut.py does not run a model of this shape: {cfg}")
+    import pickle
+
+    with open(skin, "rb") as f:
+        step = pickle.load(f)
+    if "models" not in step:
+        models, glob, local = step["lut+auto7r"]
+        step = dict(models=models, glob=glob, local=local)
+    with atomic.atomic_open(os.path.join(out, L.SKIN_FILE), "wb") as f:
+        pickle.dump(step, f)
     path = os.path.join(out, L.LUT_FILE)
     with atomic.atomic_open(path, "wb") as f:
         torch.save(
@@ -132,12 +142,13 @@ def main():
     ap.add_argument("--clip")
     ap.add_argument("--add-lut")
     ap.add_argument("--lut-features")
+    ap.add_argument("--lut-skin")
     a = ap.parse_args()
     out = os.path.abspath(a.out or settings.look_dir())
     if a.add_lut:
-        if not a.lut_features:
-            raise SystemExit("--add-lut needs --lut-features")
-        add_lut(a.add_lut, a.lut_features, out)
+        if not a.lut_features or not a.lut_skin:
+            raise SystemExit("--add-lut needs --lut-features and --lut-skin")
+        add_lut(a.add_lut, a.lut_features, a.lut_skin, out)
         return
     tmp = out + ".new"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -192,8 +203,9 @@ def main():
     )
     from stratastills.look import lut as L
 
-    if os.path.exists(os.path.join(out, L.LUT_FILE)):  # not made here: carried over to the new bundle
-        shutil.copy(os.path.join(out, L.LUT_FILE), tmp)
+    for name in L.FILES:  # not made here: carried over to the new bundle
+        if os.path.exists(os.path.join(out, name)):
+            shutil.copy(os.path.join(out, name), tmp)
     if os.path.exists(out):
         shutil.rmtree(out + ".old", ignore_errors=True)
         os.replace(out, out + ".old")
