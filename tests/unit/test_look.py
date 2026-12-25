@@ -234,7 +234,7 @@ def test_a_new_picture_gets_its_features_and_faces_and_every_version(full_bundle
     fl = look.faces(pv)
     assert len(fl) == 1 and fl[0]["real"] == 0.95 and len(fl[0]["lm"]) == 68 and 0.29 < fl[0]["box"][0] < 0.31
     neu = pv.copy()
-    for v in look.VARIANTS:
+    for v in look.versions():  # auto8 only with its weights (test_look_lut.py)
         out, did = look.render(v, neu, x, fl, full_bundle)
         assert out.shape == neu.shape, v
     assert "face_dL" in look.render("auto5", neu, x, fl, full_bundle)[1]

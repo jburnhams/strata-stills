@@ -4,7 +4,7 @@
   level     turn the picture square to the scene (transforms.py), measured on the working picture, applied at full size              (no settings; leave the stage out to skip it)
   resize    the size to make it: 'auto' (the detail limit measured on the picture itself, detail.py), 'native', or a long side in px   settings: size
   sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG)
-  look      the person's learned look (stratastills.look: auto1, auto5, auto7, the arena's versions; 'best' the arena's leader; 'none' our neutral picture)   settings: variant
+  look      the person's learned look (stratastills.look: auto1, auto5, auto7, auto8, the arena's versions; 'best' the arena's leader; 'none' our neutral picture)   settings: variant
   adjust    the person's own correction after the look (adjust.py): brightness, warmth, tint; left out when all are 0             settings: brightness, warmth, tint (stops)
   encode    JPEG (4:4:4; quality 90 by default, or 'auto' = the lowest whose error the picture's own noise hides, jpeg_quality.py) or 16 bit TIFF      settings: format, quality
 
@@ -156,7 +156,8 @@ def _look_params(p):
         v = look.winner()  # resolved here, so a picture's key names the version it was made with
     if v not in look.VARIANTS + ("none",):
         raise P.ProjectError(f"look is one of best, {', '.join(look.VARIANTS)} or none")
-    return dict(variant=v)
+    # auto8's weights are outside the look's version (so that adding them changed no other picture): they are part of ITS pictures' key
+    return dict(variant=v, model=look.lut_id() or "none") if v == "auto8" else dict(variant=v)
 
 
 def _level_params(p):
@@ -401,7 +402,12 @@ def run_look(st, p):
     x = look.feature_row(pv, ex, meta, emb, b)
     rgb = st.rgb
     neu = np.ascontiguousarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)[..., ::-1])
-    out, did = look.render(p["variant"], neu, x, fl, b)
+    try:
+        out, did = look.render(p["variant"], neu, x, fl, b)
+    except look.LookUnavailable as e:
+        st.rec["look"] = dict(applied=False, variant=p["variant"], reason=str(e))
+        st.rec["steps"].append(f"look {p['variant']} not applied: {e}")
+        return
     st.rgb = out[..., ::-1].astype(np.float32) / 255
     st.rec["look"] = dict(
         applied=True,

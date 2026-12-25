@@ -1,5 +1,6 @@
 """Freeze the learned look into a bundle the app can run on any picture (stratastills.look, the pipeline's `look` stage and the arena).
   python scripts/export_look_bundle.py [--out DIR] [--meta-records FILE] [--clip FILE]
+  python scripts/export_look_bundle.py --add-lut MODEL.pt --lut-features TRAIN.npz [--out DIR]     (only adds auto8's weights to an existing bundle)
 -> DIR (default settings.look_dir()): manifest.json (feature names, how each block was made, the files' hashes), look.pkl,
    ftarget.pkl, skin.pkl, neutral-net.pt, neutral-range.npz, meta-encoder.json, clip-basis.npz, clip-prompts.json.
 
@@ -27,6 +28,7 @@ import lr_face_first as FF
 import lr_ftarget as FT
 import lr_look as LK
 import lr_neutral_model as NM
+from strata_python import files as atomic
 
 from stratastills import settings
 from stratastills.look import features as F
@@ -88,13 +90,55 @@ def sha(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
 
 
+def add_lut(model, features, out):
+    """auto8's weights into the bundle at `out`, and nothing else of it touched (its version, so every other picture's key, stays): `model` the trained {cfg, state},
+    `features` the npz whose x holds the training rows, for the standardisation the model was trained with."""
+    import torch
+
+    from stratastills.look import lut as L
+
+    manifest = json.load(open(os.path.join(out, "manifest.json")))
+    z = torch.load(model, map_location="cpu", weights_only=True)
+    x = np.load(features)["x"]
+    if x.shape[1] != len(manifest["names"]):
+        raise SystemExit(f"the model was trained on {x.shape[1]} features, the bundle has {len(manifest['names'])}")
+    cfg = z["cfg"]
+    if (
+        cfg.get("backbone") != "convnext_tiny"
+        or cfg.get("inputs") != "both"
+        or any(cfg.get(k) for k in ("vignette", "clarity", "grid"))
+        or cfg.get("hyps", 1) != 1
+    ):
+        raise SystemExit(f"look/lut.py does not run a model of this shape: {cfg}")
+    path = os.path.join(out, L.LUT_FILE)
+    with atomic.atomic_open(path, "wb") as f:
+        torch.save(
+            dict(
+                cfg=cfg,
+                state=z["state"],
+                mu=torch.from_numpy(np.nanmean(x, 0)),
+                sd=torch.from_numpy(np.nanstd(x, 0) + 1e-6),
+            ),
+            f,
+        )
+    L.load(path, "cpu")  # it loads, or it is not left there
+    print(f"auto8's weights: {path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=None)
     ap.add_argument("--meta-records")
     ap.add_argument("--clip")
+    ap.add_argument("--add-lut")
+    ap.add_argument("--lut-features")
     a = ap.parse_args()
     out = os.path.abspath(a.out or settings.look_dir())
+    if a.add_lut:
+        if not a.lut_features:
+            raise SystemExit("--add-lut needs --lut-features")
+        add_lut(a.add_lut, a.lut_features, out)
+        return
     tmp = out + ".new"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
@@ -146,6 +190,10 @@ def main():
         open(os.path.join(tmp, "manifest.json"), "w"),
         indent=1,
     )
+    from stratastills.look import lut as L
+
+    if os.path.exists(os.path.join(out, L.LUT_FILE)):  # not made here: carried over to the new bundle
+        shutil.copy(os.path.join(out, L.LUT_FILE), tmp)
     if os.path.exists(out):
         shutil.rmtree(out + ".old", ignore_errors=True)
         os.replace(out, out + ".old")

@@ -645,7 +645,7 @@ def create_app():
             best=look.winner(),
             versions=[
                 dict(name=v, rating=r.get(v, {}).get("rating"), votes=r.get(v, {}).get("votes", 0))
-                for v in look.VARIANTS
+                for v in look.versions()
             ],
         )
 

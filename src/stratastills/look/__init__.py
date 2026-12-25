@@ -11,6 +11,8 @@ The versions (the arena's names), each applied to our neutral develop:
   auto5  auto1 with its colour from the network trained on our neutral -> the final, and the face anchor (the largest face moved toward the
          predicted face of the final)
   auto7  auto5, then face first (the main real face's skin toward the predicted skin)
+  auto8  auto5 without its face anchor, then one lookup table per picture from a larger network (look/lut.py). On trial: there only where its
+         weights are in the bundle, and `best` takes it only once the arena's votes put it first
 auto2, auto3, auto4 and auto6 lost to auto5 in the arena and were retired on 2026-11-25 (RETIRED): a stage saved with one of them makes `best`.
 Faces and CLIP come from the strata-models service (roles faces, face-kind, image-embed); without it a picture gets no faces and NaN
 for the CLIP columns (the models were trained to cope with missing values), and the stage says so in what it did."""
@@ -26,9 +28,10 @@ from stratastills import settings
 from stratastills.look import apply as A
 from stratastills.look import face_first as FF
 from stratastills.look import features as F
+from stratastills.look import lut as L
 
 VERSION = 1  # of the stage's code here; the bundle's manifest is part of version() too
-VARIANTS = ("auto1", "auto5", "auto7")
+VARIANTS = ("auto1", "auto5", "auto7", "auto8")
 RETIRED = ("auto2", "auto3", "auto4", "auto6")
 DEFAULT = "best"  # the version the arena's votes rate highest now (`winner`)
 FALLBACK = "auto5"  # the winner when no version has enough votes to go by (the arena's leader on 2026-11-25)
@@ -87,6 +90,34 @@ class Bundle:
 
         return self._get("clip", load)
 
+    def lut_id(self):
+        """The identity of auto8's weights, None without them."""
+        f = os.path.join(self.path, L.LUT_FILE)
+        if not os.path.isfile(f):
+            return None
+
+        def load():
+            import hashlib
+
+            with open(f, "rb") as h:
+                return hashlib.file_digest(h, "sha1").hexdigest()[:10]
+
+        return self._get("lut-id", load)
+
+    def lut(self):
+        def load():
+            from stratastills import gpu
+
+            f = os.path.join(self.path, L.LUT_FILE)
+            if not os.path.isfile(f):
+                raise LookUnavailable(
+                    f"auto8 has no weights here: {f} is missing (scripts/export_look_bundle.py --add-lut)"
+                )
+            dev = "cuda" if gpu.available() and gpu.torch_().cuda.is_available() else "cpu"
+            return L.load(f, dev)
+
+        return self._get("lut", load)
+
     def net(self):
         def load():
             from stratastills import gpu
@@ -123,11 +154,24 @@ def ratings():
         for v in votes:
             for k in (v["a"], v["b"]):
                 n[k] = n.get(k, 0) + 1
-        out = {k: dict(rating=round(bt[k]), votes=n.get(k, 0)) for k in VARIANTS if k in bt and k not in retired}
+        out = {k: dict(rating=round(bt[k]), votes=n.get(k, 0)) for k in versions() if k in bt and k not in retired}
     except Exception:
         out = {}
     _ratings["r"] = (time.monotonic(), out)
     return out
+
+
+def lut_id():
+    """The identity of auto8's weights here, None when there is no bundle or it has none."""
+    try:
+        return bundle().lut_id()
+    except LookUnavailable:
+        return None
+
+
+def versions():
+    """The auto versions that can be made here: auto8 only with its weights."""
+    return tuple(v for v in VARIANTS if v != "auto8" or lut_id())
 
 
 def winner():
@@ -371,6 +415,20 @@ def render(variant, neu, x, fl, b=None, preds=None, gpu=None):
         return _render(variant, neu, x, fl, b, preds, gpu)
 
 
+def _auto8(b, neu, x, cam, pred, gpu):
+    """auto5 without the face anchor, then the picture's own lookup table (look/lut.py). The network sees what it was trained on: our neutral squeezed to 128 px and the look's render OF THAT thumb."""
+    from stratastills import gpu as G
+
+    model = b.lut()  # first: without the weights, no work is done
+    params = neutral_params(neu, x, b)
+    out, did = A.apply_look(neu, pred, cam, colour=params, gpu=gpu)
+    small = L.thumb(neu)
+    base = A.apply_look(small, pred, cam, colour=params, gpu=False)[0]
+    table = L.predict(model, small, base, x)
+    on_card = gpu is not False and G.available() and G.torch_().cuda.is_available()
+    return L.apply(out, table, gpu=on_card), dict(did, lut=b.lut_id())
+
+
 def _render(variant, neu, x, fl, b=None, preds=None, gpu=None):
     b = b or bundle()
     if variant not in VARIANTS:
@@ -379,6 +437,8 @@ def _render(variant, neu, x, fl, b=None, preds=None, gpu=None):
     cam = dict(zip(b.names, x))
     if variant == "auto1":
         return A.apply_look(neu, p["pred"], cam, gpu=gpu)
+    if variant == "auto8":
+        return _auto8(b, neu, x, cam, p["pred"], gpu)
     out, did = A.apply_look(neu, p["pred"], cam, colour=neutral_params(neu, x, b), face=p["face"], gpu=gpu)
     if variant == "auto7":
         main = FF.main_face(fl)

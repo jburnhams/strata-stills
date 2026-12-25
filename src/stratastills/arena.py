@@ -181,6 +181,7 @@ def pick_pair(pool, votes, rng, retired=(), want=None, blocked=(), only=None, pr
 INTEREST = {
     "auto5": 3.0,
     "auto7": 3.0,
+    "auto8": 3.0,
     "lightroom": 1.5,
     "auto1": 0.5,
     "camera": 0.2,

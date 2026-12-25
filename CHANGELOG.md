@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-25
+
+**auto8: auto5 and a lookup table predicted for the picture (branch `claude/lut-look-auto8`, parked)**
+Asked: the larger colour model tried in PR #154 as its own auto version beside auto5, to be judged by arena votes. Parked the same day: the person's marks on auto5's 100 furthest misses called 13 bad, all white balance, and auto8 makes those the same way.
+
+- **new** `src/stratastills/look/lut.py`: ConvNeXt-Tiny (our neutral and auto5-without-faces at 128 px, plus the look's features) giving weights of 12 basis tables, 17 points a side, applied at full size.
+- `look/__init__.py`, `pipeline.py`, `server/app.py`, `arena.py`, `scripts/arena_variants.py`, `scripts/build_arena.py`: auto8, offered only where the bundle has `lut-net.pt`; its pictures' keys name the weights; no other key changes. `best` cannot take it without 60 votes.
+- `scripts/export_look_bundle.py --add-lut`: puts the weights (private, not in git) into a bundle.
+- On 76 held-out pictures the runtime matches the experiment's 128 px numbers (dE2000 to the final 8.41 against 8.38, and 6.22 against 6.25). On the person's 13 bad white balance pictures the experiment's model is no better than auto5 (20.5 against 19.9).
+- Editing `look/*.py` changes the arena build's code key, so the next build makes the auto versions again (same pixels, votes kept).
+
 ## 2026-12-24
 
 **Brightness, warmth and tint after the automatic look, shown live and copied to other pictures (branch `claude/project-thread-db74z0`)**
