@@ -76,12 +76,19 @@ class PrimaryIn(BaseModel):
     variant: str
 
 
+class CopyCorrectionIn(BaseModel):
+    variant: str  # the generated picture whose correction (and other settings) the items get
+    items: list[str]
+
+
 class GenerateIn(BaseModel):
     """What to make: a preset (default 'best') with the Advanced panel's flat options laid over it, or the full `stages` of a custom pipeline."""
 
     variant: str | None = None  # the source variant to start from (default: the item's primary)
     preset: str | None = None
-    options: dict | None = None  # size, format, quality, level, sharpen, sharpen_amount, highlight_contrast
+    options: dict | None = (
+        None  # brightness, warmth, tint, size, format, quality, level, sharpen, sharpen_amount, highlight_contrast
+    )
     stages: list[dict] | None = None
 
 
@@ -658,6 +665,16 @@ def create_app():
         if have is not None:
             return dict(state="exists", variant=have["id"])
         return J.queue().get(J.enqueue_generate(id, item, b.variant, b.preset, b.options, b.stages)).to_task()
+
+    @app.post("/api/project/correction/copy")
+    def copy_correction(id: str, item: str, b: CopyCorrectionIn):
+        """Queue the same settings, correction included, for other pictures: {queued, existing}: how many will be made, how many had been made before."""
+        todo = PL.copy_correction(id, item, b.variant, b.items)
+        for iid, v, stages, origin, made in todo:
+            if made is None:
+                J.enqueue_generate(id, iid, v, None, None, stages, copied_from=origin)
+        have = sum(made is not None for *_, made in todo)
+        return dict(queued=len(todo) - have, existing=have)
 
     @app.get("/api/project/generate")
     def generate_status(id: str, item: str):

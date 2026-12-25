@@ -48,11 +48,14 @@ def item_domain(pid, iid):
     return f"{pid}/{iid}"
 
 
-def enqueue_generate(pid, iid, variant=None, preset=None, options=None, stages=None):
+def enqueue_generate(pid, iid, variant=None, preset=None, options=None, stages=None, copied_from=None):
     """The id of the job that makes this picture (an existing one when the same is already queued or running)."""
+    what = dict(project=pid, item=iid, variant=variant, preset=preset, options=options, stages=stages)
+    if copied_from:
+        what["copied_from"] = copied_from
     return queue().enqueue(
         GENERATE,
-        dict(project=pid, item=iid, variant=variant, preset=preset, options=options, stages=stages),
+        what,
         domain=item_domain(pid, iid),
         dedupe=True,
     )
@@ -86,7 +89,15 @@ def run_generate(job: Job):
 
     o = job.options
     try:
-        r = PL.generate(o["project"], o["item"], o.get("variant"), o.get("preset"), o.get("options"), o.get("stages"))
+        r = PL.generate(
+            o["project"],
+            o["item"],
+            o.get("variant"),
+            o.get("preset"),
+            o.get("options"),
+            o.get("stages"),
+            **({"copied_from": o["copied_from"]} if o.get("copied_from") else {}),
+        )
     except Exception as e:
         _gpu_restart(e)
         raise

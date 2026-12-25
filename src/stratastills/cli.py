@@ -60,6 +60,7 @@ def check_torch():
 
 
 def check_denoise():
+    """The learned model is optional, but half of it is not: develop uses it whenever its weights are there, so weights without spandrel fail every noisy picture."""
     from stratastills import denoise_ai
 
     try:
@@ -70,10 +71,33 @@ def check_denoise():
         have_net = False
     if denoise_ai.available() and have_net:
         return "ok", "Real-ESRGAN weights, spandrel"
+    if denoise_ai.available():
+        return (
+            "broken",
+            "the weights are here but spandrel is not: every noisy (high-ISO) picture FAILS to develop; python scripts/setup_torch.py, then uv pip install --no-deps spandrel==0.4.2 (a bare `uv sync` removes it: use --inexact)",
+        )
     return (
-        "missing",
-        f'{"weights" if have_net else "spandrel"}: high-ISO pictures get the classical clean-up only; scripts/setup_env installs it, or pip install spandrel==0.4.2 einops && python -c "from stratastills import denoise_ai; denoise_ai.fetch()"',
+        "ok",
+        f'not installed ({"weights" if have_net else "weights and spandrel"} missing): high-ISO pictures get the classical clean-up only; scripts/setup_env installs it, or pip install spandrel==0.4.2 einops && python -c "from stratastills import denoise_ai; denoise_ai.fetch()"',
     )
+
+
+def check_look():
+    """The learned look needs torch for its colour network: with a bundle and no torch every picture with a look fails, which nothing else reports."""
+    from stratastills import look
+
+    try:
+        b = look.bundle()
+    except look.LookUnavailable as e:
+        return "ok", f"no bundle, pictures are left as developed ({e})"
+    try:
+        import torch  # noqa: F401
+    except ImportError:
+        return (
+            "broken",
+            "there is a look bundle but no torch: every picture with a look (the default) FAILS; python scripts/setup_torch.py (a bare `uv sync` removes it: use --inexact)",
+        )
+    return "ok", b.path
 
 
 def check_external():
@@ -88,11 +112,12 @@ def check_external():
     )
 
 
-# strata-python's doctor rows: the imports, then what an import cannot tell. Only a missing import or a GPU that cannot run a kernel fails the run; the rest is optional.
+# strata-python's doctor rows: the imports, then what an import cannot tell. What makes the app's own pictures fail fails the run: a missing import, a GPU that cannot run a kernel, a look or denoise model without its packages.
 CHECKS = (
     strata_cli.Check("ffmpeg", check_ffmpeg, optional=True),
     strata_cli.Check("pixel work", check_torch),
-    strata_cli.Check("learned denoise", check_denoise, optional=True),
+    strata_cli.Check("your look", check_look),
+    strata_cli.Check("learned denoise", check_denoise),
     strata_cli.Check("darktable and RawTherapee", check_external, optional=True),
 )
 

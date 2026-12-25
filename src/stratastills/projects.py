@@ -10,7 +10,7 @@ import datetime as dt
 import os
 import re
 
-from stratastills import ingest, settings
+from stratastills import adjust, ingest, settings
 
 SCHEMA = 1
 FILE = "project.json"
@@ -229,15 +229,17 @@ def save_sidecar(pid, iid, key, rec, root=None):
 
 
 def generated_variants(pid, iid, root=None):
-    """The variants the app has made for an item, oldest first, in the same shape as a source file's: {id: 'gen-<key>', label, path, kind: 'generated', ext, key, preset, stages, summary, created, output, bytes, quality}. Only those whose picture file still exists."""
+    """The variants the app has made for an item, oldest first, in the same shape as a source file's: {id: 'gen-<key>', label, path, kind: 'generated', ext, key, preset, stages, summary, created, output, bytes, quality, source_variant (the file it was made from), copied_from (the {item, key} its correction was copied from, or None)}. Only those whose picture file still exists."""
     out = []
     for r in _store().generated(pid, folder(pid, root), iid, [x["path"] for x in load(pid, root)["sources"]]):
         w, h = r["output"]
         ext = os.path.splitext(r["file"])[1].lower()
+        c = next((x for x in r.get("stages") or [] if x.get("stage") == "adjust"), {})
+        fix = adjust.words(**{k: c.get(k, 0) for k in adjust.LIMITS})  # tells apart pictures that differ only in it
         out.append(
             dict(
                 id="gen-" + r["key"],
-                label=f"Generated {w}×{h}",
+                label=f"Generated {w}×{h}" + (f" ({fix})" if fix else ""),
                 path=r["file"],
                 kind="generated",
                 ext=ext,
@@ -249,6 +251,8 @@ def generated_variants(pid, iid, root=None):
                 output=r["output"],
                 bytes=r.get("bytes"),
                 quality=r.get("quality"),
+                source_variant=r.get("source_variant"),
+                copied_from=r.get("copied_from"),
             )
         )
     return sorted(out, key=lambda v: v["created"] or "")

@@ -110,3 +110,30 @@ def test_pipelines_generate_check_rules_and_download(client, tmp_path):
         and client.get("/api/project/rules", params=dict(id="demo")).json()["pending"] == 0
     )
     assert client.delete("/api/project/apply", params=dict(id="demo")).json()["state"] == "done"
+
+
+def test_a_correction_is_copied_to_other_pictures(client, tmp_path):
+    src = tmp_path / "s"
+    src.mkdir()
+    for n in (1, 2, 3):
+        Image.fromarray(np.full((300, 400, 3), 60 + 20 * n, "uint8")).save(src / f"Y_{n}.JPG")
+    client.post("/api/projects", json=dict(name="Demo", sources=[str(src)]))
+    (s_,) = client.get("/api/project/sources", params=dict(id="demo")).json()
+    a, b, c = (i["id"] for i in client.get("/api/project/items", params=dict(id="demo", source=s_["id"])).json())
+    q = dict(id="demo", item=a)
+    o = dict(size="native", level=False, sharpen=False, look="none", brightness=0.4)
+    client.post("/api/project/generate", params=q, json=dict(options=o))
+    r = wait(client, "/api/project/generate", **q)
+    v = "gen-" + r["result"]["key"]
+    url = "/api/project/correction/copy"
+    assert client.post(url, params=q, json=dict(variant=v, items=[a, b, c])).json() == dict(queued=2, existing=0)
+    for i in (b, c):
+        assert wait(client, "/api/project/generate", id="demo", item=i)["state"] == "done"
+        (g,) = [
+            x
+            for x in client.get("/api/project/item", params=dict(id="demo", item=i)).json()["variants"]
+            if x["kind"] == "generated"
+        ]
+        assert g["copied_from"]["item"] == a and "brightness +0.4" in g["summary"]
+    assert client.post(url, params=q, json=dict(variant=v, items=[b, c])).json() == dict(queued=0, existing=2)
+    assert client.post(url, params=q, json=dict(variant="gen-x", items=[b])).status_code == 400

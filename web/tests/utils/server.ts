@@ -42,7 +42,7 @@ export const task = <R,>(kind: string, state: Task['state'], more: Partial<Task<
 /** What the mock server remembers within a test (reset after each one). */
 const fresh = () => ({ fullres: { state: 'ready', text: '' } as { state: string; text: string }, exists: false, existingVariant: 'gen-abc123', checks: [] as GenerateBody[], generates: [] as GenerateBody[], saved: [] as unknown[], rules: [] as Rule[], applies: 0, statusCalls: 0,
   pairs: 0, votes: [] as unknown[], flags: [] as unknown[], unflags: [] as unknown[], undos: 0, statuses: [] as unknown[], decisions: [] as unknown[], scans: [] as string[], removed: [] as string[],
-  jobs: [] as Task[], cancels: [] as number[], retries: [] as number[] })
+  jobs: [] as Task[], cancels: [] as number[], retries: [] as number[], copies: [] as unknown[] })
 export const mock = fresh()
 export const resetMock = () => { Object.assign(mock, fresh()) }
 
@@ -63,6 +63,7 @@ handlers.push(
   http.put('/api/pipeline', async ({ request }) => { const b = await request.json(); mock.saved.push([new URL(request.url).searchParams.get('name'), b]); return HttpResponse.json({ name: new URL(request.url).searchParams.get('name'), label: 'x', builtin: false, stages: BEST }) }),
   http.post('/api/project/generate/check', async ({ request }) => { const b = await request.json() as GenerateBody; mock.checks.push(b); const st = stagesOf(b); return HttpResponse.json({ key: 'abc123', exists: mock.exists, variant: mock.exists ? mock.existingVariant : null, stages: st, summary: summaryOf(st) }) }),
   http.post('/api/project/generate', async ({ request }) => { mock.generates.push(await request.json() as GenerateBody); return HttpResponse.json(mock.exists ? { state: 'exists', variant: mock.existingVariant } : task('generate', 'queued')) }),
+  http.post('/api/project/correction/copy', async ({ request }) => { const b = await request.json() as { items: string[] }; mock.copies.push(b); return HttpResponse.json({ queued: b.items.length, existing: 0 }) }),
   http.get('/api/project/generate', () => HttpResponse.json(task('generate', 'done', { result: generatedRecord }))),
   http.get('/api/project/rules', () => HttpResponse.json({ rules: mock.rules, pending: mock.rules.length ? 3 : 0 })),
   http.put('/api/project/rules', async ({ request }) => { mock.rules = ((await request.json()) as { rules: Rule[] }).rules; return HttpResponse.json({ rules: mock.rules, pending: mock.rules.length ? 3 : 0 }) }),
