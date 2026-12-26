@@ -169,6 +169,31 @@ def test_generate_makes_a_new_variant_once_and_reports_it_exists_the_second_time
     )
 
 
+def test_a_jpeg_is_not_sharpened_again_unless_asked(proj):
+    pid, sid, iid = proj
+    opts = dict(size="native", level=False, look="none")
+    auto = PL.generate(pid, iid, options=opts)
+    assert "not sharpened: the source was already sharpened when it was made" in auto["steps"]
+    assert "sharpened" not in auto["summary"]
+    assert "sharpened" not in PL.summary_for(pid, iid, None, PL.resolve(options=opts))
+    asked = PL.generate(pid, iid, options=dict(opts, sharpen_amount=2.0))
+    assert not asked["existing"] and "(amount 2)" in " ".join(asked["steps"]) and "sharpened 2" in asked["summary"]
+
+
+def test_automatic_sharpening_keeps_a_raws_key():
+    auto = PL.normalize(PL.BEST)
+    two = PL.apply_options(auto, dict(sharpen_amount=2.0))
+    assert PL.stage_key("a~x", "raw", auto) == PL.stage_key("a~x", "raw", two)
+    assert PL.stage_key("a~x", "jpeg", auto, rendered=True) != PL.stage_key("a~x", "jpeg", two, rendered=True)
+
+
+def test_an_editors_dng_is_not_taken_for_an_already_processed_picture():
+    assert not PL.is_rendered(dict(kind="derived", path="/x/S_1-Enhanced-NR.dng"))
+    assert PL.is_rendered(dict(kind="derived", path="/x/S_1-Edit.jpg")) and PL.is_rendered(
+        dict(kind="jpeg", path="a.JPG")
+    )
+
+
 def test_automatic_quality_is_still_available(proj):
     pid, sid, iid = proj
     r = PL.generate(pid, iid, options=dict(size="native", quality="auto", sharpen=False, level=False))
