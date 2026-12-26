@@ -535,3 +535,10 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 - Where a darkened channel starts its climb back to white, refitted on 683 pictures (a random 300 and every one that needs darkening), median and 90th percentile dE2000 on the 365 darkened by more than 0.2 stop: plain gain 3.50 / 5.61 (white falls to 137 of 255 at a quarter of the light); knee at 0.6 x gain 3.43 / 5.49 (kept); 0.6 x sqrt(gain) 3.48 / 5.57; 0.8 x sqrt(gain) 3.48 / 5.58; fixed 0.6 3.47 / 5.62, with steps of 16 levels next to white. They are close.
 - Known fault: each channel climbs on its own, so a warm bright area darkened strongly (1.9 stops) gets too saturated: lit brick at chroma 32 against 14 in the person's final and 28 uncorrected. One factor for all three channels near white should help (not tried), but the browser preview cannot draw that with a table per channel.
 - The item page opens a generated picture as made. The levelled view measures the tilt again on each picture, and turned two corrections of one picture by -1.5 and -2.3 degrees where the uncorrected one was not turned.
+
+## 2026-12-26: past judgements as a regression test
+
+`scripts/regression.py --set DIR run --name N`, then `compare --base today --name N`. `DIR/set.json` is private, one entry per judgement:
+`{id, source, date, raw: source file, shown: {name: {file, version}}, win: a name, "same" or "none", bad: [names]}`.
+keep: a version that looks like the baseline (visible-difference score 3.0 or less) won, was called the same or was marked fine. fix: it was shown and lost, or was marked bad. unknown: nothing shown looks like the baseline; reported as toward or away, never pass or fail.
+Shoots are split 60 % tune, 40 % held. The first set has 556 judgements; in the tune part, 48 keep, 16 fix and 343 unknown, only 28 of the 407 not raw, so it guards raws far better than anything else. Today's renders with saturation up 40 % fail it on all 48 keeps.

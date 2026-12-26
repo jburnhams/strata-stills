@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**A test of the look against past judgements (branch `claude/regression-test`)**
+- `scripts/regression.py`: renders every judged picture with the code checked out and compares it with what was picked; fails if a judgement that was fine moves visibly away. The judgements, pictures and renders stay in a private folder.
+
 **Pick a crop: a page of proposed crops (branch `claude/project-thread-xb5mbk`)**
 From the study of the person's own crops (docs/progress.md): one proposed crop is often wrong, one of five is usually close, so the person picks.
 
