@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -6,6 +6,7 @@ import { format } from 'strata-react'
 import { open } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { images } from '../utils/images'
+import { loaded } from '../../src/components/ArenaPage'
 
 const pair = async () => within(await screen.findByRole('region', { name: 'Two versions of one picture' }))
 
@@ -183,5 +184,31 @@ describe('a round of the arena', () => {
     open('/arena')
     const box = within(await screen.findByRole('region', { name: 'This round' }))
     expect(box.getByText('auto8 is ahead.')).toBeInTheDocument()
+  })
+})
+
+describe('a picture that fails to load', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  /** An Image that fails its first `failures` loads, and records each try. */
+  function flaky(failures: number) {
+    const tries: string[] = []
+    vi.stubGlobal('Image', class {
+      onload = () => {}
+      onerror = () => {}
+      set src(v: string) { if (v === '/x') tries.push(v); setTimeout(() => (tries.length > failures ? this.onload() : this.onerror())) }
+    })
+    vi.useFakeTimers()
+    return tries
+  }
+
+  it('is asked for again, and given up on after three tries', async () => {
+    for (const [failures, asked] of [[1, 2], [9, 3]] as const) {
+      const tries = flaky(failures)
+      let done = false
+      void loaded('/x').then(() => { done = true })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect([tries.length, done]).toEqual([asked, true])
+    }
   })
 })

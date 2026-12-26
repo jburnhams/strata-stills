@@ -59,7 +59,8 @@ def main():
     f = os.path.join(a.arena, "round.json")
     if os.path.exists(f):
         with open(f, encoding="utf8") as h:
-            os.replace(f, os.path.join(a.arena, f"round-{json.load(h)['name']}.json"))
+            old = json.load(h)["name"]
+        os.replace(f, os.path.join(a.arena, f"round-{old}.json"))  # closed first: Windows cannot rename an open file
     with open(f + ".tmp", "w", encoding="utf8") as h:
         json.dump(rnd, h)
     os.replace(f + ".tmp", f)
