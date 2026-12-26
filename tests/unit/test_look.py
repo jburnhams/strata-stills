@@ -268,6 +268,16 @@ def test_the_stage_runs_the_look_on_the_picture(full_bundle, monkeypatch, tmp_pa
     assert st.rec["look"]["applied"] and st.rec["look"]["clip"] and st.rec["look"]["faces"] == 1
     assert st.rgb.shape == (120, 160, 3) and st.rgb.dtype == np.float32
     PL.run_look(st, dict(variant="none"))  # nothing to do
+    assert "guard" not in st.rec["look"]
+
+    start = st.rgb.copy()
+    pictures = {}
+    for kind in ("raw", "rendered"):
+        st.rec, st.rgb = dict(steps=[], input=dict(kind=kind)), start.copy()
+        PL.run_look(st, dict(variant="auto5"))
+        pictures[kind] = st.rgb
+        assert ("guard" in st.rec["look"]) == (kind == "rendered")
+    assert not np.array_equal(pictures["raw"], pictures["rendered"])
 
 
 def test_exif_reads_both_records_with_exiftool(monkeypatch):

@@ -18,6 +18,8 @@ BRIGHT = (35.0, 55.0)  # mean L: under the first the look's lift is whole, over 
 KEEP_LIFT = 0.35
 KEEP_CONTRAST = 0.5
 SMALL = 512  # the long side the pictures are measured at
+GREY = 3.0  # a source whose chroma is under this nearly everywhere is black and white: no colour is added to it
+FLAT = 1.0  # a spread of L under this has no contrast to measure: left alone
 
 
 def _ramp(x, lo, hi, floor):
@@ -48,7 +50,9 @@ def limit(source, out):
     boost = c1 / max(c0, 1e-3) - 1
     keep_c = _ramp(top0, *COLOURFUL, KEEP_SATURATION) if boost > 0 else 1.0
     saturation = (1 + boost * keep_c) / (1 + boost) if boost > 0 else 1.0
-    contrast = (max(s0, 1e-3) / max(s1, 1e-3)) ** (1 - KEEP_CONTRAST)
+    if top0 < GREY:
+        saturation = min(1.0, c0 / max(c1, 1e-3))
+    contrast = (s0 / s1) ** (1 - KEEP_CONTRAST) if min(s0, s1) >= FLAT else 1.0
     mean = m0 + lift * keep_l
     did = dict(saturation=round(saturation, 3), brightness=round(mean - m1, 2), contrast=round(contrast, 3))
     lab = _lab(out)
