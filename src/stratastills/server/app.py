@@ -366,21 +366,22 @@ def create_app():
             )  # a pair with an open alert is not a vote: one of its pictures is wrong
         if body.choice not in ("left", "right", "tie"):
             raise HTTPException(400, "choice is left, right, tie or skip")
-        rnd = arena_rnd()
-        if rnd and arena_round.answered(rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]):
-            return dict(ok=True, skipped=True, votes=arena_counts()["votes"])  # answered on another screen: once only
-        arena_store.get().add_vote(
-            dict(
-                pic=q["pic"],
-                a=q["a"],
-                b=q["b"],
-                winner={"left": "a", "right": "b", "tie": "tie"}[body.choice],
-                t=round(time.time(), 1),
-                ms=body.ms,
-                ha=q["ha"],
-                hb=q["hb"],
+        with arena_lock:  # checked and recorded in one step
+            rnd = arena_rnd()
+            if rnd and arena_round.answered(rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]):
+                return dict(ok=True, skipped=True, votes=arena_counts()["votes"])  # answered on another screen: once only
+            arena_store.get().add_vote(
+                dict(
+                    pic=q["pic"],
+                    a=q["a"],
+                    b=q["b"],
+                    winner={"left": "a", "right": "b", "tie": "tie"}[body.choice],
+                    t=round(time.time(), 1),
+                    ms=body.ms,
+                    ha=q["ha"],
+                    hb=q["hb"],
+                )
             )
-        )
         return dict(ok=True, votes=arena_counts()["votes"])
 
     @app.post("/api/arena/alert")
