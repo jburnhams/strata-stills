@@ -116,7 +116,7 @@ def test_best_is_auto8_whatever_the_arena_says_and_auto5_without_its_weights(mon
     monkeypatch.setattr(look, "lut_id", lambda: "abc1234567")
     st = PL.normalize(PL.BEST)
     assert [s["stage"] for s in st][-2:] == ["look", "encode"]
-    assert st[-2] == dict(stage="look", variant="auto8", model="abc1234567") and PL.normalize(st) == st
+    assert st[-2] == dict(stage="look", variant="auto8", model="abc1234567", best=True) and PL.normalize(st) == st
     for v in ("best", *look.RETIRED):  # a stage saved with a retired version makes the best
         assert stage(v)["variant"] == look.BEST == "auto8"
     for v in ("auto5", "auto7"):
@@ -125,7 +125,10 @@ def test_best_is_auto8_whatever_the_arena_says_and_auto5_without_its_weights(mon
     assert PL.apply_options(st, dict(look="auto5"))[-2] == dict(stage="look", variant="auto5")
     monkeypatch.setattr(look, "lut_id", lambda: None)
     without = PL.normalize(PL.BEST)
-    assert without[-2] == dict(stage="look", variant="auto5", instead="auto8") and PL.normalize(without) == without
+    assert (
+        without[-2] == dict(stage="look", variant="auto5", best=True, instead="auto8")
+        and PL.normalize(without) == without
+    )
     assert stage("auto5") == dict(stage="look", variant="auto5")
     named = PL.apply_options(without, dict(look="auto5"))
     assert PL.stage_key("i", "v", without) == PL.stage_key("i", "v", named)  # the same picture, made once
@@ -268,16 +271,18 @@ def test_the_stage_runs_the_look_on_the_picture(full_bundle, monkeypatch, tmp_pa
     assert st.rec["look"]["applied"] and st.rec["look"]["clip"] and st.rec["look"]["faces"] == 1
     assert st.rgb.shape == (120, 160, 3) and st.rgb.dtype == np.float32
     PL.run_look(st, dict(variant="none"))  # nothing to do
-    assert "guard" not in st.rec["look"]
+    assert "blend" not in st.rec["look"]
 
     start = st.rgb.copy()
     pictures = {}
-    for kind in ("raw", "rendered"):
+    for kind, best in (("raw", True), ("rendered", True), ("rendered", False)):
         st.rec, st.rgb = dict(steps=[], input=dict(kind=kind)), start.copy()
-        PL.run_look(st, dict(variant="auto5"))
-        pictures[kind] = st.rgb
-        assert ("guard" in st.rec["look"]) == (kind == "rendered")
-    assert not np.array_equal(pictures["raw"], pictures["rendered"])
+        PL.run_look(st, dict(variant="auto5", best=best))
+        pictures[kind, best] = st.rgb
+        assert ("blend" in st.rec["look"]) == (kind == "rendered" and best)
+        assert ("blended with the original" in st.rec["steps"][-1]) == ("blend" in st.rec["look"])
+    assert not np.array_equal(pictures["raw", True], pictures["rendered", True])
+    assert np.array_equal(pictures["raw", True], pictures["rendered", False])  # by name: the whole look
 
 
 def test_exif_reads_both_records_with_exiftool(monkeypatch):

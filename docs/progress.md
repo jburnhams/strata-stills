@@ -1,8 +1,16 @@
 # Progress log
 
-## 2026-12-26: guards on the look for non-raws
+## 2026-12-26: the selective blend for non-raws
 
-59 pictures marked by the person, 47 non-raw: auto8 lost to the original or their edit on about 21 of 46 decided. No single measure separated lost from won well (best AUC 0.30 to 0.65): lost ones gained more top-end saturation and lost more contrast. So `look/guard.py` is deliberately mild and has six constants set by hand, tried on three quarters of the shoots (39 pictures): of 18 lost, 8 move toward the pick and 10 are not visibly changed; of 21 won, 15 are not visibly changed and 6 are. Measured on auto8 pictures made before sharpening was turned off for JPEGs. The real test is the next blind page.
+Three blind pages marked by the person, all on phone and compact pictures:
+
+1. 59 marked, 47 non-raw: full auto8 lost to the original or their edit on about 21 of 46 decided. No single measure separated lost from won (best AUC 0.30 to 0.65).
+2. 61 pictures, auto8 held back by fixed limits against the original: held back 33, original 24, their edit 3, same 1. Better, not enough.
+3. 29 cards (25 new, 4 repeats), original against an even 50 % blend against a selective blend: Same 15, selective 8, even 3, original 3. Nothing was called overprocessed. Where the three differed more, a blend was picked on 6 of 12 and the original on 1; where less, 2 and 1 of 13. The gain was not confined to dark, flat or cast pictures. Of 4 hidden repeats 3 agreed on processed against original.
+
+So `best` on a JPEG, TIFF or PNG is now the selective blend (`look/blend.py`), in place of the fixed limits, which never shipped. Limits of the evidence: 8 against 3 is not significant; the constants were set by hand on the earlier pages' pictures; page 3 was judged at 1800 px on auto8 without the sharpening change's effect mattering (it used none). Against the past judgements kept as a regression set it moves visibly away from the picked picture on 20 of 63, mostly picks of stronger processing: expected from turning it down, and a fail by that test's own rule.
+
+A version asked for by name (auto5, auto8) is left whole, as the arena shows it. The blend is done on the CPU after the look; its masks are measured on a copy at most 1800 px long, so a large picture is treated as a small one. About 10 s for 24 MP on a heavily loaded machine.
 
 ## 2026-12-26: no second sharpening of JPEGs
 

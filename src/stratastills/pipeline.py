@@ -153,18 +153,20 @@ def _look_params(p):
 
     v = str(p.get("variant", look.DEFAULT)).lower()
     instead = p.get("instead")  # the version "best" meant when it could not be made: kept for the record
+    best = v == look.DEFAULT or v in look.RETIRED or bool(p.get("best"))  # "the best", not a version by name
     if v == look.DEFAULT or v in look.RETIRED:
         v = look.best()  # resolved here, so a picture's key names the version it was made with
         instead = look.BEST if v != look.BEST else None
     if v not in look.VARIANTS + ("none",):
         raise P.ProjectError(f"look is one of best, {', '.join(look.VARIANTS)} or none")
     # auto8's weights are outside the look's version (so that adding them changed no other picture): they are part of ITS pictures' key
+    asked = dict(best=True) if best and v != "none" else {}
     if v != "auto8":
-        return dict(variant=v, instead=instead) if instead and v == look.FALLBACK else dict(variant=v)
+        return dict(variant=v, **asked, **(dict(instead=instead) if instead and v == look.FALLBACK else {}))
     weights = look.lut_id()
     if weights is None:  # asked for by name: better said now than a picture left without its look
         raise P.ProjectError("auto8 has no weights here (scripts/export_look_bundle.py --add-lut)")
-    return dict(variant=v, model=weights)
+    return dict(variant=v, model=weights, **asked)
 
 
 def _level_params(p):
@@ -394,7 +396,7 @@ def run_develop(st, p):
 def run_look(st, p):
     """The person's learned look on the finished picture (stratastills.look): after resize and sharpen, as the arena's versions were made. Its inputs come from the camera's preview of this picture (features, faces) and the strata-models service (faces, CLIP); without a look bundle the picture is left as developed and the record says why."""
     from stratastills import gpu, look
-    from stratastills.look import guard
+    from stratastills.look import blend
 
     if p["variant"] == "none":
         return
@@ -430,8 +432,9 @@ def run_look(st, p):
         st.rec["look"] = dict(applied=False, variant=variant, reason=str(e))
         st.rec["steps"].append(f"look {variant} not applied: {e}")
         return
-    if st.rec.get("input", {}).get("kind") == "rendered":  # already toned once: hold the look back (look/guard.py)
-        out, did["guard"] = guard.limit(neu, out)
+    # `best` on an already toned picture is blended with it (look/blend.py); a version asked for by name is left whole, as the arena shows it
+    if p.get("best") and st.rec.get("input", {}).get("kind") == "rendered":
+        out, did["blend"] = blend.blend(neu, out, [f["box"] for f in fl])
     st.rgb = out[..., ::-1].astype(np.float32) / 255
     st.rec["look"] = dict(
         applied=True,
@@ -443,13 +446,14 @@ def run_look(st, p):
         **{
             k: v
             for k, v in did.items()
-            if k in ("transform", "chroma_scale", "cast", "sliders", "face_dL", "face_target", "face_shift_ab", "guard")
+            if k in ("transform", "chroma_scale", "cast", "sliders", "face_dL", "face_target", "face_shift_ab", "blend")
         },
     )
     st.rec["steps"].append(
         f"your look ({variant}{f', in place of {instead}: {why}' if instead else ''})"
         + ("" if emb is not None else ", without CLIP (strata-models not running)")
         + (f", {len(fl)} face{'s' if len(fl) != 1 else ''}" if fl else "")
+        + (f", {blend.words(did['blend'])}" if "blend" in did else "")
     )
 
 
@@ -635,7 +639,7 @@ def normalize(stages):
         k = ORDER.index(name)
         if k <= last:
             raise P.ProjectError(f"stage {name!r} is out of order or repeated (the order is {', '.join(ORDER)})")
-        known = set(PARAMS[name]({})) | ({"model", "instead"} if name == "look" else set())
+        known = set(PARAMS[name]({})) | ({"model", "instead", "best"} if name == "look" else set())
         extra = set(s) - {"stage"} - known
         if extra:
             raise P.ProjectError(f"stage {name!r} has no setting {sorted(extra)[0]!r}")
@@ -782,7 +786,7 @@ def resolve(preset=None, options=None, stages=None):
     return apply_options(get_preset(preset or DEFAULT_PRESET)["stages"], options)
 
 
-GUARD = 1  # look/guard.py, part of a non-raw picture's key only: raws keep theirs
+BLEND = 1  # look/blend.py, part of a non-raw picture's key only: raws keep theirs
 
 
 def _keyed(s, rendered):
@@ -790,13 +794,13 @@ def _keyed(s, rendered):
     out = {
         k: v
         for k, v in s.items()
-        if k != "instead"  # for the record only: the same picture as the version asked for by name
+        if k not in ("instead", "best")  # "best" changes the picture of a non-raw only (below)
         and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
     }
     if s["stage"] == "sharpen" and s["amount"] == "auto" and not rendered:
         out["amount"] = SHARPEN_AMOUNT
-    if s["stage"] == "look" and rendered and s["variant"] != "none":
-        out["guard"] = GUARD
+    if s["stage"] == "look" and rendered and s.get("best"):
+        out["blend"] = BLEND
     return out
 
 
