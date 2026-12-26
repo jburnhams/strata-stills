@@ -63,22 +63,23 @@ export function outline(crop: ArenaCrop) {
   )
 }
 
-/** The close-ups under the two pictures, left under left: the same box of both versions on one row. Pointing at or touching a row marks its box on
+/** The close-ups under the two pictures, left under left, in the same places on both sides, small enough to take in together. Pointing at or touching a row marks its box on
  *  the pictures; pressing it shows the two larger. */
 function CloseUps({ crops, mark, open }: { crops: ArenaCrop[]; mark: (c: ArenaCrop | null) => void; open: (c: ArenaCrop) => void }) {
   const names = cropNames(crops)
   if (!crops.length) return null
   return (
-    <section aria-label="Close-ups" className="grid gap-3">
-      {crops.map((c, i) => (
-        <button key={c.left} type="button" aria-label={`Compare ${names[i]} larger`} className="grid cursor-zoom-in gap-1 text-left"
-          onPointerEnter={() => mark(c)} onPointerLeave={() => mark(null)} onFocus={() => mark(c)} onBlur={() => mark(null)} onClick={() => open(c)}>
-          <span className="type-body-sm text-muted-foreground">{names[i]}</span>
-          <span className="grid grid-cols-2 gap-2">
-            <img src={arenaImageUrl(c.left)} alt={`Left, ${names[i]}`} className="w-full" />
-            <img src={arenaImageUrl(c.right)} alt={`Right, ${names[i]}`} className="w-full" />
-          </span>
-        </button>
+    <section aria-label="Close-ups" className="grid grid-cols-2 items-start gap-3">
+      {(['left', 'right'] as const).map(side => (
+        <div key={side} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {crops.map((c, i) => (
+            <button key={c[side]} type="button" aria-label={`Compare ${names[i]} larger, from the ${side}`} className="grid cursor-zoom-in gap-1 text-left"
+              onPointerEnter={() => mark(c)} onPointerLeave={() => mark(null)} onFocus={() => mark(c)} onBlur={() => mark(null)} onClick={() => open(c)}>
+              <span className="type-body-sm text-muted-foreground">{names[i]}</span>
+              <img src={arenaImageUrl(c[side])} alt={`${side === 'left' ? 'Left' : 'Right'}, ${names[i]}`} className="w-full" />
+            </button>
+          ))}
+        </div>
       ))}
     </section>
   )

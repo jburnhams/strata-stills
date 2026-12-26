@@ -24,7 +24,7 @@ describe('the arena', () => {
     await pair()
     const close = within(screen.getByRole('region', { name: 'Close-ups' }))
     expect(close.getByRole('img', { name: 'Right, Face 2' })).toHaveAttribute('src', '/arena/img/c/right/1')
-    const area = close.getByRole('button', { name: 'Compare Area larger' })
+    const area = close.getByRole('button', { name: 'Compare Area larger, from the left' })
     await userEvent.hover(area)
     await userEvent.unhover(area)
     await userEvent.click(area)

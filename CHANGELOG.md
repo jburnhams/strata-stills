@@ -9,7 +9,7 @@ Asked: most pairs were very hard to tell apart (42 of the first 62 answers "Same
 
 - `scripts/arena_round_crops.py`: renders each round picture at half size, scores every pair (largest of the whole-frame difference, 0.8 x a face's, 0.5 x an area's), cuts the same boxes from both versions, and writes `<arena>/crops-<round>.json`. Votes, pictures and `round.json` are not touched.
 - `arena_round.py`: with that file the scores replace `differs` (cut-off 3.0); the picture shown is the biggest difference left, scenes spread among near equals. The pair on screen is not fetched again as the next one.
-- Arena page: close-ups under the pictures, left under left; pointing at one marks its box, pressing it opens the two larger. The answer bar stays at the bottom of the window.
+- Arena page: close-ups under each picture, in the same places on both sides, several to a row on a wide screen; pointing at one marks its box, pressing it opens the two larger. The answer bar stays at the bottom of the window.
 
 ## 2026-12-25
 
