@@ -2,7 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
-## 2026-12-24
+## 2026-12-25
+
+**auto8: a lookup table predicted for the picture, then the face treatment (branch `claude/lut-look-auto8`)**
+Asked: the larger colour model tried in PR #154 as its own auto version beside auto5, to be judged by arena votes; after the blind face pages, with a face step on top.
+
+- **new** `src/stratastills/look/lut.py`: ConvNeXt-Tiny (our neutral and auto5-without-faces at 128 px, plus the look's features) giving weights of 12 basis tables, 17 points a side, applied at full size. A picture with a real face then gets auto5's face anchor and face first with a skin target trained on this model's output; one without is the table alone.
+- `look/__init__.py`, `pipeline.py`, `server/app.py`, `arena.py`, `scripts/arena_variants.py`, `scripts/build_arena.py`: auto8, offered only where the bundle has `lut-net.pt` and `lut-skin.pkl`; its pictures' keys name the weights; no other key changes. Replaced weights are picked up without a restart; asking for auto8 without them is refused. `best` cannot take it without 60 votes.
+- `scripts/export_look_bundle.py --add-lut`: puts the weights and the skin step (private, not in git) into a bundle.
+- On the person's 13 bad white balance pictures the table is no better than auto5 (20.5 against 19.9 dE2000).
+- Editing `look/*.py` changes the arena build's code key, so the next build makes the auto versions again (same pixels, votes kept).
 
 **Brightness, warmth and tint after the automatic look, shown live and copied to other pictures (branch `claude/project-thread-db74z0`)**
 Asked: a critical look at why the automatic pictures are not consistent; then, of the ways forward, to repair the app and add quick controls. The review found misses in brightness and colour, not the raw developing; `docs/progress.md` 2026-12-24 has the numbers.

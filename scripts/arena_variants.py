@@ -60,7 +60,7 @@ def _look(name):
     return f
 
 
-auto1, auto5, auto7 = (_look(n) for n in look.VARIANTS)
+auto1, auto5, auto7, auto8 = (_look(n) for n in look.VARIANTS)
 
 
 VARIANTS = {
@@ -70,4 +70,5 @@ VARIANTS = {
     "auto1": auto1,
     "auto5": auto5,
     "auto7": auto7,
+    **({"auto8": auto8} if look.lut_id() else {}),  # on trial: only where its weights are
 }

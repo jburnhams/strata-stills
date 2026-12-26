@@ -61,6 +61,8 @@ def code_key(name):
             if f.endswith(".py"):
                 h.update(open(os.path.join(LOOK_SRC, f), "rb").read())
         h.update(look.version().encode())
+    if name == "auto8":
+        h.update(str(look.lut_id()).encode())
     return h.hexdigest()[:12]
 
 
