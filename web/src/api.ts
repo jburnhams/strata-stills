@@ -47,7 +47,9 @@ export interface LookVersions { best: string; versions: { name: string; rating: 
 export interface ArenaRound { name: string; finished: string | null; winner: string | null; votes: number; lines: string[] }
 
 /** A pair of the arena: two versions of one picture under neutral addresses (relative to /arena/), so the page cannot tell which is which. */
-export interface ArenaPair { token: string; left: string; right: string; pool: number; votes: number }
+/** A close-up of the same box of both versions: a face, or an area where they differ most. `box` is [x, y, width, height] as shares of the picture. */
+export interface ArenaCrop { kind: 'face' | 'area'; box: [number, number, number, number]; left: string; right: string }
+export interface ArenaPair { token: string; left: string; right: string; pool: number; votes: number; crops?: ArenaCrop[] }
 export type ArenaChoice = 'left' | 'right' | 'tie' | 'skip'
 export type ArenaSide = 'left' | 'right'
 export interface VariantRating { name: string; bt: number | null; elo: number | null; lo: number | null; hi: number | null; votes: number }

@@ -3,15 +3,21 @@
 `<arena dir>/round.json` starts one: {"name", "started": unix time, "candidates": [variant, ...], "max_votes", "visible",
 "items": [{"pic", "scene", "differs": {"a|b" (names sorted): mean CIELAB distance}, "tags": {...}}]}. Nothing old is
 removed: earlier votes, flags and pictures stay where they are; while a round exists the pair choice, the ratings and
-'best' read only its votes. Deleting the file goes back to the arena without rounds."""
+'best' read only its votes. Deleting the file goes back to the arena without rounds.
+
+`crops-<name>.json` beside it (scripts/arena_round_crops.py), when there, replaces `differs` with how visibly a pair
+differs where it matters (faces and the areas that differ most, not only the whole frame), sets `visible`, and names the
+close-ups of each pair; a picture not in it yet is not shown."""
 
 import json
 import os
+from collections import Counter
 
 from strata_python import versus
 
 EARLY = 20
-VISIBLE = 1.0  # mean CIELAB distance under which two versions look the same: never shown
+VISIBLE = 1.0  # difference under which two versions look the same: never shown
+NEAR = 0.8  # pictures within this share of the biggest difference left are as good: the choice among them is random
 
 
 def load(root):
@@ -20,7 +26,24 @@ def load(root):
     if not os.path.isfile(f):
         return None
     with open(f, encoding="utf8") as h:
-        return json.load(h)
+        rnd = json.load(h)
+    c = os.path.join(root, f"crops-{rnd['name']}.json")
+    if os.path.isfile(c):
+        with open(c, encoding="utf8") as h:
+            extra = json.load(h)
+        rnd["visible"] = extra["visible"]
+        for i in rnd["items"]:
+            got = extra["pics"].get(i["pic"], {})
+            for key in i["differs"]:
+                i["differs"][key] = got[key]["score"] if key in got else 0.0  # no close-ups yet: not shown yet
+            i["crops"] = {key: m["boxes"] for key, m in got.items()}
+    return rnd
+
+
+def crops(rnd, pic, a, b):
+    """The close-ups of a pair: [{"kind", "box": [x, y, w, h], "files": {version: file}}]."""
+    item = next((i for i in rnd["items"] if i["pic"] == pic), {})
+    return item.get("crops", {}).get("|".join(sorted((a, b))), [])
 
 
 def votes_of(rnd, votes):
@@ -58,14 +81,30 @@ def items(rnd, pool, blocked=()):
 
 def next_pair(rnd, pool, votes, rng, blocked=(), skipped=()):
     """(picture, left, right), or None when the round is decided or has nothing left to show. `skipped` pairs
-    ((picture, a, b), names sorted) are not offered again."""
-    shown = [
-        i
-        if not skipped
-        else versus.Item(i.name, {p: d for p, d in i.differs.items() if (i.name, *p) not in skipped}, i.scene)
-        for i in items(rnd, pool, blocked)
-    ]
-    return versus.next_pair(state(rnd, votes), shown, casts(rnd, votes), rng, visible=rnd.get("visible", VISIBLE))
+    ((picture, a, b), names sorted) are not offered.
+
+    Which two versions is versus.order's choice; which picture depends on the pictures alone, never on who is ahead: the
+    biggest difference left first, among near equals the scene judged least, and sides at random."""
+    now = state(rnd, votes)
+    if now.finished or len(now.alive) < 2:
+        return None
+    shown = items(rnd, pool, blocked)
+    cast = casts(rnd, votes)
+    done = {(v.item, *sorted((v.a, v.b))) for v in cast} | set(skipped)
+    scene = {i.name: i.scene or i.name for i in shown}
+    used = Counter(scene[v.item] for v in cast if v.item in scene)
+    visible = rnd.get("visible", VISIBLE)
+    for x, y in versus.order(now, rng):
+        open_ = [(i.differs[(x, y)], i.name) for i in shown if i.differs.get((x, y), 0) > visible]
+        open_ = [(d, n) for d, n in open_ if (n, x, y) not in done]
+        if not open_:
+            continue
+        top = max(d for d, _ in open_)
+        near = [n for d, n in open_ if d >= NEAR * top]
+        least = min(used[scene[n]] for n in near)
+        name = rng.choice([n for n in near if used[scene[n]] == least])
+        return (name, x, y) if rng.random() < 0.5 else (name, y, x)
+    return None
 
 
 def _listed(names):
@@ -104,7 +143,7 @@ def progress(rnd, pool, votes):
     same = sum(d <= visible for d in pairs)
     if pairs and same:
         lines.append(
-            f"{round(100 * same / len(pairs))}% of picture pairs look the same and are never shown, so a winner is better where versions differ."
+            f"{round(100 * same / len(pairs))}% of picture pairs differ too little to judge and are not shown, so a winner is better where versions differ. The biggest differences come first."
         )
     return dict(
         name=rnd["name"],

@@ -282,7 +282,11 @@ def create_app():
         current = AR.current_votes(arena_votes(), pool)
         if rnd and not (want or set_name):  # ?set= and ?want= ask for particular pictures: the plain picker
             blocked = AR.open_alerts(arena_alert_events())
-            pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
+            with arena_lock:  # the pair on screen is not also the next one, fetched while it is judged
+                asked = {(q["pic"], *sorted((q["a"], q["b"]))) for q in list(pending.values())[-1:]}
+            pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped | asked)
+            if not pick:
+                pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
             if not pick:
                 done = arena_round.progress(rnd, pool, current)
                 raise HTTPException(404, " ".join(map(str, cast(list, done["lines"]))))
@@ -301,13 +305,18 @@ def create_app():
             raise HTTPException(404, "nothing to rate yet: make the pictures with scripts/build_arena.py")
         pic, a, b = pick
         token = secrets.token_urlsafe(9)
+        close = arena_round.crops(rnd, pic, a, b) if rnd else []
         with arena_lock:
             pending[token] = dict(
-                pic=pic, a=a, b=b, t0=time.time(), ha=pool[pic][a].get("hash"), hb=pool[pic][b].get("hash")
+                pic=pic, a=a, b=b, t0=time.time(), ha=pool[pic][a].get("hash"), hb=pool[pic][b].get("hash"), crops=close
             )  # the pictures shown: a vote counts for them, and for a remake only while it is judged the same (arena.current_votes)
             while len(pending) > 300:
                 pending.pop(next(iter(pending)))
-        return dict(token=token, left=f"img/{token}/left", right=f"img/{token}/right", **arena_counts())
+        views = [
+            dict(kind=c["kind"], box=c["box"], left=f"img/{token}/left/{i}", right=f"img/{token}/right/{i}")
+            for i, c in enumerate(close)
+        ]
+        return dict(token=token, left=f"img/{token}/left", right=f"img/{token}/right", crops=views, **arena_counts())
 
     @app.get("/arena/img/{token}/{side}")
     def arena_img(token: str, side: str):
@@ -323,6 +332,18 @@ def create_app():
         with arena_lock:  # the vote is for the bytes served, whatever the pool said at /next (a remake in between, or a database pool not yet re-imported)
             q["ha" if side == "left" else "hb"] = hashlib.sha1(data).hexdigest()[:16]
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+    @app.get("/arena/img/{token}/{side}/{n}")
+    def arena_crop(token: str, side: str, n: int):
+        q = pending.get(token)
+        if not q or side not in ("left", "right") or not 0 <= n < len(q["crops"]):
+            raise HTTPException(404, "unknown pair")
+        rel = q["crops"][n]["files"][q["a"] if side == "left" else q["b"]]
+        root = os.path.realpath(settings.arena_dir())
+        f = os.path.realpath(os.path.join(root, rel))
+        if os.path.commonpath([root, f]) != root or not os.path.isfile(f):
+            raise HTTPException(404, "no picture")
+        return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
     @app.post("/api/arena/vote")
     def arena_vote(body: VoteIn):

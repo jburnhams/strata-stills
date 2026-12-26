@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, ColorSchemeChoice, Compare, DataTable, DataView, Disclosure, EmptyState, HttpError, KeysLegend, PageHeader, Skeleton, TableSkeleton, Toggle, format, toast, useHotkeys, useLoad, type Column, type CompareMode, type Shortcut } from 'strata-react'
-import { api, arenaImageUrl, type ArenaChoice, type ArenaPair, type ArenaSide, type HeadToHead, type VariantRating } from '../api'
+import { Alert, Button, ColorSchemeChoice, Compare, DataTable, DataView, Dialog, Disclosure, EmptyState, HttpError, KeysLegend, PageHeader, Skeleton, TableSkeleton, Toggle, format, toast, useHotkeys, useLoad, type Column, type CompareMode, type Shortcut } from 'strata-react'
+import { api, arenaImageUrl, type ArenaChoice, type ArenaCrop, type ArenaPair, type ArenaSide, type HeadToHead, type VariantRating } from '../api'
 import { href } from '../route'
 import { useFitFrames } from '../fit'
 
@@ -47,13 +47,40 @@ function Round() {
   )
 }
 
+/** "Face", "Face 2", "Area", "Area 2": named by what is in the box, never by version. */
+export function cropNames(crops: readonly ArenaCrop[]): string[] {
+  const seen = { face: 0, area: 0 }
+  return crops.map(c => { const i = ++seen[c.kind]; return (c.kind === 'face' ? 'Face' : 'Area') + (i > 1 ? ` ${i}` : '') })
+}
+
+/** The close-ups under the two pictures, left under left: the same box of both versions on one row. Pointing at or touching a row marks its box on
+ *  the pictures; pressing it shows the two larger. */
+function CloseUps({ crops, mark, open }: { crops: ArenaCrop[]; mark: (c: ArenaCrop | null) => void; open: (c: ArenaCrop) => void }) {
+  const names = cropNames(crops)
+  if (!crops.length) return null
+  return (
+    <section aria-label="Close-ups" className="grid gap-3">
+      {crops.map((c, i) => (
+        <button key={c.left} type="button" aria-label={`Compare ${names[i]} larger`} className="grid cursor-zoom-in gap-1 text-left"
+          onPointerEnter={() => mark(c)} onPointerLeave={() => mark(null)} onFocus={() => mark(c)} onBlur={() => mark(null)} onClick={() => open(c)}>
+          <span className="type-body-sm text-muted-foreground">{names[i]}</span>
+          <span className="grid grid-cols-2 gap-2">
+            <img src={arenaImageUrl(c.left)} alt={`Left, ${names[i]}`} className="w-full" />
+            <img src={arenaImageUrl(c.right)} alt={`Right, ${names[i]}`} className="w-full" />
+          </span>
+        </button>
+      ))}
+    </section>
+  )
+}
+
 /** The next pair, ready only once both its pictures are in the browser: until then no key or button can answer it and its clock has not started,
  *  so a vote is never cast on a picture not yet seen and loading time is never counted as judging time (as the old arena page did). */
 async function fetchNext(query: string): Promise<Next> {
   let pair: ArenaPair
   try { pair = await api.arenaNext(query) }
   catch (e) { if (e instanceof HttpError && e.status === 404) return { none: e.reason ?? 'There is nothing to rate yet.' }; throw e }
-  await Promise.all([loaded(arenaImageUrl(pair.left)), loaded(arenaImageUrl(pair.right))])
+  await Promise.all([pair.left, pair.right, ...(pair.crops ?? []).flatMap(c => [c.left, c.right])].map(src => loaded(arenaImageUrl(src))))
   return { pair }
 }
 
@@ -98,6 +125,8 @@ export default function ArenaPage() {
   const pair = next.status === 'ready' && 'pair' in next.data ? next.data.pair : null
   const [mode, setMode] = useState<CompareMode>('side')
   const [flags, setFlags] = useState<Record<ArenaSide, boolean>>({ left: false, right: false })
+  const [marked, setMarked] = useState<ArenaCrop | null>(null), [larger, setLarger] = useState<ArenaCrop | null>(null)
+  const [zoomMode, setZoomMode] = useState<CompareMode>('side')
   const [votes, setVotes] = useState<number | null>(null), [failure, setFailure] = useState<string | null>(null)
   const busy = useRef(false), t0 = useRef(Date.now())
   const page = useRef<HTMLElement>(null), ratings = useRef<HTMLDivElement>(null)
@@ -108,7 +137,7 @@ export default function ArenaPage() {
   // A new pair: its clock starts, its flags are clear, and the one after it is fetched now.
   useEffect(() => {
     if (!pair) return
-    t0.current = Date.now(); setFlags({ left: false, right: false })
+    t0.current = Date.now(); setFlags({ left: false, right: false }); setMarked(null); setLarger(null)
     void client.prefetchQuery({ queryKey: key(n + 1), queryFn: () => fetchNext(query), staleTime: Infinity })
   }, [pair?.token]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -161,9 +190,15 @@ export default function ArenaPage() {
         {() => pair && (
           <div className="grid gap-3">
             <Compare label={LABEL} maxHeight={maxHeight} blind missing="This picture could not be loaded" mode={mode} onModeChange={setMode} modes={['side', 'swipe', 'blink', 'difference']} keys={false}
+              markup={marked ? ({ size: [w, h] }) => (
+                <svg viewBox={`0 0 ${w} ${h}`} className="size-full" aria-hidden="true">
+                  <rect data-testid="marked" x={marked.box[0] * w} y={marked.box[1] * h} width={marked.box[2] * w} height={marked.box[3] * h} fill="none" stroke="white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                </svg>
+              ) : undefined}
               a={{ id: 'left', label: 'Left', media: { kind: 'image', src: arenaImageUrl(pair.left), alt: 'Left' } }}
               b={{ id: 'right', label: 'Right', media: { kind: 'image', src: arenaImageUrl(pair.right), alt: 'Right' } }} />
-            <div role="group" aria-label="Your answer" className="flex flex-wrap items-center gap-2">
+            <div data-below=""><CloseUps crops={pair.crops ?? []} mark={setMarked} open={setLarger} /></div>
+            <div role="group" aria-label="Your answer" className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 bg-background py-2">
               <Button onPress={() => void vote('left')}>Left is better</Button>
               <Button onPress={() => void vote('tie')}>Same</Button>
               <Button onPress={() => void vote('right')}>Right is better</Button>
@@ -174,6 +209,13 @@ export default function ArenaPage() {
                 <Toggle label="Flag right" pressed={flags.right} onChange={on => void flag('right', on)} />
               </span>
             </div>
+            <Dialog title="Close-up" size="full" open={larger != null} onOpenChange={o => { if (!o) setLarger(null) }}>
+              {larger && (
+                <Compare label="One box of the two versions" blind maxHeight="70svh" missing="This picture could not be loaded" mode={zoomMode} onModeChange={setZoomMode} modes={['side', 'swipe', 'blink']} keys={false}
+                  a={{ id: 'left', label: 'Left', media: { kind: 'image', src: arenaImageUrl(larger.left), alt: 'Left' } }}
+                  b={{ id: 'right', label: 'Right', media: { kind: 'image', src: arenaImageUrl(larger.right), alt: 'Right' } }} />
+              )}
+            </Dialog>
           </div>
         )}
       </DataView>
