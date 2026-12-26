@@ -376,7 +376,7 @@ def ratios(data, i, model):
 
 
 def look(rows, ids, data):
-    """Faces and lines of the pictures, and the list of those still without the outside detections."""
+    """Faces and lines of the pictures, read from or added to the cache."""
     faces(ids, data.folder, os.path.join(data.cache, "faces.jsonl"))
     lines(ids, data.folder, os.path.join(data.cache, "lines.jsonl"))
     data.reload()
@@ -421,11 +421,11 @@ def main(argv=None):
     spoilt |= {shoot(rows[i]) for i in chosen}  # nothing from their shoots is trained or checked on (they are held out)
     out_ids = [i for i, r in rows.items() if held_out(r)]
     in_ids = [i for i, r in rows.items() if not held_out(r)]
-    keep, outs = set(in_ids), set(out_ids)
+    keep, outs, known = set(in_ids), set(out_ids), set(seen)
     training = [i for i in seen if i in keep][: a.train]
-    training += pick.sample([i for i in in_ids if i not in set(seen)], max(0, a.train - len(training)))
+    training += pick.sample([i for i in in_ids if i not in known], max(0, a.train - len(training)))
     check = [i for i in seen if i in outs and shoot(rows[i]) not in spoilt][: a.check]
-    fresh = [i for i in out_ids if i not in set(seen) and shoot(rows[i]) not in spoilt]
+    fresh = [i for i in out_ids if i not in known and shoot(rows[i]) not in spoilt]
     check += pick.sample(fresh, max(0, a.check - len(check)))
 
     # the round's pictures: one a shoot, from held-out shoots neither checked on nor shown before

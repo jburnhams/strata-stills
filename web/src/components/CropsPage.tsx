@@ -83,7 +83,7 @@ export default function CropsPage() {
     { keys: ['0'], label: 'Leave as is', run: () => send('leave'), disabled: !item || !!shape },
     { keys: ['n'], label: 'None of this shape', run: none, disabled: !shape },
     { keys: ['s'], label: 'Skip the picture', run: () => send('skip'), disabled: !item },
-    { keys: ['z'], label: 'Undo', run: undo, disabled: !s?.round },
+    { keys: ['z'], label: 'Undo', run: undo, disabled: !s?.done && !item?.ratios.some(r => r.answer) },
   ]
   useHotkeys(shortcuts)
 

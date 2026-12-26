@@ -12,7 +12,8 @@ export function inside(box: CropBox, angle: number, width: number, height: numbe
   })
 }
 
-/** `box` shrunk about its middle (the shape kept), only as far as it takes to fit the picture turned by `angle`. */
+/** `box` shrunk (the shape kept) only as far as it takes to fit the picture turned by `angle`: about its middle, which moves towards the picture's when a box
+ * near a corner would not fit otherwise. The server checks the same thing (crops.inside), a little more loosely. */
 export function fitBox(box: CropBox, angle: number, width: number, height: number): CropBox {
   if (inside(box, angle, width, height)) return box
   const [l, t, r, b] = box
