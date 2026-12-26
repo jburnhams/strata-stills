@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**The face step is several times quicker (branch `claude/face-step-speed`)**
+Asked: with auto8 the default, make it faster. auto8 and auto7 spent their extra seconds on a face moving the whole frame through CIELAB twice and blurring a mask the size of the picture.
+
+- `look/face_first.py`: the face is measured, and its mask made and blurred, only on its surroundings (`around`); the same pixels as before.
+- `look/gpu.py`: `face_first`, the same step with the whole picture's colour work on the card, used when the look runs there.
+
 **`best` is auto8 (branch `claude/auto8-default`)**
 Asked: go with auto8 as the default. A decision by the person, not a proven result: the arena round was level at 112 answers with no significant winner; on a page of hard-light pictures they marked auto5 bad on 6 and auto8 on 2 (28 answered); held out, auto8's table is nearer their edits than auto5 (mean dE2000 6.31 against 6.83 overall, 6.39 against 6.89 on 861 pictures with a face).
 
