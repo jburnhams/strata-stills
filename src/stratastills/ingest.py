@@ -16,7 +16,8 @@ import re
 from dataclasses import dataclass, field
 
 RAW_EXTS = (".dng", ".arw", ".cr2", ".cr3", ".nef", ".orf", ".raf", ".rw2")
-STILL_EXTS = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")
+HEIF_EXTS = (".heic", ".heif")
+STILL_EXTS = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", *HEIF_EXTS)
 VIDEO_EXTS = (".mp4", ".mov", ".mkv")
 SIDECAR_EXTS = (".lrf", ".srt", ".xmp")
 IGNORED = ("thumbs.db", "desktop.ini", ".ds_store")
@@ -86,6 +87,12 @@ def split_name(filename):
     return (m.group("stem"), m.group("tag"), ext.lower()) if m else (base, "", ext.lower())
 
 
+def _set_still(shot, path, ext):
+    """A shot's still. With a HEIC and another picture of the same name (a phone's "keep both", or an export beside the original) the other one is used."""
+    if ext not in HEIF_EXTS or not shot.jpeg or os.path.splitext(shot.jpeg)[1].lower() in HEIF_EXTS:
+        shot.jpeg = path
+
+
 def scan(folder, recursive=False, filter=True):
     """The items in `folder` (paths are absolute). Files that are neither stills, raws, videos nor their sidecars are skipped. `filter=False` leaves the nudity filter to the caller, who must apply it before anything is shown (the Browser checks in the background: browser.py)."""
     shots = {}
@@ -107,7 +114,7 @@ def scan(folder, recursive=False, filter=True):
             if ext in RAW_EXTS:
                 s.raw = path
             elif ext in STILL_EXTS:
-                s.jpeg = path
+                _set_still(s, path, ext)
             elif ext in VIDEO_EXTS:
                 s.video = path
             else:
@@ -121,7 +128,7 @@ def scan(folder, recursive=False, filter=True):
             if ext in RAW_EXTS:
                 s.raw = path
             else:
-                s.jpeg = path
+                _set_still(s, path, ext)
         elif key in shots:
             shots[key].derived.append((tag, path))
         else:

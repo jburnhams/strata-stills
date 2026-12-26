@@ -322,7 +322,7 @@ def _make(path, how, px):
         try:
             im = Image.open(path)
             im.draft("RGB", (px, px))
-            im = ImageOps.exif_transpose(im).convert("RGB")
+            im = images.to_srgb(ImageOps.exif_transpose(im), im.format).convert("RGB")
         except Exception:
             how = "develop"  # a picture Pillow cannot open (a 16-bit RGB TIFF): images.load has the readers for it
     if how == "develop":

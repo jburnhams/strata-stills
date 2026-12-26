@@ -14,7 +14,8 @@ export function typeOf(p: BrowsePicture): string {
   const ext = new Set(p.files.map(f => f.slice(f.lastIndexOf('.')).toLowerCase()))
   const raw = [...ext].some(e => ['.dng', '.arw', '.cr2', '.cr3', '.nef', '.orf', '.raf', '.rw2'].includes(e))
   const jpg = ext.has('.jpg') || ext.has('.jpeg')
-  return raw && jpg ? 'Raw + JPEG' : raw ? 'Raw' : jpg ? 'JPEG' : 'Other'
+  const heic = ext.has('.heic') || ext.has('.heif')
+  return raw && jpg ? 'Raw + JPEG' : raw && heic ? 'Raw + HEIC' : raw ? 'Raw' : jpg ? 'JPEG' : heic ? 'HEIC' : 'Other'
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

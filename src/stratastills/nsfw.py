@@ -251,7 +251,8 @@ def main(argv=None):
             paths += [
                 os.path.join(a, f)
                 for f in sorted(os.listdir(a))
-                if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")
+                if os.path.splitext(f)[1].lower()
+                in (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".heic", ".heif")
             ]
         else:
             paths.append(a)
