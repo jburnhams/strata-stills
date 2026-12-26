@@ -1,5 +1,9 @@
 # Progress log
 
+## 2026-12-26: no second sharpening of JPEGs
+
+47 non-raw pictures (phones, compacts, TG-820), stages without the look, fine detail (mean absolute Laplacian) against the original resized to the output size, in the most textured fifth of 32 px tiles: off 0.95 to 1.07, amount 0.5 1.00 to 1.25, amount 2 1.03 to 1.97. Scaled-down pictures (to 0.49) are no softer with it off. A rule on measured sharpness was rejected: the soft ones (f50 about 0.04) are the ones the Wiener filter boosts most. So `auto` goes by the source: raw and DNG as before, anything else not sharpened. A merged DNG counts as raw. 100 % crops by eye: off matches the original; 2 draws rims on hair and patterns.
+
 ## 2026-12-26: one ranker for angle and crop, and what it showed
 
 - **The first round's answers (60):** a proposal was taken 54 times and the frame left 6; never "none right". The ranker's first was taken no more often than chance. Picks were a little tighter and trimmed more at the sides than the other offers.

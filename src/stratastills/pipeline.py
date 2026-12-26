@@ -3,7 +3,7 @@
   develop   read the source at full size: a raw is developed (develop.py), any other still is read as it is                          settings: highlight_contrast, exposure ('auto', 'camera', 'match' or stops from the camera's), recover (local tone: 'auto' or 0..1), lens ('auto' or 'off'), denoise ('auto', 'ai', 'chroma', 'off')
   level     turn the picture square to the scene (transforms.py), measured on the working picture, applied at full size              (no settings; leave the stage out to skip it)
   resize    the size to make it: 'auto' (the detail limit measured on the picture itself, detail.py), 'native', or a long side in px   settings: size
-  sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG)
+  sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG; 'auto', the default, is SHARPEN_AMOUNT on a raw and nothing on a JPEG, TIFF or PNG, which was sharpened when it was made)
   look      the person's learned look (stratastills.look: auto1, auto5, auto7, auto8, the arena's versions; 'best' look.BEST (auto8), or auto5 where it cannot be made; 'none' our neutral picture)   settings: variant
   adjust    the person's own correction after the look (adjust.py): brightness, warmth, tint; left out when all are 0             settings: brightness, warmth, tint (stops)
   encode    JPEG (4:4:4; quality 90 by default, or 'auto' = the lowest whose error the picture's own noise hides, jpeg_quality.py) or 16 bit TIFF      settings: format, quality
@@ -187,6 +187,8 @@ def _resize_params(p):
 
 
 def _sharpen_params(p):
+    if p.get("amount", "auto") == "auto":
+        return dict(amount="auto")
     return dict(amount=_num(p, "amount", 0, 4, SHARPEN_AMOUNT))
 
 
@@ -530,6 +532,13 @@ def _resize(st, ow, oh):
 
 
 def run_sharpen(st, p):
+    amount = p["amount"]
+    if amount == "auto":
+        if st.rec.get("input", {}).get("kind") == "rendered":
+            st.rec["steps"].append("not sharpened: the source was already sharpened when it was made")
+            st.rec["sharpen_skipped"] = True
+            return
+        amount = SHARPEN_AMOUNT
     res = st.res
     if not res.get("ok"):
         st.rec["steps"].append("not sharpened: too little texture to measure the blur")
@@ -540,14 +549,14 @@ def run_sharpen(st, p):
         np.array(res["freq"]),
         np.array(res["mtf"]),
         st.scale,
-        amount=p["amount"],
+        amount=amount,
         keep_on_device=gpu.available(),
     )
     if isinstance(out, np.ndarray):
         st.rgb = out
     else:
         st.set_dev(out)
-    st.rec["steps"].append(f"sharpened with the Wiener filter of the measured MTF (amount {p['amount']:g})")
+    st.rec["steps"].append(f"sharpened with the Wiener filter of the measured MTF (amount {amount:g})")
 
 
 def run_encode(st, p, out_base):
@@ -579,7 +588,7 @@ BEST = [
     dict(stage="develop"),
     dict(stage="level"),
     dict(stage="resize", size="auto"),
-    dict(stage="sharpen", amount=SHARPEN_AMOUNT),
+    dict(stage="sharpen", amount="auto"),
     dict(stage="look", variant="best"),
     dict(stage="encode", format="jpeg", quality=DEFAULT_QUALITY),
 ]
@@ -770,25 +779,32 @@ def resolve(preset=None, options=None, stages=None):
     return apply_options(get_preset(preset or DEFAULT_PRESET)["stages"], options)
 
 
-def stage_key(iid, variant_id, stages):
-    """A short identity of what is made: the item, the source variant, and every stage's settings and version."""
+def _keyed(s, rendered):
+    """A stage's settings as they go into the key: what makes no difference to the picture is left out, and 'auto' sharpening of a raw is the number it stands for (the key it had before 'auto')."""
+    out = {
+        k: v
+        for k, v in s.items()
+        if k != "instead"  # for the record only: the same picture as the version asked for by name
+        and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
+    }
+    if s["stage"] == "sharpen" and s["amount"] == "auto" and not rendered:
+        out["amount"] = SHARPEN_AMOUNT
+    return out
+
+
+def is_rendered(variant):
+    """Whether a source variant is an already processed picture (JPEG, TIFF, PNG) rather than a raw (a DNG included, also one made by an editor: its variant kind is 'derived')."""
+    return not images.is_camera_raw(variant["path"])
+
+
+def stage_key(iid, variant_id, stages, rendered=False):
+    """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant."""
     return hashlib.sha1(
         json.dumps(
             [
                 iid,
                 variant_id,
-                [
-                    (
-                        {
-                            k: v
-                            for k, v in s.items()
-                            if k != "instead"  # for the record only: the same picture as the version asked for by name
-                            and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
-                        },
-                        version(s["stage"]),
-                    )
-                    for s in normalize(stages)
-                ],
+                [(_keyed(s, rendered), version(s["stage"])) for s in normalize(stages)],
             ],
             sort_keys=True,
         ).encode()
@@ -811,7 +827,8 @@ def summary(stages):
     if "level" in d:
         parts.append("levelled")
     if "sharpen" in d:
-        parts.append(f"sharpened {d['sharpen']['amount']:g}")
+        a = d["sharpen"]["amount"]
+        parts.append(f"sharpened {SHARPEN_AMOUNT if a == 'auto' else a:g}")
     if d["develop"]["highlight_contrast"] != develop.HIGHLIGHT_CONTRAST:
         parts.append(f"highlight contrast {d['develop']['highlight_contrast']:g}")
     if d["develop"].get("lens", "auto") == "off":
@@ -830,7 +847,16 @@ def summary(stages):
 def _as_applied(stages, rec):
     """The stages naming the look that was really applied (run_look may have fallen back), for the summary."""
     used = rec.get("look", {})
+    if rec.get("sharpen_skipped"):
+        stages = [s for s in stages if s["stage"] != "sharpen"]
     return [dict(s, variant=used["variant"]) if s["stage"] == "look" and used.get("instead_of") else s for s in stages]
+
+
+def summary_for(pid, iid, variant, stages):
+    """summary() of what will happen to this source: automatic sharpening is left out for one that will not get it."""
+    if is_rendered(source_variant(P.get_item(pid, iid), variant)):
+        stages = [s for s in stages if not (s["stage"] == "sharpen" and s["amount"] == "auto")]
+    return summary(stages)
 
 
 # ---- running ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -857,7 +883,7 @@ def find_existing(pid, iid, variant=None, stages=None, preset=None, options=None
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st)
+    key = stage_key(iid, v["id"], st, is_rendered(v))
     return key, next((g for g in item["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
 
 
@@ -908,7 +934,7 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
             label=STAGE_WORDS.get(s["stage"], s["stage"]),
         )
 
-    picture = stage_key(iid, vid, st)
+    picture = stage_key(iid, vid, st, is_rendered(source_variant(state.item, vid)))
     last = st[-1]["stage"]
     flow = Pipeline(
         "generate",
@@ -929,7 +955,7 @@ def generate(
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st)
+    key = stage_key(iid, v["id"], st, is_rendered(v))
     d = P.generated_dir(pid, iid)
     base = os.path.join(d, key)
     if any(g["kind"] == "generated" and g.get("key") == key for g in item["variants"]):
@@ -982,7 +1008,7 @@ def copy_correction(pid, iid, variant, items):
         it = P.get_item(pid, other)
         same = have.get("source_variant")
         v = source_variant(it, same if any(x["id"] == same for x in it["variants"]) else None)
-        key = stage_key(other, v["id"], st)
+        key = stage_key(other, v["id"], st, is_rendered(v))
         made = next((g for g in it["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
         out.append((other, v["id"], st, dict(item=iid, key=have["key"]), made))
     return out
@@ -1031,7 +1057,7 @@ def pending(pid):
                     v = source_variant(it, r.get("variant"))
                 except P.ProjectError:
                     continue
-                key = stage_key(it["id"], v["id"], stages)
+                key = stage_key(it["id"], v["id"], stages, is_rendered(v))
                 if not any(g["kind"] == "generated" and g.get("key") == key for g in it["variants"]):
                     out.append((it["id"], v["id"], r["pipeline"]))
     return out

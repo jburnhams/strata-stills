@@ -7,6 +7,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **A test of the look against past judgements (branch `claude/regression-test`)**
 - `scripts/regression.py`: renders every judged picture with the code checked out and compares it with what was picked; fails if a judgement that was fine moves visibly away. The judgements, pictures and renders stay in a private folder.
 
+**A JPEG, TIFF or PNG is no longer sharpened again (branch `claude/gentle-sharpen`)**
+Found on the other-sources page: phone pictures were sharpened like a raw on top of the phone's own sharpening (grain in skies, rims round hair). On 47 non-raw pictures, no look: with the stage off, fine detail in textured parts stays at the original's level (ratio 0.95 to 1.07, scaled-down pictures included); at amount 2 it was 1.03 to 1.97, most on soft pictures.
+
+- Sharpen `amount` is now `auto` by default: 2 on a raw or DNG, nothing on an already processed source. A number asked for is still applied to anything.
+- Raws keep their keys and pixels. Non-raw sources get new keys, so a rule or "Generate" makes a new picture beside the old one.
+- The `web` preset (2048 px, amount 1) is unchanged.
+
 **Crop proposals: angle and crop together, best of each shape (branch `claude/project-thread-xb5mbk`)**
 Asked: many proposals were not level, and crop and level cannot be decided one after the other; for a wanted shape what is the best crop, and which shape is best.
 
