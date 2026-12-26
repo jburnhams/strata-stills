@@ -7,6 +7,7 @@ import ProjectPage from './components/ProjectPage'
 import SourcePage from './components/SourcePage'
 import ItemPage from './components/ItemPage'
 import ArenaPage from './components/ArenaPage'
+import CropsPage from './components/CropsPage'
 import AlertsPage from './components/AlertsPage'
 import FlaggedPage from './components/FlaggedPage'
 import BrowserPage from './components/BrowserPage'
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
       },
       // The arena is a screen of its own, outside the shell: the two pictures get the whole width.
       { path: '/arena', element: <ArenaPage /> },
+      { path: '/crops', element: <CropsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
