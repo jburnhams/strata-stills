@@ -136,6 +136,13 @@ def arena_dir():
     )
 
 
+def crops_dir():
+    """Where the round of crop proposals and the answers to it are (crops_round.py): `out/crops` by default, STRATASTILLS_CROPS moves it. Private pictures."""
+    return os.path.abspath(
+        os.path.expanduser(os.environ.get("STRATASTILLS_CROPS") or os.path.join(REPO, "out", "crops"))
+    )
+
+
 def report_dir():
     """Where scripts/build_report.py writes the visual report (`out/report` of the repository), which the server shows at /report/: the STRATASTILLS_REPORT environment variable or `report_dir` of the settings file move it."""
     return SETTINGS.get("report_dir")
