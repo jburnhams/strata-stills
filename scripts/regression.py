@@ -6,6 +6,7 @@
 
 DIR is PRIVATE and stays out of git (it holds the pictures, their paths and the answers). It has `set.json`, one entry per judgement:
     {id, source, date, raw: the source file, shown: {name: {file, version}}, win: a name of `shown`, "same" or "none", bad: [names]}
+A judgement a later one replaces carries `superseded: <that one's id>`: it stays in the file and is not tested.
 The neutral picture and the look's inputs of each source are cached in DIR/cache, so a run costs one look a picture.
 A judgement is a KEEP when a version that looks like the baseline won, was called the same or was marked fine, a FIX when such a
 version lost or was marked bad, and UNKNOWN when nothing shown looks like the baseline (reported as toward or away, never pass/fail).
@@ -116,7 +117,7 @@ def run(folder, judged, name):
     out = os.path.join(folder, "runs", name)
     os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(folder, "cache"), exist_ok=True)
-    guard = importlib.util.find_spec("stratastills.look.guard") and importlib.import_module("stratastills.look.guard")
+    blend = importlib.util.find_spec("stratastills.look.blend") and importlib.import_module("stratastills.look.blend")
     failed = []
     for raw in sorted({j["raw"] for j in judged}):
         p = os.path.join(out, key(raw) + ".jpg")
@@ -125,8 +126,8 @@ def run(folder, judged, name):
         try:
             d = inputs(folder, raw, bundle)
             im = look.render(look.BEST, d["neu"], d["x"], d["faces"], bundle)[0]
-            if guard and not images.is_camera_raw(raw):
-                im = guard.limit(d["neu"], im)[0]
+            if blend and not images.is_camera_raw(raw):  # what `best` does to an already processed picture
+                im = blend.blend(d["neu"], im, [face["box"] for face in d["faces"]])[0]
             cv2.imwrite(p, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
         except Exception as e:  # one broken file must not stop the rest
             failed.append(f"{key(raw)} {type(e).__name__}: {e}")
@@ -212,7 +213,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     folder = os.path.expanduser(a.set)
     with open(os.path.join(folder, "set.json")) as f:
-        judged = json.load(f)
+        judged = [j for j in json.load(f) if not j.get("superseded")]
     if a.cmd == "run":
         run(folder, judged, a.name)
         return 0

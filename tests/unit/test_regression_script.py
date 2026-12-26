@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 
 import numpy as np
@@ -42,3 +43,12 @@ def test_a_comparison_with_missing_pictures_or_nothing_to_check_fails(tmp_path):
     missing = [dict(id="a", source="s", raw="/x/shoot/1.ARW", win="a", bad=[], shown={})]
     for judgements in (missing, []):
         assert R.compare(str(tmp_path), judgements, "today", "today", "all") == 1
+
+
+def test_a_superseded_judgement_is_kept_in_the_file_and_not_tested(tmp_path, monkeypatch):
+    old = dict(id="a", superseded="b", raw="/x/a.jpg", source="s", shown={}, win="same", bad=[])
+    (tmp_path / "set.json").write_text(json.dumps([old, dict(old, id="b", superseded=None)]))
+    seen = []
+    monkeypatch.setattr(R, "run", lambda folder, judged, name: seen.extend(j["id"] for j in judged))
+    assert R.main(["--set", str(tmp_path), "run", "--name", "n"]) == 0
+    assert seen == ["b"]
