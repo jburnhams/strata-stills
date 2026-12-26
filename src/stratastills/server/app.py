@@ -724,7 +724,11 @@ def create_app():
         key, have = PL.find_existing(id, item, b.variant, b.stages, b.preset, b.options)
         st = PL.resolve(b.preset, b.options, b.stages)
         return dict(
-            key=key, exists=have is not None, variant=have["id"] if have else None, stages=st, summary=PL.summary_for(id, item, b.variant, st)
+            key=key,
+            exists=have is not None,
+            variant=have["id"] if have else None,
+            stages=st,
+            summary=PL.summary_for(id, item, b.variant, st),
         )
 
     # Generating and applying the rules are jobs of the durable queue (jobs.py); /api/jobs lists, cancels and runs them again (strata-python's routes).
