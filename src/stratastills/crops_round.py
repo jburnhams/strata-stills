@@ -4,9 +4,11 @@ round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{ang
 pictures/      one JPEG per item, the whole upright frame as taken
 answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains on these.
 
-A box is in fractions of the frame after turning the picture about its centre by `angle` (degrees, positive anticlockwise). Each picture is answered in two
-steps: for every shape, the best proposal of that shape (or none); then, of those and the frame as taken, the one preferred. The two are recorded apart, so that
-ranking within a shape and preference between shapes can be learnt separately. Round 1 (round.json, picks.jsonl) is left as it is."""
+A box is in fractions of the frame after turning the picture about its centre by `angle` (degrees, positive anticlockwise). A picture asks one question: the
+best proposal of one shape (or none), or which of the ranker's firsts of every shape, or the frame as taken, is preferred; which question turns round the shapes
+and the comparison, picture by picture. Asking for the other shapes makes it the full set: the best of every shape, then the preferred of those. Each answer
+says which question it was (`asked`: a shape, "compare" or "full"), so that ranking within a shape and preference between shapes can be learnt separately.
+Round 1 (round.json, picks.jsonl) is left as it is."""
 
 import hashlib
 import json
@@ -22,6 +24,7 @@ ROUND, ANSWERS = "round2.json", "answers.jsonl"
 NONE = "none"  # a shape: no proposal of it is right
 LEAVE, SKIP = "leave", "skip"  # the last step: the frame as taken; the picture passed over
 TURN_LIMIT = 15.0
+MORE, COMPARE, FULL = "more", "compare", "full"  # the other shapes asked for; the two questions that are not a shape
 
 
 def load(root: str) -> dict[str, Any] | None:
@@ -61,33 +64,63 @@ def order(round_id: str, item_id: str, ratio: str, n: int) -> list[int]:
     return sorted(range(n), key=lambda i: hashlib.sha1(f"{round_id}|{item_id}|{ratio}|{i}".encode()).hexdigest())
 
 
+def _question(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -> str:
+    """What this picture asks: a shape's name, COMPARE, or FULL once the other shapes were asked for."""
+    if any(a["step"] == MORE for a in mine):
+        return FULL
+    kinds = [s["name"] for s in item["ratios"]] + [COMPARE]
+    return kinds[r["items"].index(item) % len(kinds)]
+
+
 def _finished(mine: list[dict[str, Any]]) -> bool:
-    return any(a["step"] == "free" for a in mine)
+    """One answer finishes a picture, unless the other shapes were asked for: then the preference at the end does. A picture part answered when every shape
+    was asked of every picture counts as answered."""
+    if any(a["step"] == "free" for a in mine):
+        return True
+    return any(a["step"] == "ratio" for a in mine) and not any(a["step"] == MORE for a in mine)
 
 
-def _item(round_id: str, item: dict[str, Any], mine: list[dict[str, Any]]) -> dict[str, Any]:
-    chosen = {a["ratio"]: a for a in mine if a["step"] == "ratio"}
+def _firsts(item: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The ranker's first proposal of every shape, as answers."""
+    return {
+        s["name"]: dict(choice="box", angle=s["proposals"][0]["angle"], box=s["proposals"][0]["box"])
+        for s in item["ratios"]
+        if s["proposals"]
+    }
+
+
+def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -> dict[str, Any]:
+    ask = _question(r, item, mine)
+    chosen = _firsts(item) if ask == COMPARE else {a["ratio"]: a for a in mine if a["step"] == "ratio"}
+    names = [s["name"] for s in item["ratios"]]
+    if ask == COMPARE:  # their places say nothing of the shapes
+        names = [names[i] for i in order(r["id"], item["id"], COMPARE, len(names))]
+    elif ask != FULL:
+        names = [ask]
     ratios = []
-    for r in item["ratios"]:
-        props = [r["proposals"][i] for i in order(round_id, item["id"], r["name"], len(r["proposals"]))]
-        a = chosen.get(r["name"])
+    for name in names:
+        shape = next(s for s in item["ratios"] if s["name"] == name)
+        props = [shape["proposals"][i] for i in order(r["id"], item["id"], name, len(shape["proposals"]))]
+        a = chosen.get(name)
         answer = None if a is None else {k: a[k] for k in ("choice", "angle", "box") if k in a}
-        ratios.append(dict(name=r["name"], proposals=props, answer=answer))
-    return dict(id=item["id"], width=item["width"], height=item["height"], ratios=ratios)
+        ratios.append(dict(name=name, proposals=props, answer=answer))
+    kind = ask if ask in (COMPARE, FULL) else "shape"
+    return dict(id=item["id"], width=item["width"], height=item["height"], ask=kind, ratios=ratios)
 
 
 def state(root: str) -> dict[str, Any]:
-    """{round, done, total, item: the first picture not finished, its proposals as shown and the answers it has so far, or None}."""
+    """{round, done, total, undo: whether there is an answer to take back, item: the first picture not finished, its question, the proposals as shown and the
+    answers it has so far, or None}."""
     r = load(root)
     if not r:
-        return dict(round=None, done=0, total=0, item=None)
+        return dict(round=None, done=0, total=0, undo=False, item=None)
     by: dict[str, list[dict[str, Any]]] = {}
     for a in answers(root, r["id"]):
         by.setdefault(a["id"], []).append(a)
     done = sum(_finished(v) for v in by.values())
     item = next((i for i in r["items"] if not _finished(by.get(i["id"], []))), None)
-    shown = _item(r["id"], item, by.get(item["id"], [])) if item else None
-    return dict(round=r["id"], done=done, total=len(r["items"]), item=shown)
+    shown = _item(r, item, by.get(item["id"], [])) if item else None
+    return dict(round=r["id"], done=done, total=len(r["items"]), undo=bool(by), item=shown)
 
 
 def _turned(angle: float | None, box: list[float] | None, item: dict[str, Any]) -> tuple[float, list[float]]:
@@ -111,8 +144,8 @@ def pick(
     box: list[float] | None = None,
 ) -> None:
     """Record an answer. With `ratio`: the number of a proposal of that shape as shown (with the angle and box chosen, which a nudge may have changed) or NONE.
-    Without it, the last step: the name of a shape that has a winner, LEAVE or SKIP. KeyError for an unknown round, item or shape, ValueError for a bad or
-    repeated answer."""
+    Without it: the name of a shape that has a winner, LEAVE or SKIP; or MORE, to be asked every shape of this picture. KeyError for an unknown round, item or
+    shape, ValueError for a bad or repeated answer, or one to a question not asked."""
     with _lock:
         r = load(root)
         if not r or r["id"] != round_id:
@@ -123,16 +156,28 @@ def pick(
         mine = [a for a in answers(root, round_id) if a["id"] == item_id]
         if _finished(mine):
             raise ValueError("already answered")
-        event: dict[str, Any] = dict(round=round_id, id=item_id, ms=ms, t=round(time.time(), 1))
-        if ratio is None:
-            winners = {a["ratio"] for a in mine if a["step"] == "ratio" and a["choice"] == "box"}
+        ask = _question(r, item, mine)
+        event: dict[str, Any] = dict(round=round_id, id=item_id, ms=ms, t=round(time.time(), 1), asked=ask)
+        if ratio is None and choice == MORE:
+            if ask == FULL:
+                raise ValueError("already answered")
+            event.update(step=MORE)
+        elif ratio is None:
+            if ask == COMPARE:
+                winners = _firsts(item)
+            else:
+                winners = {a["ratio"]: a for a in mine if a["step"] == "ratio" and a["choice"] == "box"}
             if choice not in (LEAVE, SKIP) and choice not in winners:
                 raise ValueError("choice is a shape that has a winner, leave or skip")
             event.update(step="free", choice=choice)
+            if choice in winners:
+                event.update(angle=winners[choice]["angle"], box=winners[choice]["box"])
         else:
             shape = next((s for s in item["ratios"] if s["name"] == ratio), None)
             if not shape:
                 raise KeyError("unknown shape")
+            if ask not in (FULL, ratio):
+                raise ValueError("that shape is not the question for this picture")
             if any(a.get("ratio") == ratio for a in mine):
                 raise ValueError("already answered")
             event.update(step="ratio", ratio=ratio)

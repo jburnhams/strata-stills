@@ -119,20 +119,25 @@ handlers.push(
   http.post('/api/browse/add', async ({ request }) => { const b = await request.json() as BrowseAdd; browse.added.push(b); return HttpResponse.json({ project: b.project ?? 'picks', sources: b.folders?.length ?? 0, pictures: 1, unchanged: 0 }) }),
 )
 
-/** The crop round: two pictures of two shapes each; `mock.picks` holds what was sent. */
+/** The crop round: two pictures of two shapes each, the first asking for one shape and the second to compare; `mock.picks` holds what was sent. */
 export function cropsState(): CropsState {
   const sent = mock.picks
-  const done = sent.filter(p => !p.ratio).length
-  const id = ['p1', 'p2'][done]
-  const ratios = ['original', '1:1'].map(name => {
+  const full = (id: string) => sent.some(p => p.id === id && p.choice === 'more')
+  const finished = (id: string) => sent.some(p => p.id === id && !p.ratio && p.choice !== 'more') || (!full(id) && sent.some(p => p.id === id && p.ratio))
+  const ids = ['p1', 'p2']
+  const done = ids.filter(finished).length
+  const id = ids.find(i => !finished(i))
+  const ask = !id ? 'shape' : full(id) ? 'full' : id === 'p1' ? 'shape' : 'compare'
+  const ratios = (ask === 'shape' ? ['original'] : ['original', '1:1']).map(name => {
     const a = sent.find(p => p.id === id && p.ratio === name)
+    const first = { choice: 'box' as const, angle: 0, box: [0, 0, 0.5, 0.5] as CropBox }
     return {
       name,
       proposals: [{ angle: 0, box: [0, 0, 0.5, 0.5] as CropBox, why: ['thirds'] }, { angle: 2, box: [0.3, 0.3, 0.7, 0.7] as CropBox, why: [] }],
-      answer: !a ? null : a.choice === 'none' ? { choice: 'none' as const } : { choice: 'box' as const, angle: a.angle, box: a.box },
+      answer: ask === 'compare' ? first : !a ? null : a.choice === 'none' ? { choice: 'none' as const } : { choice: 'box' as const, angle: a.angle, box: a.box },
     }
   })
-  return { round: 'r1', done, total: 2, item: id ? { id, width: 600, height: 400, ratios } : null }
+  return { round: 'r1', done, total: 2, undo: sent.length > 0, item: id ? { id, width: 600, height: 400, ask, ratios } : null }
 }
 handlers.push(
   http.get('/api/crops/next', () => HttpResponse.json(cropsState())),

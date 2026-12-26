@@ -1,4 +1,5 @@
-// "Which would you use?": for one picture, the best crop of each shape in turn (or none), then which of those, or the frame as taken, is preferred. Each proposal
+// "Which would you use?": one question a picture, either the best crop of one shape (or none) or which of the shapes' best, or the frame as taken, is preferred;
+// "Other shapes" asks all of them of the picture at hand. Each proposal
 // carries its own levelling angle, which can be nudged before it is taken. Built for a phone like the arena: one tap answers, and the answer can be taken back.
 // The proposals are shown in an order that says nothing about how they were ranked (the server's doing), and why one was proposed is hidden until asked for.
 import { useEffect, useRef, useState } from 'react'
@@ -56,7 +57,7 @@ export default function CropsPage() {
   const [adjusting, setAdjusting] = useState<number | null>(null)
   const [reasons, setReasons] = useState(false)
   const busy = useRef(false), t0 = useRef(Date.now())
-  const step = `${item?.id ?? ''}|${shape?.name ?? ''}`
+  const step = `${item?.id ?? ''}|${item?.ask ?? ''}|${shape?.name ?? ''}`
   useEffect(() => { t0.current = Date.now(); setAdjusting(null) }, [step])
 
   const act = async (f: () => Promise<CropsState>) => {
@@ -76,6 +77,7 @@ export default function CropsPage() {
   }
   const none = () => { if (shape) send('none', { ratio: shape.name }) }
   const undo = () => void act(api.cropsUndo)
+  const more = () => send('more')
   const count = shape ? shape.proposals.length : winners.length
 
   const shortcuts: Shortcut[] = [
@@ -83,7 +85,8 @@ export default function CropsPage() {
     { keys: ['0'], label: 'Leave as is', run: () => send('leave'), disabled: !item || !!shape },
     { keys: ['n'], label: 'None of this shape', run: none, disabled: !shape },
     { keys: ['s'], label: 'Skip the picture', run: () => send('skip'), disabled: !item },
-    { keys: ['z'], label: 'Undo', run: undo, disabled: !s?.done && !item?.ratios.some(r => r.answer) },
+    { keys: ['z'], label: 'Undo', run: undo, disabled: !s?.undo },
+    { keys: ['o'], label: 'Other shapes', run: more, disabled: !item || item.ask === 'full' },
   ]
   useHotkeys(shortcuts)
 
@@ -98,7 +101,7 @@ export default function CropsPage() {
         empty={<EmptyState title={s?.round ? 'All answered' : 'No round yet'}>{s?.round ? 'Every picture of this round has an answer.' : 'Make one with scripts/crop_round.py.'}</EmptyState>}>
         {() => item && (
           <div className="grid gap-3">
-            <h2 className="type-title-sm">{shape ? `The best ${shape.name === 'original' ? "crop in the camera's shape" : shape.name + ' crop'}?` : 'And which of these do you prefer?'}</h2>
+            <h2 className="type-title-sm">{shape ? `The best ${shape.name === 'original' ? "crop in the camera's shape" : shape.name + ' crop'}?` : item.ask === 'compare' ? 'Which of these do you prefer?' : 'And which of these do you prefer?'}</h2>
             {shape && adjusting !== null && shape.proposals[adjusting]
               ? <Adjust key={`${step}|${adjusting}`} item={item} proposal={shape.proposals[adjusting]} onClose={() => setAdjusting(null)}
                   onUse={(angle, box) => send(adjusting, { ratio: shape.name, angle, box })} />
@@ -125,7 +128,7 @@ export default function CropsPage() {
                   {winners.map((r, i) => (
                     <figure key={`${step}|${r.name}`} className="grid gap-1">
                       <button type="button" onClick={() => take(i)}>
-                        <Crop src={src} width={item.width} height={item.height} box={r.answer!.box!} angle={r.answer!.angle} label={`Your ${r.name} crop`} />
+                        <Crop src={src} width={item.width} height={item.height} box={r.answer!.box!} angle={r.answer!.angle} label={item.ask === 'compare' ? `The ${r.name} crop` : `Your ${r.name} crop`} />
                       </button>
                       <figcaption className="type-body-sm text-muted-foreground">{i + 1}: {r.name}, {turned(r.answer!.angle!)}</figcaption>
                     </figure>
@@ -136,6 +139,7 @@ export default function CropsPage() {
               {shape
                 ? <Button onPress={none}>None of these</Button>
                 : <Button onPress={() => send('leave')}>Leave as is</Button>}
+              {item.ask !== 'full' && <Button variant="ghost" onPress={more}>Other shapes</Button>}
               <Button variant="ghost" onPress={() => send('skip')}>Skip the picture</Button>
               <Button variant="ghost" onPress={undo}>Undo</Button>
               {shape && <Button variant="ghost" aria-pressed={reasons} onPress={() => setReasons(v => !v)}>{reasons ? 'Hide why' : 'Show why'}</Button>}

@@ -2,6 +2,7 @@
 
 import json
 import math
+import pathlib
 
 import numpy as np
 import pytest
@@ -69,7 +70,7 @@ def test_different_leaves_out_near_copies_unless_the_angle_differs():
 def round_dir(tmp_path, monkeypatch):
     props = [dict(angle=0.0, box=[0, 0, 0.5, 0.5], why=["thirds"]), dict(angle=2.0, box=[0.3, 0.3, 0.7, 0.7], why=[])]
     ratios = [dict(name=n, proposals=props) for n in ("original", "1:1")]
-    items = [dict(id=i, width=600, height=400, ratios=ratios) for i in ("a", "b")]
+    items = [dict(id=i, width=600, height=400, ratios=ratios) for i in ("a", "b", "c")]
     (tmp_path / "round2.json").write_text(json.dumps(dict(id="r1", items=items)))
     (tmp_path / "pictures").mkdir()
     (tmp_path / "pictures" / "a.jpg").write_bytes(b"jpg")
@@ -84,45 +85,74 @@ def use(root, ratio, n, item="a", angle=None, box=None):
     return shown
 
 
-def test_each_shape_then_the_preferred_one_answered_and_undone(round_dir):
+def test_one_question_a_picture_turning_round_the_shapes_and_the_comparison(round_dir):
     s = crops_round.state(round_dir)
-    assert (s["done"], s["total"], s["item"]["id"]) == (0, 2, "a")
+    assert (s["done"], s["undo"], s["item"]["ask"], [r["name"] for r in s["item"]["ratios"]]) == (
+        0,
+        False,
+        "shape",
+        ["original"],
+    )
     shown = use(round_dir, "original", 0)
+    [a] = crops_round.answers(round_dir, "r1")
+    assert (a["asked"], a["box"], a["nudged"]) == ("original", shown["box"], False)  # the number is of it as shown
+    s = crops_round.state(round_dir)
+    assert (s["done"], s["item"]["id"], s["item"]["ask"]) == (1, "b", "shape")
+    assert s["item"]["ratios"][0]["name"] == "1:1"
+    crops_round.pick(round_dir, "r1", "b", "1:1", "none")
+    s = crops_round.state(round_dir)
+    assert (s["done"], s["item"]["ask"]) == (2, "compare")
+    assert sorted(r["name"] for r in s["item"]["ratios"]) == ["1:1", "original"]
+    assert all(r["answer"]["box"] == [0, 0, 0.5, 0.5] for r in s["item"]["ratios"])  # the ranker's first of each
+    crops_round.pick(round_dir, "r1", "c", None, "1:1")
+    last = crops_round.answers(round_dir, "r1")[-1]
+    assert (last["asked"], last["box"]) == ("compare", [0, 0, 0.5, 0.5])
+    assert crops_round.state(round_dir)["item"] is None
+
+
+def test_the_other_shapes_make_the_full_set_answered_and_undone(round_dir):
+    crops_round.pick(round_dir, "r1", "a", None, "more")
+    s = crops_round.state(round_dir)
+    assert (s["item"]["ask"], s["undo"], len(s["item"]["ratios"])) == ("full", True, 2)
+    use(round_dir, "original", 0)
     use(round_dir, "1:1", 1, angle=1.0, box=[0.3, 0.3, 0.7, 0.7])
-    a, b = crops_round.answers(round_dir, "r1")
-    assert (a["box"], a["nudged"]) == (shown["box"], False)  # the number is of the proposal as shown
-    assert (b["angle"], b["nudged"]) == (1.0, True)
-    assert crops_round.state(round_dir)["item"]["ratios"][0]["answer"]["choice"] == "box"
+    _, _, b = crops_round.answers(round_dir, "r1")
+    assert (b["asked"], b["angle"], b["nudged"]) == ("full", 1.0, True)
+    assert crops_round.state(round_dir)["done"] == 0
     crops_round.pick(round_dir, "r1", "a", None, "1:1")
     assert crops_round.state(round_dir)["item"]["id"] == "b"
-    crops_round.pick(round_dir, "r1", "b", "original", "none")
-    crops_round.pick(round_dir, "r1", "b", None, "leave")
-    assert crops_round.state(round_dir)["item"] is None
     while crops_round.undo(round_dir):
         pass
-    assert crops_round.state(round_dir)["item"]["id"] == "a"
+    assert crops_round.state(round_dir)["item"]["ask"] == "shape"
+
+
+def test_answers_from_when_every_shape_was_asked_still_count(round_dir):
+    old = dict(round="r1", id="a", step="ratio", ratio="1:1", choice="none", ms=1, t=1.0)
+    (pathlib.Path(round_dir) / "answers.jsonl").write_text(json.dumps(old) + "\n")
+    s = crops_round.state(round_dir)
+    assert (s["done"], s["item"]["id"]) == (1, "b")
 
 
 def test_bad_answers_are_refused(round_dir):
     box = [0.3, 0.3, 0.7, 0.7]
     for args, error in (
-        (("r0", "a", "1:1", "none"), KeyError),
-        (("r1", "z", "1:1", "none"), KeyError),
+        (("r0", "a", "original", "none"), KeyError),
+        (("r1", "z", "original", "none"), KeyError),
         (("r1", "a", "3:2", "none"), KeyError),
-        (("r1", "a", "1:1", 7), ValueError),
-        (("r1", "a", "1:1", 0), ValueError),
-        (("r1", "a", "1:1", 0, 0, 40.0, box), ValueError),
-        (("r1", "a", "1:1", 0, 0, 5.0, [0, 0, 1, 1]), ValueError),
+        (("r1", "a", "1:1", "none"), ValueError),
+        (("r1", "a", "original", 7), ValueError),
+        (("r1", "a", "original", 0), ValueError),
+        (("r1", "a", "original", 0, 0, 40.0, box), ValueError),
+        (("r1", "a", "original", 0, 0, 5.0, [0, 0, 1, 1]), ValueError),
         (("r1", "a", None, "1:1"), ValueError),
     ):
         with pytest.raises(error):
             crops_round.pick(round_dir, *args)
-    crops_round.pick(round_dir, "r1", "a", "1:1", "none")
+    crops_round.pick(round_dir, "r1", "a", "original", "none")
     with pytest.raises(ValueError, match="already"):
-        crops_round.pick(round_dir, "r1", "a", "1:1", "none")
-    crops_round.pick(round_dir, "r1", "a", None, "skip")
+        crops_round.pick(round_dir, "r1", "a", "original", "none")
     with pytest.raises(ValueError, match="already"):
-        crops_round.pick(round_dir, "r1", "a", None, "leave")
+        crops_round.pick(round_dir, "r1", "a", None, "more")
 
 
 def test_only_pictures_of_the_round_are_served(round_dir, tmp_path):
@@ -144,11 +174,10 @@ def test_server(round_dir):
     assert c.get("/api/crops/next").json()["item"]["id"] == "a"
     assert c.get("/api/crops/image/a").content == b"jpg"
     assert c.get("/api/crops/image/b").status_code == 404
-    none = dict(round="r1", id="a", ratio="1:1", choice="none")
+    none = dict(round="r1", id="a", ratio="original", choice="none")
     assert c.post("/api/crops/pick", json=none).status_code == 200
     assert c.post("/api/crops/pick", json=none).status_code == 400
     assert c.post("/api/crops/pick", json=dict(none, round="r9")).status_code == 404
-    assert c.post("/api/crops/pick", json=dict(round="r1", id="a", choice="leave")).json()["done"] == 1
+    assert c.get("/api/crops/next").json()["done"] == 1
     assert c.post("/api/crops/undo").json()["done"] == 0
-    assert c.post("/api/crops/undo").status_code == 200
     assert c.post("/api/crops/undo").status_code == 404
