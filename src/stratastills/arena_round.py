@@ -112,6 +112,26 @@ def _listed(names):
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+def by_group(rnd, votes):
+    """How often each version was chosen when shown ("same" counts half), on all pictures and on those tagged hard or
+    not. Said only when a round is over, so that it cannot steer the answers."""
+    hard = {i["pic"]: i["tags"]["hard"] for i in rnd["items"] if "hard" in i.get("tags", {})}
+    if not hard:
+        return []
+    lines = []
+    cast = casts(rnd, votes)
+    for name, group in (("All", None), ("Harder", True), ("Ordinary", False)):
+        some = [v for v in cast if v.winner in versus.SCORE and (group is None or hard.get(v.item) is group)]
+        shares = []
+        for c in rnd["candidates"]:
+            got = [versus.SCORE[v.winner] if v.a == c else 1 - versus.SCORE[v.winner] for v in some if c in (v.a, v.b)]
+            if got:
+                shares.append(f"{c} {round(100 * sum(got) / len(got))}% of {len(got)}")
+        if shares:
+            lines.append(f"{name} pictures, chosen when shown: {', '.join(shares)}.")
+    return lines
+
+
 def progress(rnd, pool, votes):
     """Where the round stands, in the words the page shows."""
     st = state(rnd, votes)
@@ -140,6 +160,8 @@ def progress(rnd, pool, votes):
         f"{name} is out: chosen {round(100 * o.share)}% of the time over {o.votes} answers, mostly beaten by {o.best}."
         for name, o in st.out.items()
     ]
+    if finished:
+        lines += by_group(rnd, votes)
     same = sum(d <= visible for d in pairs)
     if pairs and same:
         lines.append(

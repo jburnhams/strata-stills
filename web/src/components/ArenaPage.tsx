@@ -53,6 +53,16 @@ export function cropNames(crops: readonly ArenaCrop[]): string[] {
   return crops.map(c => { const i = ++seen[c.kind]; return (c.kind === 'face' ? 'Face' : 'Area') + (i > 1 ? ` ${i}` : '') })
 }
 
+/** The box of a close-up, drawn over a picture (Compare's `markup` layer). */
+export function outline(crop: ArenaCrop) {
+  const [x, y, width, height] = crop.box
+  return ({ size: [w, h] }: { size: readonly [number, number] }) => (
+    <svg viewBox={`0 0 ${w} ${h}`} className="size-full" aria-hidden="true">
+      <rect data-testid="marked" x={x * w} y={y * h} width={width * w} height={height * h} fill="none" stroke="white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
 /** The close-ups under the two pictures, left under left: the same box of both versions on one row. Pointing at or touching a row marks its box on
  *  the pictures; pressing it shows the two larger. */
 function CloseUps({ crops, mark, open }: { crops: ArenaCrop[]; mark: (c: ArenaCrop | null) => void; open: (c: ArenaCrop) => void }) {
@@ -190,11 +200,7 @@ export default function ArenaPage() {
         {() => pair && (
           <div className="grid gap-3">
             <Compare label={LABEL} maxHeight={maxHeight} blind missing="This picture could not be loaded" mode={mode} onModeChange={setMode} modes={['side', 'swipe', 'blink', 'difference']} keys={false}
-              markup={marked ? ({ size: [w, h] }) => (
-                <svg viewBox={`0 0 ${w} ${h}`} className="size-full" aria-hidden="true">
-                  <rect data-testid="marked" x={marked.box[0] * w} y={marked.box[1] * h} width={marked.box[2] * w} height={marked.box[3] * h} fill="none" stroke="white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-                </svg>
-              ) : undefined}
+              markup={marked ? outline(marked) : undefined}
               a={{ id: 'left', label: 'Left', media: { kind: 'image', src: arenaImageUrl(pair.left), alt: 'Left' } }}
               b={{ id: 'right', label: 'Right', media: { kind: 'image', src: arenaImageUrl(pair.right), alt: 'Right' } }} />
             <div data-below=""><CloseUps crops={pair.crops ?? []} mark={setMarked} open={setLarger} /></div>

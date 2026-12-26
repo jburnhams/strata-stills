@@ -29,7 +29,7 @@ FACE_WEIGHT, AREA_WEIGHT = 0.8, 0.5
 VISIBLE = 3.0  # pairs scoring under this are not shown
 
 
-def render(c, b, out):
+def render(c, b, out, versions=("auto5", "auto7", "auto8", "lut")):
     """The versions of one picture at half size, and its faces (fraction boxes)."""
     pv = look.preview(c["raw"])
     ex, meta = look.exif(c["raw"])
@@ -37,7 +37,7 @@ def render(c, b, out):
     faces = look.faces(pv)
     half = develop.develop(c["raw"], half=True, ev="auto", tone="match", denoise="off", lens="auto", recover="auto")
     neu = np.clip(half[..., ::-1] * 255 + 0.5, 0, 255).astype(np.uint8)
-    for v in ("auto5", "auto7", "auto8", "lut"):
+    for v in versions:
         im = look.render("auto8" if v == "lut" else v, neu, x, [] if v == "lut" else faces, b)[0]
         cv2.imwrite(f"{out}/{v}.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
     with open(f"{out}/faces.json.tmp", "w") as h:
@@ -133,7 +133,6 @@ def main():
     for a in ("chosen", "bundle", "full"):
         ap.add_argument("--" + a, required=True)
     ap.add_argument("--arena", default=settings.arena_dir())
-    ap.add_argument("--ready", action="store_true", help="use only the pictures rendered so far (run again later)")
     ap.add_argument("--part", help="I/N: only render every N-th picture from the I-th (to run several at once)")
     args = ap.parse_args()
     with open(os.path.join(args.arena, "round.json"), encoding="utf8") as h:
@@ -165,8 +164,6 @@ def main():
         os.makedirs(out, exist_ok=True)
         try:
             if not os.path.exists(f"{out}/faces.json"):
-                if args.ready:
-                    continue
                 render(chosen[pic], b, out)
             ims, got = measure(out, list(item["differs"]))
             for p, m in got.items():
@@ -187,7 +184,9 @@ def main():
             failed.append(pic)
             print("FAILED", pic, type(e).__name__, e, flush=True)
         print(n + 1, len(rnd["items"]), round(time.time() - t, 1), flush=True)
-    f = os.path.join(args.arena, f"crops-{rnd['name']}.json")
+    f = os.path.join(
+        args.arena, f"crops-{rnd['name']}.json"
+    )  # written only now: a picture missing from it is not shown
     with open(f + ".tmp", "w", encoding="utf8") as h:
         json.dump(dict(visible=VISIBLE, pics=pics), h)
     os.replace(f + ".tmp", f)
