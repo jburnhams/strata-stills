@@ -19,6 +19,14 @@ Asked: many proposals were not level, and crop and level cannot be decided one a
 - `#/crops`: for each shape (camera's, 1:1, 4:5, 4:3, 16:9) five proposals or none, with an angle slider; then the preferred of those and the frame as taken. "Why" is hidden until asked.
 - A new round (`round2.json`, `answers.jsonl`); round 1 and its answers are left as they are. Nothing trains on answers.
 
+**HEIC photos are read (branch `claude/heic`)**
+iPhones save HEIC, which the app skipped. It is now a still like a JPEG (pillow-heif, through `strata-python[images]`).
+
+- Upright, 10-bit files brought to 8 bit, Display P3 converted to sRGB, camera and date read, EXIF carried into exports.
+- With a JPEG or other picture of the same name, that one is used. A Live Photo is a still. Raw + HEIC pairs as raw + JPEG does.
+- Originals are only read.
+- Not changed: Display P3 *JPEGs* are still not converted to sRGB (as before).
+
 **Pick a crop: a page of proposed crops (branch `claude/project-thread-xb5mbk`)**
 From the study of the person's own crops (docs/progress.md): one proposed crop is often wrong, one of five is usually close, so the person picks.
 

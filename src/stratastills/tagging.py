@@ -32,7 +32,7 @@ class TagError(RuntimeError):
 def camera_picture(raw, px=PX):
     """The camera's own rendering of a raw, upright, long side <= px (BGR): the JPEG beside it when there is one, else the raw's embedded
     preview; None if neither."""
-    for ext in (".JPG", ".jpg", ".JPEG", ".jpeg"):
+    for ext in (".JPG", ".jpg", ".JPEG", ".jpeg", ".HEIC", ".heic"):
         j = os.path.splitext(raw)[0] + ext
         if os.path.exists(j):
             try:

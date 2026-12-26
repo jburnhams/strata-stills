@@ -10,7 +10,7 @@ import threading
 import cv2
 import numpy as np
 
-from stratastills import detail, develop, images
+from stratastills import detail, develop, images, ingest
 from stratastills import projects as P
 
 FORMATS = ("jpeg", "tiff")
@@ -82,11 +82,11 @@ def _icc():
 
 
 def _exif_of(item):
-    """The EXIF block of the item's camera JPEG (orientation reset: the pixels are already upright), or None."""
+    """The EXIF block of the item's camera JPEG or HEIC (orientation reset: the pixels are already upright), or None."""
     from PIL import Image
 
     for v in item["variants"]:
-        if v["kind"] != "generated" and v["ext"] in (".jpg", ".jpeg"):
+        if v["kind"] != "generated" and v["ext"] in (".jpg", ".jpeg", *ingest.HEIF_EXTS):
             try:
                 with Image.open(v["path"]) as im:
                     ex = im.getexif()
