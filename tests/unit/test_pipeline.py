@@ -116,7 +116,7 @@ def test_key_depends_on_what_is_made_and_summary_reads_well():
         "a~x", "raw", PL.apply_options(b, dict(format="tiff", quality=80))
     )
     assert (
-        PL.summary(b) == "JPEG q90 · size auto · look auto5 · levelled · sharpened"
+        PL.summary(b) == "JPEG q90 · size auto · look auto5 · levelled · sharpened 2"
         and PL.summary(PL.apply_options(b, dict(quality="auto"))).startswith("JPEG auto quality")
         and "TIFF 16 bit" in PL.summary(PL.get_preset("archive")["stages"])
         and "2048 px" in PL.summary(PL.get_preset("web")["stages"])
@@ -175,6 +175,7 @@ def test_a_jpeg_is_not_sharpened_again_unless_asked(proj):
     auto = PL.generate(pid, iid, options=opts)
     assert "not sharpened: the source was already sharpened when it was made" in auto["steps"]
     assert "sharpened" not in auto["summary"]
+    assert "sharpened" not in PL.summary_for(pid, iid, None, PL.resolve(options=opts))
     asked = PL.generate(pid, iid, options=dict(opts, sharpen_amount=2.0))
     assert not asked["existing"] and "(amount 2)" in " ".join(asked["steps"]) and "sharpened 2" in asked["summary"]
 

@@ -836,7 +836,7 @@ def summary(stages):
         parts.append("levelled")
     if "sharpen" in d:
         a = d["sharpen"]["amount"]
-        parts.append("sharpened" if a == "auto" else f"sharpened {a:g}")
+        parts.append(f"sharpened {SHARPEN_AMOUNT if a == 'auto' else a:g}")
     if d["develop"]["highlight_contrast"] != develop.HIGHLIGHT_CONTRAST:
         parts.append(f"highlight contrast {d['develop']['highlight_contrast']:g}")
     if d["develop"].get("lens", "auto") == "off":
@@ -858,6 +858,13 @@ def _as_applied(stages, rec):
     if rec.get("sharpen_skipped"):
         stages = [s for s in stages if s["stage"] != "sharpen"]
     return [dict(s, variant=used["variant"]) if s["stage"] == "look" and used.get("instead_of") else s for s in stages]
+
+
+def summary_for(pid, iid, variant, stages):
+    """summary() of what will happen to this source: automatic sharpening is left out for one that will not get it."""
+    if is_rendered(source_variant(P.get_item(pid, iid), variant)):
+        stages = [s for s in stages if not (s["stage"] == "sharpen" and s["amount"] == "auto")]
+    return summary(stages)
 
 
 # ---- running ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
