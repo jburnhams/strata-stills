@@ -2,8 +2,8 @@
 
 `<arena dir>/round.json` starts one: {"name", "started": unix time, "candidates": [variant, ...], "max_votes", "visible",
 "items": [{"pic", "scene", "differs": {"a|b" (names sorted): mean CIELAB distance}, "tags": {...}}]}. Nothing old is
-removed: earlier votes, flags and pictures stay where they are; while a round exists the pair choice, the ratings and
-'best' read only its votes. Deleting the file goes back to the arena without rounds.
+removed: earlier votes, flags and pictures stay where they are; while a round exists the pair choice and the ratings
+read only its votes ('best' reads none: look.BEST). Deleting the file goes back to the arena without rounds.
 
 `crops-<name>.json` beside it (scripts/arena_round_crops.py), when there, replaces `differs` with how visibly a pair
 differs where it matters (faces and the areas that differ most, not only the whole frame), sets `visible`, and names the

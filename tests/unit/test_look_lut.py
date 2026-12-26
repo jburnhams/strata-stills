@@ -139,11 +139,11 @@ def test_new_weights_are_noticed_without_a_restart(bundle, tmp_path):
     assert b.lut_id() != first and b.lut()[1]["glob"] == 0.25
 
 
-def test_auto8_without_weights_is_refused_by_name_and_left_unapplied_when_they_go(bundle, tmp_path, monkeypatch):
+def test_auto8_without_weights_is_refused_by_name_and_auto5_stands_in_when_they_go(bundle, tmp_path, monkeypatch):
     stages = [dict(stage="develop"), dict(stage="look", variant="auto8"), dict(stage="encode")]
     with pytest.raises(PL.P.ProjectError, match="no weights"):
         PL.normalize(stages)
-    # the weights taken away between the settings being read and the stage running: the picture is left, and the record says why
+    # the weights taken away between the settings being read and the stage running: auto5 is made instead, and the record says why
     for name in ("preview", "exif", "clip_embedding", "faces", "feature_row"):
         monkeypatch.setattr(
             look,
@@ -160,13 +160,40 @@ def test_auto8_without_weights_is_refused_by_name_and_left_unapplied_when_they_g
     st.rgb = noise().astype(np.float32) / 255
     before = st.rgb.copy()
     PL.run_look(st, dict(variant="auto8"))
-    assert st.rec["look"]["applied"] is False and "no weights" in st.rec["look"]["reason"]
-    assert np.array_equal(st.rgb, before)
+    rec = st.rec["look"]
+    assert (
+        rec["applied"] and rec["variant"] == "auto5" and rec["instead_of"] == "auto8" and "no weights" in rec["reason"]
+    )
+    assert not np.array_equal(st.rgb, before) and "in place of auto8" in st.rec["steps"][-1]
+    # "best" settled on auto5 when the settings were read: the record says that too
+    st.rgb = before.copy()
+    PL.run_look(st, dict(variant="auto5", instead="auto8"))
+    assert st.rec["look"]["instead_of"] == "auto8" and "missing or unreadable" in st.rec["look"]["reason"]
+    stages = [dict(stage="look", variant="auto8", model="x")]
+    assert PL._as_applied(stages, st.rec) == [dict(stage="look", variant="auto5", model="x")]
 
 
-def test_best_does_not_take_auto8_without_the_arenas_votes(monkeypatch):
-    r = {"auto5": dict(rating=1600, votes=100), "auto8": dict(rating=1900, votes=look.MIN_VOTES - 1)}
-    monkeypatch.setattr(look, "ratings", lambda: r)
-    assert look.winner() == "auto5"
-    r["auto8"]["votes"] = look.MIN_VOTES
-    assert look.winner() == "auto8"
+def test_a_full_card_is_not_taken_for_bad_weights(bundle, monkeypatch):
+    for name, value in (("preview", noise()), ("exif", ({}, {})), ("clip_embedding", None), ("faces", [])):
+        monkeypatch.setattr(look, name, lambda *a, value=value: value)
+    monkeypatch.setattr(look, "feature_row", lambda *a: np.zeros(2, np.float32))
+    b = look.bundle()
+
+    def full():
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(b, "lut", full)
+    st = PL.State("p", "i", {}, {"path": "x.arw"}, lambda m: None)
+    st.rgb = noise().astype(np.float32) / 255
+    with pytest.raises(RuntimeError, match="out of memory"):
+        PL.run_look(st, dict(variant="auto8"))
+
+
+def test_unreadable_weights_count_as_missing(bundle, tmp_path, monkeypatch):
+    b = add_weights(bundle, tmp_path)
+
+    def refused(*a):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(b, "_fresh", refused)
+    assert b.lut_id() is None and look.best() == "auto5"

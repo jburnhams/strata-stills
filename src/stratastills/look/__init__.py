@@ -11,8 +11,8 @@ The versions (the arena's names), each applied to our neutral develop:
   auto5  auto1 with its colour from the network trained on our neutral -> the final, and the face anchor (the largest face moved toward the
          predicted face of the final)
   auto7  auto5, then face first (the main real face's skin toward the predicted skin)
-  auto8  auto5 without its face anchor, then one lookup table per picture from a larger network (look/lut.py). On trial: there only where its
-         weights are in the bundle, and `best` takes it only once the arena's votes put it first
+  auto8  auto5 without its face anchor, then one lookup table per picture from a larger network (look/lut.py). There only where its
+         weights are in the bundle. What `best` means (BEST), with auto5 where auto8 cannot be made
 auto2, auto3, auto4 and auto6 lost to auto5 in the arena and were retired on 2026-11-25 (RETIRED): a stage saved with one of them makes `best`.
 Faces and CLIP come from the strata-models service (roles faces, face-kind, image-embed); without it a picture gets no faces and NaN
 for the CLIP columns (the models were trained to cope with missing values), and the stage says so in what it did."""
@@ -33,9 +33,9 @@ from stratastills.look import lut as L
 VERSION = 1  # of the stage's code here; the bundle's manifest is part of version() too
 VARIANTS = ("auto1", "auto5", "auto7", "auto8")
 RETIRED = ("auto2", "auto3", "auto4", "auto6")
-DEFAULT = "best"  # the version the arena's votes rate highest now (`winner`)
-FALLBACK = "auto5"  # the winner when no version has enough votes to go by (the arena's leader on 2026-11-25)
-MIN_VOTES = 60  # a version with fewer current votes is not a winner, however high its rating: auto7 was `best` on 11 votes (range 1516-1899) over auto5 on 151
+DEFAULT = "best"  # what a stage asks for when nothing is chosen: `best()`
+BEST = "auto8"  # what "best" means: the person's decision (2026-12-26), not the arena's; no vote or round changes it
+FALLBACK = "auto5"  # "best" where BEST cannot be made (its weights missing or unreadable)
 RATINGS_TTL = 600.0
 PRIORITY = os.environ.get(
     "STRATASTILLS_LOOK_PRIORITY", "batch"
@@ -113,7 +113,10 @@ class Bundle:
                     h.update(hashlib.file_digest(f, "sha1").digest())
             return h.hexdigest()[:10]
 
-        return self._fresh("lut-id", L.FILES, load)
+        try:
+            return self._fresh("lut-id", L.FILES, load)
+        except OSError:  # there but unreadable: as if missing
+            return None
 
     def lut(self):
         """auto8's network and its skin step: (model, dict(models, glob, local))."""
@@ -147,32 +150,6 @@ class Bundle:
 
 _bundles = {}
 _ratings = {}
-_round = {}
-
-
-def round_choice():
-    """While the arena runs a round, what 'best' means: FALLBACK until the round has finished with a winner this app can make (no answer, a tie or a winner the app does not offer all keep FALLBACK, however far ahead a version is meanwhile). None without a round. Read at most every RATINGS_TTL seconds."""
-    import time
-
-    hit = _round.get("r")
-    if hit and time.monotonic() - hit[0] < RATINGS_TTL:
-        return hit[1]
-    out = None
-    try:
-        from stratastills import arena as AR
-        from stratastills import arena_round, arena_store, settings
-
-        rnd = arena_round.load(settings.arena_dir())
-        if rnd:
-            out = FALLBACK
-            st = arena_store.get()
-            won = arena_round.state(rnd, AR.current_votes(st.votes(), st.pool())).winner
-            if won in versions():
-                out = won
-    except Exception:  # an unreadable round or store: the fallback, never a guess from mixed votes
-        out = FALLBACK
-    _round["r"] = (time.monotonic(), out)
-    return out
 
 
 def ratings():
@@ -191,7 +168,7 @@ def ratings():
         retired = st.retired()
         votes = AR.current_votes(st.votes(), st.pool())
         rnd = arena_round.load(settings.arena_dir())
-        if rnd:  # a new round starts the ratings afresh: 'best' is FALLBACK until a version earns its votes in it
+        if rnd:  # a new round starts the ratings afresh
             votes = arena_round.votes_of(rnd, votes)
         bt = AR.bradley_terry(votes, retired)
         n = {}
@@ -218,13 +195,9 @@ def versions():
     return tuple(v for v in VARIANTS if v != "auto8" or lut_id())
 
 
-def winner():
-    """The auto version the arena rates highest now, of those with MIN_VOTES votes or more: what 'best' means. FALLBACK while it has fewer itself (a rebuild that changes the pictures takes a version's votes away: on 2026-11-25 auto5 went from 151 to 1 and auto1, hardly changed, kept 56), so nothing takes its place unmeasured."""
-    chosen = round_choice()
-    if chosen:
-        return chosen
-    r = {k: v for k, v in ratings().items() if v["votes"] >= MIN_VOTES}
-    return max(r, key=lambda k: r[k]["rating"]) if FALLBACK in r else FALLBACK
+def best():
+    """What "best" means here: BEST when it can be made, else FALLBACK."""
+    return BEST if BEST in versions() else FALLBACK
 
 
 def version():
