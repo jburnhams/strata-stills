@@ -368,8 +368,12 @@ def create_app():
             raise HTTPException(400, "choice is left, right, tie or skip")
         with arena_lock:  # checked and recorded in one step
             rnd = arena_rnd()
-            if rnd and arena_round.answered(rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]):
-                return dict(ok=True, skipped=True, votes=arena_counts()["votes"])  # answered on another screen: once only
+            if rnd and arena_round.answered(
+                rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]
+            ):
+                return dict(
+                    ok=True, skipped=True, votes=arena_counts()["votes"]
+                )  # answered on another screen: once only
             arena_store.get().add_vote(
                 dict(
                     pic=q["pic"],
