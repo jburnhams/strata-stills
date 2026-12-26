@@ -101,7 +101,9 @@ export default function ArenaPage() {
   const [votes, setVotes] = useState<number | null>(null), [failure, setFailure] = useState<string | null>(null)
   const busy = useRef(false), t0 = useRef(Date.now())
   const page = useRef<HTMLElement>(null), ratings = useRef<HTMLDivElement>(null)
-  const maxHeight = useFitFrames(LABEL, page, ratings)
+  const fitted = useFitFrames(LABEL, page, ratings)
+  // On a phone the two pictures are stacked: fitting both into one screen makes them too small to judge, so they take the full width and the page scrolls.
+  const maxHeight = window.innerWidth < 640 ? undefined : fitted
 
   // A new pair: its clock starts, its flags are clear, and the one after it is fetched now.
   useEffect(() => {

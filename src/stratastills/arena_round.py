@@ -10,6 +10,7 @@ import os
 
 from strata_python import versus
 
+EARLY = 20
 VISIBLE = 1.0  # mean CIELAB distance under which two versions look the same: never shown
 
 
@@ -72,7 +73,7 @@ def progress(rnd, pool, votes):
     st = state(rnd, votes)
     visible = rnd.get("visible", VISIBLE)
     pairs = [d for i in rnd["items"] for d in i["differs"].values()]
-    lines = [f"{st.votes} answers so far."]
+    lines = [f"{st.votes} answer{'' if st.votes == 1 else 's'} so far."]
     finished = st.finished
     if finished is None and next_pair(rnd, pool, votes, __import__("random").Random(0)) is None:
         finished = "out of pictures"
@@ -83,9 +84,9 @@ def progress(rnd, pool, votes):
     elif finished:
         lines.append(f"Finished without a clear answer ({finished}). {st.alive[0]} is ahead.")
     else:
-        if st.votes:
+        if st.votes >= EARLY:  # before that, who leads and how far to go are noise
             lines.append(f"{st.alive[0]} is ahead.")
-        if st.votes_left is not None:
+        if st.votes >= EARLY and st.votes_left is not None:
             lines.append(f"Roughly {max(10, round(st.votes_left, -1))} more answers to decide.")
     lines += [
         f"{name} is out: chosen {round(100 * o.share)}% of the time over {o.votes} answers, mostly beaten by {o.best}."
