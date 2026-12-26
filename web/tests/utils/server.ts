@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import type { ArenaAlert, BrowseAdd, BrowsePicture, FlaggedPicture, GenerateBody, GenerateResult, Item, Preset, Project, Rule, SourceSummary, Stage, Task } from '../../src/api'
+import type { ArenaAlert, BrowseAdd, BrowsePicture, CropsState, FlaggedPicture, GenerateBody, GenerateResult, Item, Preset, Project, Rule, SourceSummary, Stage, Task } from '../../src/api'
 
 export const project: Project = { id: 'demo', name: 'Demo', created: null, n_sources: 1, sources: [{ path: 'C:\\shoot' }] }
 export const sources: SourceSummary[] = [{ id: 'abcd1234', path: 'C:\\shoot', reachable: true, stills: 2, panos: 1, videos: 1 }]
@@ -42,7 +42,7 @@ export const task = <R,>(kind: string, state: Task['state'], more: Partial<Task<
 /** What the mock server remembers within a test (reset after each one). */
 const fresh = () => ({ fullres: { state: 'ready', text: '' } as { state: string; text: string }, exists: false, existingVariant: 'gen-abc123', checks: [] as GenerateBody[], generates: [] as GenerateBody[], saved: [] as unknown[], rules: [] as Rule[], applies: 0, statusCalls: 0,
   pairs: 0, votes: [] as unknown[], flags: [] as unknown[], unflags: [] as unknown[], undos: 0, statuses: [] as unknown[], decisions: [] as unknown[], scans: [] as string[], removed: [] as string[],
-  jobs: [] as Task[], cancels: [] as number[], retries: [] as number[], copies: [] as unknown[] })
+  picks: [] as { id: string; choice: unknown }[], jobs: [] as Task[], cancels: [] as number[], retries: [] as number[], copies: [] as unknown[] })
 export const mock = fresh()
 export const resetMock = () => { Object.assign(mock, fresh()) }
 
@@ -117,6 +117,17 @@ handlers.push(
   http.get('/api/browse/pictures', () => HttpResponse.json({ pictures: browsePics, checking: 0 })),
   http.get('/api/browse/thumb', () => new HttpResponse(null, { status: 404 })),
   http.post('/api/browse/add', async ({ request }) => { const b = await request.json() as BrowseAdd; browse.added.push(b); return HttpResponse.json({ project: b.project ?? 'picks', sources: b.folders?.length ?? 0, pictures: 1, unchanged: 0 }) }),
+)
+
+/** The crop round: two pictures, answered in turn; `mock.picks` holds what was sent. */
+export function cropsState(): CropsState {
+  const done = mock.picks.length
+  return { round: 'r1', done, total: 2, item: done < 2 ? { id: ['p1', 'p2'][done]!, width: 600, height: 400, boxes: [[0, 0, 0.5, 0.5], [0.5, 0.5, 1, 1]] } : null }
+}
+handlers.push(
+  http.get('/api/crops/next', () => HttpResponse.json(cropsState())),
+  http.post('/api/crops/pick', async ({ request }) => { mock.picks.push(await request.json() as { id: string; choice: unknown }); return HttpResponse.json(cropsState()) }),
+  http.post('/api/crops/undo', () => { if (!mock.picks.length) return HttpResponse.json({ detail: 'nothing to undo' }, { status: 404 }); mock.picks.pop(); return HttpResponse.json(cropsState()) }),
 )
 
 export const server = setupServer(...handlers)
