@@ -394,6 +394,7 @@ def run_develop(st, p):
 def run_look(st, p):
     """The person's learned look on the finished picture (stratastills.look): after resize and sharpen, as the arena's versions were made. Its inputs come from the camera's preview of this picture (features, faces) and the strata-models service (faces, CLIP); without a look bundle the picture is left as developed and the record says why."""
     from stratastills import gpu, look
+    from stratastills.look import guard
 
     if p["variant"] == "none":
         return
@@ -429,6 +430,8 @@ def run_look(st, p):
         st.rec["look"] = dict(applied=False, variant=variant, reason=str(e))
         st.rec["steps"].append(f"look {variant} not applied: {e}")
         return
+    if st.rec.get("input", {}).get("kind") == "rendered":  # already toned once: hold the look back (look/guard.py)
+        out, did["guard"] = guard.limit(neu, out)
     st.rgb = out[..., ::-1].astype(np.float32) / 255
     st.rec["look"] = dict(
         applied=True,
@@ -440,7 +443,7 @@ def run_look(st, p):
         **{
             k: v
             for k, v in did.items()
-            if k in ("transform", "chroma_scale", "cast", "sliders", "face_dL", "face_target", "face_shift_ab")
+            if k in ("transform", "chroma_scale", "cast", "sliders", "face_dL", "face_target", "face_shift_ab", "guard")
         },
     )
     st.rec["steps"].append(
@@ -779,6 +782,9 @@ def resolve(preset=None, options=None, stages=None):
     return apply_options(get_preset(preset or DEFAULT_PRESET)["stages"], options)
 
 
+GUARD = 1  # look/guard.py, part of a non-raw picture's key only: raws keep theirs
+
+
 def _keyed(s, rendered):
     """A stage's settings as they go into the key: what makes no difference to the picture is left out, and 'auto' sharpening of a raw is the number it stands for (the key it had before 'auto')."""
     out = {
@@ -789,6 +795,8 @@ def _keyed(s, rendered):
     }
     if s["stage"] == "sharpen" and s["amount"] == "auto" and not rendered:
         out["amount"] = SHARPEN_AMOUNT
+    if s["stage"] == "look" and rendered and s["variant"] != "none":
+        out["guard"] = GUARD
     return out
 
 

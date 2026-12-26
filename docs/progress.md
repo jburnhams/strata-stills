@@ -1,5 +1,9 @@
 # Progress log
 
+## 2026-12-26: guards on the look for non-raws
+
+59 pictures marked by the person, 47 non-raw: auto8 lost to the original or their edit on about 21 of 46 decided. No single measure separated lost from won well (best AUC 0.30 to 0.65): lost ones gained more top-end saturation and lost more contrast. So `look/guard.py` is deliberately mild and has six constants set by hand, tried on three quarters of the shoots (39 pictures): of 18 lost, 8 move toward the pick and 10 are not visibly changed; of 21 won, 15 are not visibly changed and 6 are. Measured on auto8 pictures made before sharpening was turned off for JPEGs. The real test is the next blind page.
+
 ## 2026-12-26: no second sharpening of JPEGs
 
 47 non-raw pictures (phones, compacts, TG-820), stages without the look, fine detail (mean absolute Laplacian) against the original resized to the output size, in the most textured fifth of 32 px tiles: off 0.95 to 1.07, amount 0.5 1.00 to 1.25, amount 2 1.03 to 1.97. Scaled-down pictures (to 0.49) are no softer with it off. A rule on measured sharpness was rejected: the soft ones (f50 about 0.04) are the ones the Wiener filter boosts most. So `auto` goes by the source: raw and DNG as before, anything else not sharpened. A merged DNG counts as raw. 100 % crops by eye: off matches the original; 2 draws rims on hair and patterns.

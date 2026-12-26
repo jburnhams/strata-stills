@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**The look is held back on JPEG, TIFF and PNG sources (branch `claude/jpeg-guards`)**
+Asked: old pictures often fail on too much processing (saturation, exposure); add guards.
+
+- `look/guard.py`: after the look, on an already processed source, less added saturation the more colourful it was, less lift the brighter it was, half the contrast change. A dull or dark picture keeps its lift. Raws are untouched.
+- Non-raw pictures get new keys; raws keep theirs.
+
 **A JPEG, TIFF or PNG is no longer sharpened again (branch `claude/gentle-sharpen`)**
 Found on the other-sources page: phone pictures were sharpened like a raw on top of the phone's own sharpening (grain in skies, rims round hair). On 47 non-raw pictures, no look: with the stage off, fine detail in textured parts stays at the original's level (ratio 0.95 to 1.07, scaled-down pictures included); at amount 2 it was 1.03 to 1.97, most on soft pictures.
 
