@@ -36,3 +36,9 @@ def test_what_was_never_shown_can_neither_pass_nor_fail():
 
 def test_shoots_are_split_whole():
     assert R.part("/x/shoot/1.ARW") == R.part("/x/shoot/2.ARW")
+
+
+def test_a_comparison_with_missing_pictures_or_nothing_to_check_fails(tmp_path):
+    missing = [dict(id="a", source="s", raw="/x/shoot/1.ARW", win="a", bad=[], shown={})]
+    for judgements in (missing, []):
+        assert R.compare(str(tmp_path), judgements, "today", "today", "all") == 1

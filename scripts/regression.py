@@ -191,7 +191,11 @@ def compare(folder, judged, base, name, which):
         print("\n".join(listed))
         print("median change of those listed:", {k: round(float(np.median(v)), 2) for k, v in deltas.items()})
     bad = table["all", "keep", "worse"]
-    print(f"{'FAIL' if bad else 'PASS'}: {bad} kept judgements moved visibly away from the picked picture")
+    checked = sum(n for (k, g, _), n in table.items() if k == "all" and g == "keep")
+    if skipped or not checked:  # a picture that could not be compared must not read as one that was fine
+        print(f"FAIL: incomplete, {skipped} judgements could not be compared and {checked} kept ones were checked")
+        return 1
+    print(f"{'FAIL' if bad else 'PASS'}: {bad} of {checked} kept judgements moved visibly away from the picked picture")
     return 1 if bad else 0
 
 
