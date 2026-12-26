@@ -20,7 +20,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from stratastills import images, nsfw
+from stratastills import images, look, nsfw
+from stratastills.look import face_first as FF
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 for a in ("raws", "finals", "yardstick", "used", "pool", "out"):
@@ -28,6 +29,12 @@ for a in ("raws", "finals", "yardstick", "used", "pool", "out"):
 ap.add_argument("--edited", type=int, default=120)
 ap.add_argument("--unedited", type=int, default=55)
 ap.add_argument("--since", default="2025-07-01", help="never-edited photos only from this date on")
+ap.add_argument(
+    "--add-faces",
+    type=int,
+    default=0,
+    help="add this many pictures with a real usable face to --out's chosen.json (scenes not in it yet)",
+)
 args = ap.parse_args()
 Y, M, OUT = args.yardstick, args.used, args.out
 EDITED, UNEDITED, SINCE = args.edited, args.unedited, args.since
@@ -103,6 +110,7 @@ def light(x):
 
 
 dropped = collections.Counter()
+need_face = False
 
 
 def pick(cands, want, per_shoot):
@@ -132,6 +140,8 @@ def pick(cands, want, per_shoot):
             cv2.imwrite(f, pv)
             if nsfw.flagged(f):
                 why = "nudity filter"
+            elif need_face and (FF.main_face(look.faces(pv)) or {}).get("lm") is None:
+                why = "no usable face"
         if why:
             dropped[why] += 1
             continue
@@ -233,9 +243,20 @@ print(
     flush=True,
 )
 print("never-edited cameras", collections.Counter(c["camera"] for c in un), flush=True)
-chosen = pick(un, UNEDITED, 8)
-print("never edited chosen", len(chosen), flush=True)
-chosen += pick(edited, EDITED, 3)
+if args.add_faces:
+    # the face step changes nothing on a picture without a face, so those two versions need more pictures with one
+    chosen = json.load(open(OUT + "/chosen.json"))
+    have = {c["raw"] for c in chosen}
+    taken = {c["scene"] for c in un + edited if c["raw"] in have}
+    rest = [c for c in un + edited if c["raw"] not in have and c["scene"] not in taken]
+    need_face = True
+    more = pick(rest, args.add_faces, 12)
+    print("added with a face", len(more), flush=True)
+    chosen += more
+else:
+    chosen = pick(un, UNEDITED, 8)
+    print("never edited chosen", len(chosen), flush=True)
+    chosen += pick(edited, EDITED, 3)
 json.dump(chosen, open(OUT + "/chosen.json", "w"), indent=1)
 os.path.exists(OUT + "/check.jpg") and os.remove(OUT + "/check.jpg")
 print(len(chosen), "dropped", dict(dropped))

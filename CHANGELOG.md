@@ -7,7 +7,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **Arena rounds that choose their pairs and stop when the answer is known (branch `claude/arena-rounds`)**
 Asked: reset the arena with new photos and have it choose pairs as it goes, to reach a conclusion as soon as possible.
 
-- **new** `src/stratastills/arena_round.py`: a round (`<arena>/round.json`) of new pictures and candidates, raced by `strata_python.versus` (needs strata-python 1.4). While it exists the pair choice, the ratings and 'best' read only its votes; older votes, flags and pictures stay (`/api/arena/ratings?all=true`). No database change.
+- **new** `src/stratastills/arena_round.py`: a round (`<arena>/round.json`) of new pictures and candidates, raced by `strata_python.versus` (needs strata-python 1.4). While it exists the pair choice and the ratings read only its votes, and 'best' stays auto5 until the round finishes with a winner the app offers; it stops at 500 answers and says what was settled; older votes, flags and pictures stay (`/api/arena/ratings?all=true`). No database change.
 - `server/app.py`, `arena_store.py`, `db/store.py`, `look/__init__.py`, the Arena page: progress in plain words, Same in place of Equal, pictures retried when they fail to load.
 - **new** `scripts/arena_round_choose.py`, `arena_round_render.py`, `arena_new_round.py`: choose the photos before any version is looked at, render auto5, auto7, auto8 and auto8's table without its face step ("lut", arena only), and start the round (adds rows only).
 

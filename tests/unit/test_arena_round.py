@@ -8,7 +8,9 @@ import sys
 
 from fastapi.testclient import TestClient
 
+from stratastills import arena as AR
 from stratastills import arena_round as R
+from stratastills import look
 from stratastills.server.app import create_app
 
 
@@ -104,3 +106,43 @@ def test_a_new_round_only_adds_to_the_pool(tmp_path, monkeypatch):
     now = R.load(str(arena))
     assert now["name"] == "3" and [i["pic"] for i in now["items"]] == ["n1"]
     assert (arena / "round-2.json").exists() and (arena / "votes.jsonl").read_text().count("\n") == 1
+
+
+def test_best_stays_auto5_until_the_round_has_a_winner_the_app_offers(tmp_path, monkeypatch):
+    for winner, names, best in (("auto8", ("auto5", "auto8"), "auto8"), ("lut", ("auto5", "lut"), "auto5")):
+        arena = tmp_path / winner / "arena"
+        make(arena, names=names, pics=80)
+        monkeypatch.setenv("STRATASTILLS_ARENA", str(arena))
+        monkeypatch.setattr(look, "versions", lambda: ("auto5", "auto8"))
+        rnd = R.load(str(arena))
+
+        def vote(k, winner=winner, rnd=rnd, arena=arena):
+            a, b = rnd["candidates"]
+            v = dict(pic=f"p{k}", a=a, b=b, winner="a" if a == winner else "b", t=3.0 + k, ms=1)
+            with open(arena / "votes.jsonl", "a") as f:
+                f.write(json.dumps(v) + "\n")
+
+        def best_now():
+            look._round.clear()
+            return look.winner()
+
+        vote(0)
+        vote(1)
+        assert best_now() == "auto5"  # ahead, but nothing is decided
+        for k in range(2, 70):
+            vote(k)
+        assert R.state(R.load(str(arena)), AR.load_votes(str(arena / "votes.jsonl"))).winner == winner
+        assert best_now() == best
+        look._round.clear()
+
+
+def test_the_end_says_what_was_settled(tmp_path):
+    arena = tmp_path / "arena"
+    pool = make(arena, names=("auto5", "auto7", "auto8"), pics=30)
+    rnd = R.load(str(arena))
+    for i in rnd["items"]:
+        i["differs"] = {"auto5|auto8": 6.0, "auto7|auto8": 6.0}
+    votes = [dict(pic=f"p{k}", a="auto7", b="auto8", winner="tie", t=3.0 + k, ms=1) for k in range(1, 6)]
+    said = R.progress(dict(rnd, max_votes=5), pool, votes)
+    assert said["finished"] == "out of votes"
+    assert "auto5, auto7 and auto8 could not be told apart (the round reached its limit" in said["lines"][1]

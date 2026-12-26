@@ -147,6 +147,32 @@ class Bundle:
 
 _bundles = {}
 _ratings = {}
+_round = {}
+
+
+def round_choice():
+    """While the arena runs a round, what 'best' means: FALLBACK until the round has finished with a winner this app can make (no answer, a tie or a winner the app does not offer all keep FALLBACK, however far ahead a version is meanwhile). None without a round. Read at most every RATINGS_TTL seconds."""
+    import time
+
+    hit = _round.get("r")
+    if hit and time.monotonic() - hit[0] < RATINGS_TTL:
+        return hit[1]
+    out = None
+    try:
+        from stratastills import arena as AR
+        from stratastills import arena_round, arena_store, settings
+
+        rnd = arena_round.load(settings.arena_dir())
+        if rnd:
+            out = FALLBACK
+            st = arena_store.get()
+            won = arena_round.state(rnd, AR.current_votes(st.votes(), st.pool())).winner
+            if won in versions():
+                out = won
+    except Exception:  # an unreadable round or store: the fallback, never a guess from mixed votes
+        out = FALLBACK
+    _round["r"] = (time.monotonic(), out)
+    return out
 
 
 def ratings():
@@ -194,6 +220,9 @@ def versions():
 
 def winner():
     """The auto version the arena rates highest now, of those with MIN_VOTES votes or more: what 'best' means. FALLBACK while it has fewer itself (a rebuild that changes the pictures takes a version's votes away: on 2026-11-25 auto5 went from 151 to 1 and auto1, hardly changed, kept 56), so nothing takes its place unmeasured."""
+    chosen = round_choice()
+    if chosen:
+        return chosen
     r = {k: v for k, v in ratings().items() if v["votes"] >= MIN_VOTES}
     return max(r, key=lambda k: r[k]["rating"]) if FALLBACK in r else FALLBACK
 

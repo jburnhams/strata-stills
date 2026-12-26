@@ -68,6 +68,11 @@ def next_pair(rnd, pool, votes, rng, blocked=(), skipped=()):
     return versus.next_pair(state(rnd, votes), shown, casts(rnd, votes), rng, visible=rnd.get("visible", VISIBLE))
 
 
+def _listed(names):
+    names = sorted(names)
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
 def progress(rnd, pool, votes):
     """Where the round stands, in the words the page shows."""
     st = state(rnd, votes)
@@ -79,10 +84,14 @@ def progress(rnd, pool, votes):
         finished = "out of pictures"
     if finished == "winner":
         lines.append(f"Finished: {st.winner} is preferred.")
-    elif finished == "no difference":
-        lines.append(f"Finished: no difference that matters between {' and '.join(st.alive)}.")
     elif finished:
-        lines.append(f"Finished without a clear answer ({finished}). {st.alive[0]} is ahead.")
+        why = {
+            "no difference": "there is no difference that matters between them",
+            "out of votes": "the round reached its limit of answers",
+            "out of pictures": "no unseen pictures are left to tell them apart",
+        }[finished]
+        settled = f"{_listed(list(st.out))} {'is' if len(st.out) == 1 else 'are'} out; " if st.out else ""
+        lines.append(f"Finished: {settled}{_listed(st.alive)} could not be told apart ({why}).")
     else:
         if st.votes >= EARLY:  # before that, who leads and how far to go are noise
             lines.append(f"{st.alive[0]} is ahead.")

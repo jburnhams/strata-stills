@@ -32,7 +32,7 @@ def build(chosen, rendered, name, started):
         tags = {k: c[k] for k in TAGS if k in c}
         items.append(dict(pic=c["pic"], scene=c["scene"], differs=got["differs"], tags=dict(tags, face=got["face"])))
     candidates = sorted({v for vs in pool.values() for v in vs})
-    return pool, dict(name=name, started=started, candidates=candidates, max_votes=1500, items=items)
+    return pool, dict(name=name, started=started, candidates=candidates, max_votes=500, items=items)
 
 
 def main():
