@@ -133,6 +133,14 @@ def test_answers_from_when_every_shape_was_asked_still_count(round_dir):
     assert (s["done"], s["item"]["id"]) == (1, "b")
 
 
+@pytest.mark.parametrize("choice", ["leave", "skip"])
+def test_a_picture_can_be_left_or_skipped_without_a_winner(round_dir, choice):
+    crops_round.pick(round_dir, "r1", "a", None, choice)
+    [a] = crops_round.answers(round_dir, "r1")
+    assert (a["choice"], "box" in a) == (choice, False)
+    assert crops_round.state(round_dir)["item"]["id"] == "b"
+
+
 def test_bad_answers_are_refused(round_dir):
     box = [0.3, 0.3, 0.7, 0.7]
     for args, error in (
