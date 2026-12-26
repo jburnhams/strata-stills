@@ -24,6 +24,17 @@ describe('the arena', () => {
     await pair()
     const close = within(screen.getByRole('region', { name: 'Close-ups' }))
     expect(close.getByRole('img', { name: 'Right, Face 2' })).toHaveAttribute('src', '/arena/img/c/right/1')
+    // Each side's close-ups are that side's own, under its picture: a swap would mislead the vote.
+    for (const [side, name] of [['left', 'Left'], ['right', 'Right']] as const) {
+      for (const [i, box] of [[0, 'Face'], [1, 'Face 2'], [2, 'Area']] as const) {
+        const img = close.getByRole('img', { name: `${name}, ${box}` })
+        expect(img).toHaveAttribute('src', `/arena/img/c/${side}/${i}`)
+        expect(img.closest('section > div')).toBe(close.getAllByRole('img')[side === 'left' ? 0 : 3].closest('section > div'))
+      }
+    }
+    const columns = screen.getByRole('region', { name: 'Close-ups' }).children
+    expect(columns[0]).toContainElement(close.getByRole('img', { name: 'Left, Area' }))
+    expect(columns[1]).toContainElement(close.getByRole('img', { name: 'Right, Area' }))
     const area = close.getByRole('button', { name: 'Compare Area larger, from the left' })
     await userEvent.hover(area)
     await userEvent.unhover(area)
