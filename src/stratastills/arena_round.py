@@ -59,6 +59,11 @@ def casts(rnd, votes):
     return [versus.Cast(v["pic"], v["a"], v["b"], v["winner"]) for v in votes_of(rnd, votes)]
 
 
+def answered(rnd, votes, pic, a, b):
+    """Whether the round already has an answer about this pair of versions of this picture."""
+    return any(v["pic"] == pic and {v["a"], v["b"]} == {a, b} for v in votes_of(rnd, votes))
+
+
 def state(rnd, votes):
     return versus.state(rnd["candidates"], casts(rnd, votes), max_votes=rnd.get("max_votes"))
 

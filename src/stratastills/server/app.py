@@ -151,6 +151,9 @@ class BrowseAddIn(BaseModel):
     pictures: dict[str, list[str]] = {}
 
 
+ON_SCREEN = 600  # seconds an unanswered arena pair is taken to be on somebody's screen
+
+
 def create_app():
     # strata-python's skeleton: /api/docs, GET /api/health ({ok, version, commit}) and GET/PUT /api/settings (settings.SETTINGS: a bad key or value is a 400 and changes nothing).
     commit = web.source_commit(__file__)
@@ -282,8 +285,11 @@ def create_app():
         current = AR.current_votes(arena_votes(), pool)
         if rnd and not (want or set_name):  # ?set= and ?want= ask for particular pictures: the plain picker
             blocked = AR.open_alerts(arena_alert_events())
-            with arena_lock:  # the pair on screen is not also the next one, fetched while it is judged
-                asked = {(q["pic"], *sorted((q["a"], q["b"]))) for q in list(pending.values())[-1:]}
+            with (
+                arena_lock
+            ):  # a pair on a screen (this one, or another device) is not handed out again while it may be judged
+                since = time.time() - ON_SCREEN
+                asked = {(q["pic"], *sorted((q["a"], q["b"]))) for q in pending.values() if q["t0"] > since}
             pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped | asked)
             if not pick:
                 pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
@@ -360,6 +366,9 @@ def create_app():
             )  # a pair with an open alert is not a vote: one of its pictures is wrong
         if body.choice not in ("left", "right", "tie"):
             raise HTTPException(400, "choice is left, right, tie or skip")
+        rnd = arena_rnd()
+        if rnd and arena_round.answered(rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]):
+            return dict(ok=True, skipped=True, votes=arena_counts()["votes"])  # answered on another screen: once only
         arena_store.get().add_vote(
             dict(
                 pic=q["pic"],

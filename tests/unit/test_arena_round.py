@@ -254,3 +254,23 @@ def test_adding_pictures_to_a_round_keeps_its_start_and_votes(tmp_path, monkeypa
     assert client.get("/api/arena/round").json()["round"]["votes"] == 1
     assert list(arena.glob("round-2.before-add-*.json"))
     assert json.loads((arena / "pool.json").read_text())["p0"]["auto5"]["file"] == "img/p0-auto5.jpg"  # not replaced
+
+
+def test_pairs_on_any_screen_are_not_handed_out_and_one_answered_elsewhere_counts_once(tmp_path, monkeypatch):
+    arena = tmp_path / "arena"
+    make(arena, pics=4)
+    monkeypatch.setenv("STRATASTILLS_ARENA", str(arena))
+    client = TestClient(create_app())
+
+    def shown():
+        p = client.get("/api/arena/next").json()
+        return p["token"], client.get("/arena/" + p["left"]).content.decode().split("-")[1]
+
+    got = [shown() for _ in range(3)]  # p0 differs too little: three pictures, three screens
+    assert len({pic for _, pic in got}) == 3
+    token, pic = shown()  # nothing else is left: one of them again
+    first = next(t for t, p in got if p == pic)
+    assert client.post("/api/arena/vote", json=dict(token=first, choice="tie")).json()["votes"] == 1
+    again = client.post("/api/arena/vote", json=dict(token=token, choice="left")).json()
+    assert again["skipped"] and again["votes"] == 1
+    assert client.get("/api/arena/round").json()["round"]["votes"] == 1
