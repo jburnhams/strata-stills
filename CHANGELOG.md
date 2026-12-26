@@ -17,6 +17,14 @@ Found on the other-sources page: phone pictures were sharpened like a raw on top
 - Raws keep their keys and pixels. Non-raw sources get new keys, so a rule or "Generate" makes a new picture beside the old one.
 - The `web` preset (2048 px, amount 1) is unchanged.
 
+**Pick a crop: a page of proposed crops (branch `claude/project-thread-xb5mbk`)**
+From the study of the person's own crops (docs/progress.md): one proposed crop is often wrong, one of five is usually close, so the person picks.
+
+- `#/crops`: the frame as taken and five proposals; tap one, or leave it, none right, skip, undo. Works on a phone; keys 1-5, 0, n, s, z.
+- `crops.py` (candidate boxes, what each keeps, five different ones) and `crops_round.py` (round and answers in private files under `settings.crops_dir()`, default `out/crops`; no database).
+- `scripts/crop_round.py` trains a ranker on the person's Lightroom crops and makes a round from shoots it did not train on; pictures the nudity filter holds back are left out.
+- Answers train nothing.
+
 **The face step is several times quicker (branch `claude/face-step-speed`)**
 Asked: with auto8 the default, make it faster. auto8 and auto7 spent their extra seconds on a face moving the whole frame through CIELAB twice and blurring a mask the size of the picture.
 

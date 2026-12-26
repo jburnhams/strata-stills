@@ -91,7 +91,16 @@ const qi = (id: string, item: string) => q(id) + '&item=' + encodeURIComponent(i
 const req = <T,>(url: string, init?: RequestInit): Promise<T> => fetchJson<T>(withBase(url), init)
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
+/** A box of a picture as fractions: left, top, right, bottom. */
+export type CropBox = [number, number, number, number]
+/** A box's number as shown, or: keep the frame, no proposal is right, pass over. */
+export type CropChoice = number | 'leave' | 'none' | 'skip'
+export type CropsState = { round: string | null; done: number; total: number; item: { id: string; width: number; height: number; boxes: CropBox[] } | null }
+
 export const api = {
+  cropsNext: () => req<CropsState>('/api/crops/next'),
+  cropsPick: (round: string, id: string, choice: CropChoice, ms: number) => req<CropsState>('/api/crops/pick', send('POST', { round, id, choice, ms })),
+  cropsUndo: () => req<CropsState>('/api/crops/undo', { method: 'POST' }),
   arenaNext: (query: string) => req<ArenaPair>('/api/arena/next' + query),
   vote: (token: string, choice: ArenaChoice, ms: number) => req<{ ok: boolean; votes?: number; skipped?: boolean }>('/api/arena/vote', send('POST', { token, choice, ms })),
   undoVote: () => req<{ undone: unknown; votes: number }>('/api/arena/undo', { method: 'POST' }),
@@ -170,3 +179,6 @@ export const generatedFileUrl = (id: string, item: string, variant: string) => w
 /** The value of one setting of a stage list (what the Advanced panel shows for the pipeline that will run). */
 export const stageValue = (stages: Stage[] | undefined, stage: string, key: string) => stages?.find(s => s.stage === stage)?.[key]
 export const hasStage = (stages: Stage[] | undefined, stage: string) => !!stages?.some(s => s.stage === stage)
+
+/** The whole frame of a picture of the crop round. */
+export const cropsImageUrl = (id: string) => withBase('/api/crops/image/' + encodeURIComponent(id))

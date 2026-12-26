@@ -801,8 +801,8 @@ def _keyed(s, rendered):
 
 
 def is_rendered(variant):
-    """Whether a source variant is an already processed picture (JPEG, TIFF, PNG) rather than a raw (a DNG included)."""
-    return variant["kind"] != "raw"
+    """Whether a source variant is an already processed picture (JPEG, TIFF, PNG) rather than a raw (a DNG included, also one made by an editor: its variant kind is 'derived')."""
+    return not images.is_camera_raw(variant["path"])
 
 
 def stage_key(iid, variant_id, stages, rendered=False):

@@ -8,6 +8,18 @@
 
 47 non-raw pictures (phones, compacts, TG-820), stages without the look, fine detail (mean absolute Laplacian) against the original resized to the output size, in the most textured fifth of 32 px tiles: off 0.95 to 1.07, amount 0.5 1.00 to 1.25, amount 2 1.03 to 1.97. Scaled-down pictures (to 0.49) are no softer with it off. A rule on measured sharpness was rejected: the soft ones (f50 about 0.04) are the ones the Wiener filter boosts most. So `auto` goes by the source: raw and DNG as before, anything else not sharpened. A merged DNG counts as raw. 100 % crops by eye: off matches the original; 2 draws rims on hair and patterns.
 
+## 2026-12-26: learning level and crop from the person's edits
+
+Measured on the settings of the finished exports, turned upright. Scripts of the study are private (they sit with the pictures).
+
+- About six in ten have a real crop and four in ten are turned (median about 1 degree). Most crops keep the sensor's shape; 1:1 and 4:3 are next. Perspective correction and Upright are rarely used.
+- **Levelling cannot be told from the picture.** `transforms.estimate_level`, a model on line-angle histograms trained on the person's angles, and GeoCalib (a learned gravity estimator) each left pictures no nearer the person's angle than not turning them. The existing level rule, applied to hand-held camera pictures, turns few and helps none. Do not auto-level on this evidence.
+- **Composition, against random boxes of the same size:** no pull towards thirds; less headroom (eyes higher); edges kept off knees, ankles, wrists and elbows; the main face kept whole.
+- **A ranker over candidate boxes** (faces and edge detail; shoots held out; the person's own angle and shape given) puts its first choice within IoU 0.8 of theirs about as often as or a little more often than not cropping (60 % against 55 %), and one of five different choices 83 % of the time. Faces help; detail alone does not. Hard crops stay hard (21 % / 56 %).
+- **Whether they crop at all** is weakly predictable (AUC about 0.7).
+- So: offer proposals, do not crop automatically. `#/crops` (`crops.py`, `scripts/crop_round.py`) does that. Without their angle, as a new picture has it, one of five was within IoU 0.8 on 74 % of 241 held-out crops with the picture's own shape and 73 % with 4:3 and square offered too.
+- Not tried: FrameLite (a small cropping model); bodies and objects at run time (no detector in the app).
+
 ## 2026-12-26: auto8 becomes `best` on the person's say
 
 What it rests on, none of it conclusive: round 2 level at 112 answers; 41 hard-light pictures, 28 answered, auto5 bad on 6 and auto8 bad on 2, never both; held out, the table 6.31 against auto5's 6.83 mean dE2000 (6.39 against 6.89 on faces). If auto8 turns out worse in use, `look.BEST` is the one line to change back.

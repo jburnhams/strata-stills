@@ -30,6 +30,7 @@ from stratastills import (
     arena_round,
     arena_store,
     browser,
+    crops_round,
     flags_store,
     ingest,
     nsfw,
@@ -151,6 +152,13 @@ class BrowseAddIn(BaseModel):
     pictures: dict[str, list[str]] = {}
 
 
+class CropIn(BaseModel):
+    round: str
+    id: str
+    choice: int | str
+    ms: int = 0
+
+
 ON_SCREEN = 600  # seconds an unanswered arena pair is taken to be on somebody's screen
 
 
@@ -265,6 +273,39 @@ def create_app():
 
     def arena_alert_events():
         return arena_store.get().alert_events()  # files or the database (arena_store.py)
+
+    @app.get("/crops")
+    def crops_slash():
+        return RedirectResponse("/crops/")
+
+    @app.get("/crops/", response_class=HTMLResponse)
+    def crops_page():
+        return app_page("crops", "Pick a crop")
+
+    @app.get("/api/crops/next")
+    def crops_next():
+        return crops_round.state(settings.crops_dir())
+
+    @app.get("/api/crops/image/{item}")
+    def crops_image(item: str):
+        f = crops_round.picture(settings.crops_dir(), item)
+        if not f:
+            raise HTTPException(404, "no picture")
+        return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+    @app.post("/api/crops/pick")
+    def crops_pick(body: CropIn):
+        try:
+            crops_round.pick(settings.crops_dir(), body.round, body.id, body.choice, body.ms)
+        except KeyError as e:
+            raise HTTPException(404, e.args[0])
+        return crops_round.state(settings.crops_dir())
+
+    @app.post("/api/crops/undo")
+    def crops_undo():
+        if not crops_round.undo(settings.crops_dir()):
+            raise HTTPException(404, "nothing to undo")
+        return crops_round.state(settings.crops_dir())
 
     @app.get("/arena")
     def arena_slash():

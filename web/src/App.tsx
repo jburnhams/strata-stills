@@ -10,6 +10,7 @@ const nav = [
   { to: href.browse(), label: 'Browser' },
   { to: href.arena(), label: 'Arena' },
   { to: href.alerts(), label: 'Arena flags' },
+  { to: href.crops(), label: 'Crops' },
   { to: href.flagged(), label: 'Flagged pictures' },
   { to: href.jobs(), label: 'Jobs' },
 ]
