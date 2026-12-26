@@ -20,6 +20,11 @@ Found on the other-sources page: phone pictures were sharpened like a raw on top
 - Raws keep their keys and pixels. Non-raw sources get new keys, so a rule or "Generate" makes a new picture beside the old one.
 - The `web` preset (2048 px, amount 1) is unchanged.
 
+**Crop picking: one question a picture (branch `claude/project-thread-xb5mbk`)**
+Asked: every shape for every picture is a lot of rating.
+
+- `#/crops` asks one thing of each picture, turning round the shapes and a comparison of the ranker's firsts; "Other shapes" asks them all. Answers say which question it was; those already given still count.
+
 **Crop proposals: angle and crop together, best of each shape (branch `claude/project-thread-xb5mbk`)**
 Asked: many proposals were not level, and crop and level cannot be decided one after the other; for a wanted shape what is the best crop, and which shape is best.
 

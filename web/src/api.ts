@@ -97,7 +97,8 @@ export type CropBox = [number, number, number, number]
 export type CropChoice = number | string
 export interface CropProposal { angle: number; box: CropBox; why: string[] }
 export interface CropRatio { name: string; proposals: CropProposal[]; answer: { choice: 'box' | 'none'; angle?: number; box?: CropBox } | null }
-export type CropsState = { round: string | null; done: number; total: number; item: { id: string; width: number; height: number; ratios: CropRatio[] } | null }
+export type CropAsk = 'shape' | 'compare' | 'full'
+export type CropsState = { round: string | null; done: number; total: number; undo: boolean; item: { id: string; width: number; height: number; ask: CropAsk; ratios: CropRatio[] } | null }
 /** With `ratio`, the answer for that shape; without, the preference between the shapes. */
 export interface CropPick { round: string; id: string; choice: CropChoice; ms: number; ratio?: string; angle?: number; box?: CropBox }
 

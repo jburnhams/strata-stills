@@ -23,7 +23,7 @@ A version asked for by name (auto5, auto8) is left whole, as the arena shows it.
 - **The ranker** now orders angle and box together, on `composition.py`'s rules. On 186 edits from shoots it never saw, with their shape given: first choice close to theirs (IoU 0.8, within 1 degree) 44 %, one of five 67 %, the frame as taken 38 %.
 - **The angle is still not learnt.** The first choice's angle is out by 0.85 degrees on average, not turning by 0.85; on the pictures they turned, 1.7 against 1.8. GeoCalib is worth trying only where it is sure (about a third of pictures, where it is nearer than not turning on turned ones); unsure it is far out. So the page lets the angle be nudged.
 - **The named rules carry little.** Shuffling size and position among a picture's candidates costs most of what the ranker knows; the angle a little; no composition rule more than about 0.01 of 0.59. They are either not how the choice is made or measured too crudely.
-- `#/crops` asks for the best of each shape, then the preferred one, recorded apart. Nothing trains on the answers.
+- `#/crops` first asked for the best of each shape, then the preferred one; that was too much rating, and it now asks one of those a picture, the rest on request. Nothing trains on the answers.
 
 ## 2026-12-26: learning level and crop from the person's edits
 
