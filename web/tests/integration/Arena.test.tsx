@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -6,6 +6,7 @@ import { format } from 'strata-react'
 import { open } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { images } from '../utils/images'
+import { loaded } from '../../src/components/ArenaPage'
 
 const pair = async () => within(await screen.findByRole('region', { name: 'Two versions of one picture' }))
 
@@ -42,7 +43,7 @@ describe('the arena', () => {
     expect(await screen.findByText(/^7\svotes,\s3\spictures$/)).toBeInTheDocument()
   })
 
-  it('answers from the keyboard: arrows, down or E for equal, S to skip', async () => {
+  it('answers from the keyboard: arrows, down or E for same, S to skip', async () => {
     open('/arena')
     await pair()
     for (const [key, choice] of [['{ArrowRight}', 'right'], ['{ArrowDown}', 'tie'], ['e', 'tie'], ['s', 'skip'], ['{ArrowLeft}', 'left']] as const) {
@@ -52,13 +53,13 @@ describe('the arena', () => {
       expect(mock.votes[n]).toMatchObject({ choice })
       await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', `/arena/img/tok${n + 2}/left`))
     }
-    expect(screen.getByLabelText('Keyboard shortcuts')).toHaveTextContent(/Left is better.*Right is better.*Equal.*Skip.*Undo last vote.*Flag left.*Flag right/)
+    expect(screen.getByLabelText('Keyboard shortcuts')).toHaveTextContent(/Left is better.*Right is better.*Same.*Skip.*Undo last vote.*Flag left.*Flag right/)
   })
 
   it('answers the other buttons too', async () => {
     open('/arena')
     await pair()
-    await userEvent.click(screen.getByRole('button', { name: 'Equal' })); await waitFor(() => expect(mock.votes).toHaveLength(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Same' })); await waitFor(() => expect(mock.votes).toHaveLength(1))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', '/arena/img/tok2/left'))
     await userEvent.click(screen.getByRole('button', { name: 'Right is better' })); await waitFor(() => expect(mock.votes).toHaveLength(2))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', '/arena/img/tok3/left'))
@@ -174,5 +175,40 @@ describe('the arena', () => {
     open('/arena')
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Arena flags' })).toHaveAttribute('href', '/alerts')
+  })
+})
+
+describe('a round of the arena', () => {
+  it('says where the round stands, and nothing when there is no round', async () => {
+    server.use(http.get('/api/arena/round', () => HttpResponse.json({ round: { name: '2', finished: null, winner: null, votes: 4, lines: ['4 answers so far.', 'auto8 is ahead.'] } })))
+    open('/arena')
+    const box = within(await screen.findByRole('region', { name: 'This round' }))
+    expect(box.getByText('auto8 is ahead.')).toBeInTheDocument()
+  })
+})
+
+describe('a picture that fails to load', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+  /** An Image that fails its first `failures` loads, and records each try. */
+  function flaky(failures: number) {
+    const tries: string[] = []
+    vi.stubGlobal('Image', class {
+      onload = () => {}
+      onerror = () => {}
+      set src(v: string) { if (v === '/x') tries.push(v); setTimeout(() => (tries.length > failures ? this.onload() : this.onerror())) }
+    })
+    vi.useFakeTimers()
+    return tries
+  }
+
+  it('is asked for again, and given up on after three tries', async () => {
+    for (const [failures, asked] of [[1, 2], [9, 3]] as const) {
+      const tries = flaky(failures)
+      let done = false
+      void loaded('/x').then(() => { done = true })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect([tries.length, done]).toEqual([asked, true])
+    }
   })
 })

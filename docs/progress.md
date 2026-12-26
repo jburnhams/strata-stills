@@ -1,5 +1,22 @@
 # Progress log
 
+## 2026-12-26: arena rounds with a stopping rule
+
+- A round races auto5, auto7, auto8 and "lut" (auto8 without the face step) on 319 new pictures: 60 never edited (from 2025-07-01 on, shoots with no final) and 259 from held-out shoots; NEX-5N 195, ILCE-7C 124. 150 of them were added for a real usable face, because without one auto8 and lut are the same picture. Blurred, badly exposed and filtered frames were left out before any version was rendered. auto5 and auto7 differ on 128 pictures, auto8 and lut on 181, the other pairs on all 319.
+- A round stops at 500 answers. `best` stays auto5 until the round has finished with a winner the app offers.
+- Simulated on these pictures (100 runs a case, "auto8 and lut over auto5 and auto7" at the stated share):
+
+| Case | Result | Median answers |
+|---|---|---|
+| all four equal, 0 or 40 % "same" | no winner; a version wrongly put out in 1 to 2 runs | 500 (the cap) |
+| 60 %, auto8 = lut | mostly undecided (auto5 and auto7 both out in 16 %) | 500 |
+| 70 %, auto8 = lut | auto5 and auto7 out in 97 % (73 % with 40 % "same"), by answer 218 (322); auto8 and lut not told apart | ends at 340 (421) |
+| 70 %, auto8 70 % over lut | auto8 wins 93 % (57 % with 40 % "same") | 258 (399) |
+| 80 %, auto8 = lut | auto5 and auto7 out in all, by answer 97 | ends at 246 |
+| 80 %, auto8 80 % over lut | auto8 wins in all | 107 |
+
+- With unlimited pictures (strata-python `versus`, 400 runs a case): equal candidates never produced a winner and lost one in 2 to 4 % of runs.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.

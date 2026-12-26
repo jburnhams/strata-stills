@@ -16,6 +16,7 @@ import re
 import secrets
 import threading
 import time
+from typing import cast
 
 from fastapi import HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -26,6 +27,7 @@ from strata_python.tasks.web import add_jobs
 
 from stratastills import (
     __version__,
+    arena_round,
     arena_store,
     browser,
     flags_store,
@@ -236,6 +238,10 @@ def create_app():
         return dict(available=os.path.exists(f), built=os.path.getmtime(f) if os.path.exists(f) else None, **peers)
 
     pending, arena_lock = {}, threading.Lock()
+    skipped = set()  # (picture, a, b) a person passed over: not asked again while the server runs
+
+    def arena_rnd():
+        return arena_round.load(settings.arena_dir())
 
     def arena_pool():
         return arena_store.get().pool()
@@ -264,16 +270,25 @@ def create_app():
         except ValueError as e:
             raise HTTPException(404, str(e))
         pool, retired = arena_pool(), arena_retired()
-        pick = AR.pick_pair(
-            pool,
-            AR.current_votes(arena_votes(), pool),
-            random.Random(),
-            retired,
-            {w for w in want.split(",") if w} or None,
-            AR.open_alerts(arena_alert_events()),
-            only,
-            AR.load_priorities(settings.arena_dir()),
-        )
+        rnd = arena_rnd()
+        current = AR.current_votes(arena_votes(), pool)
+        if rnd and not (want or set_name):  # ?set= and ?want= ask for particular pictures: the plain picker
+            blocked = AR.open_alerts(arena_alert_events())
+            pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
+            if not pick:
+                done = arena_round.progress(rnd, pool, current)
+                raise HTTPException(404, " ".join(map(str, cast(list, done["lines"]))))
+        else:
+            pick = AR.pick_pair(
+                pool,
+                current,
+                random.Random(),
+                retired,
+                {w for w in want.split(",") if w} or None,
+                AR.open_alerts(arena_alert_events()),
+                only,
+                AR.load_priorities(settings.arena_dir()),
+            )
         if not pick:
             raise HTTPException(404, "nothing to rate yet: make the pictures with scripts/build_arena.py")
         pic, a, b = pick
@@ -310,6 +325,7 @@ def create_app():
         if not q:
             raise HTTPException(404, "unknown pair (already answered?)")
         if body.choice == "skip":
+            skipped.add((q["pic"], *sorted((q["a"], q["b"]))))
             return dict(ok=True, skipped=True)
         if any(a.get("token") == body.token and not a["resolved"] for a in AR.alerts(arena_alert_events())):
             return dict(
@@ -426,11 +442,23 @@ def create_app():
             raise HTTPException(404, "no vote to undo")
         return dict(undone=r[0], votes=r[1])
 
+    @app.get("/api/arena/round")
+    def arena_round_state():
+        rnd = arena_rnd()
+        if not rnd:
+            return dict(round=None)
+        pool = arena_pool()
+        return dict(round=arena_round.progress(rnd, pool, AR.current_votes(arena_votes(), pool)))
+
     @app.get("/api/arena/ratings")
-    def arena_ratings():
+    def arena_ratings(every_round: bool = Query(False, alias="all")):
         every, retired = arena_votes(), arena_retired()
         pool = arena_pool()
+        rnd = None if every_round else arena_rnd()
         votes = AR.current_votes(every, pool)  # only the votes on pictures still shown, or remade with a small change
+        superseded = len(every) - len(votes)
+        if rnd:
+            votes = arena_round.votes_of(rnd, votes)
         bt = AR.bradley_terry(votes, retired)
         ci = AR.bootstrap(votes, retired, n=100)
         e = AR.elo(votes, retired)
@@ -441,7 +469,8 @@ def create_app():
         names = sorted(set(bt) | {k for vs in pool.values() for k in vs} - retired, key=lambda k: -bt.get(k, 0))
         return dict(
             votes=len(votes),
-            superseded_votes=len(every) - len(votes),
+            superseded_votes=superseded,
+            round=rnd["name"] if rnd else None,
             pictures=len(pool),
             voted_pictures=len({v["pic"] for v in votes}),
             retired=sorted(retired),
