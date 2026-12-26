@@ -7,6 +7,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **A test of the look against past judgements (branch `claude/regression-test`)**
 - `scripts/regression.py`: renders every judged picture with the code checked out and compares it with what was picked; fails if a judgement that was fine moves visibly away. The judgements, pictures and renders stay in a private folder.
 
+**`best` on a JPEG, TIFF or PNG is blended with the original (branch `claude/jpeg-guards`)**
+Asked: old pictures often fail on too much processing; blend auto8 with the original, or only where it does no harm.
+
+- `look/blend.py`: about half effect where safe; black stays black at night, little added colour on colourful pictures, none on black and white, skin keeps its colour, a clear cast is still corrected. The record says what it did.
+- Only when `best` is asked for. A version by name is left whole. Raws keep their pixels and keys; a non-raw's `best` gets a new key.
+
 **A JPEG, TIFF or PNG is no longer sharpened again (branch `claude/gentle-sharpen`)**
 Found on the other-sources page: phone pictures were sharpened like a raw on top of the phone's own sharpening (grain in skies, rims round hair). On 47 non-raw pictures, no look: with the stage off, fine detail in textured parts stays at the original's level (ratio 0.95 to 1.07, scaled-down pictures included); at amount 2 it was 1.03 to 1.97, most on soft pictures.
 
