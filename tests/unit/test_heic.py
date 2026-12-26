@@ -122,3 +122,11 @@ def test_the_nudity_command_looks_at_heic(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(nsfw, "_detector", lambda bgr: [])
     assert nsfw.main([str(tmp_path)]) == 0
     assert "1 " in capsys.readouterr().out.splitlines()[-1]
+
+
+def test_a_turned_p3_picture_is_both_upright_and_converted(tmp_path):
+    p = heic(tmp_path / "a.heic", profile=p3_profile(tmp_path / "p3.icc"), orientation=6)
+    im = images.load(p, 2048)
+    assert im.shape[:2] == (64, 48)
+    r, g, b = im[5, 24][::-1].astype(int)
+    assert r > 208 and g < 58

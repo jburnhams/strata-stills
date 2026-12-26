@@ -29,10 +29,10 @@ def _fit(bgr, px):
     return cv2.resize(bgr, (max(1, round(w * s)), max(1, round(h * s))), interpolation=cv2.INTER_AREA) if s < 1 else bgr
 
 
-def to_srgb(im):
+def to_srgb(im, fmt=None):
     """A HEIC's colours in sRGB. iPhones write Display P3, and everything after the decode takes sRGB, so unconverted colours would look dull. Other formats are returned as they are."""
     profile = im.info.get("icc_profile")
-    if im.format != "HEIF" or not profile:
+    if (fmt or im.format) != "HEIF" or not profile:
         return im
     from PIL import ImageCms
 
@@ -49,7 +49,7 @@ def _read_pillow(path, px):
 
     with Image.open(path) as im:
         im.draft("RGB", (px, px))  # JPEG: decode at a reduced size (much faster for 48 MP files)
-        im = ImageOps.exif_transpose(to_srgb(im)).convert("RGB")
+        im = to_srgb(ImageOps.exif_transpose(im), im.format).convert("RGB")
         return _fit(cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), px)
 
 
