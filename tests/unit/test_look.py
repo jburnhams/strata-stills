@@ -110,20 +110,26 @@ def test_versions_render_on_a_picture(stub_bundle):
     assert look.version() != f"{look.VERSION}-none"
 
 
-def test_the_pipeline_has_a_look_stage_set_to_the_arena_leader(monkeypatch):
-    rated = lambda n: {"auto5": dict(rating=1647, votes=241), "auto7": dict(rating=1700, votes=n)}
-    monkeypatch.setattr(look, "ratings", lambda: rated(look.MIN_VOTES))
+def test_best_is_auto8_whatever_the_arena_says_and_auto5_without_its_weights(monkeypatch):
+    stage = lambda v: PL.normalize([dict(stage="develop"), dict(stage="look", variant=v), dict(stage="encode")])[1]
+    monkeypatch.setattr(look, "ratings", lambda: {"auto7": dict(rating=1900, votes=500)})  # a leader changes nothing
+    monkeypatch.setattr(look, "lut_id", lambda: "abc1234567")
     st = PL.normalize(PL.BEST)
-    assert [s["stage"] for s in st][-2:] == ["look", "encode"] and st[-2]["variant"] == "auto7"
-    for v in look.RETIRED:  # a stage saved with a retired version makes the leader
-        assert PL.normalize([dict(stage="develop"), dict(stage="look", variant=v), dict(stage="encode")])[1] == dict(
-            stage="look", variant="auto7"
-        )
-    monkeypatch.setattr(look, "ratings", lambda: rated(look.MIN_VOTES - 1))  # too few votes to lead on
-    assert PL.normalize(PL.BEST)[-2]["variant"] == "auto5"
-    for r in ({}, {"auto1": dict(rating=1700, votes=5)}, {"auto1": dict(rating=1700, votes=90)}):
-        monkeypatch.setattr(look, "ratings", lambda r=r: r)
-        assert PL.normalize(PL.BEST)[-2]["variant"] == look.FALLBACK == "auto5"
+    assert [s["stage"] for s in st][-2:] == ["look", "encode"]
+    assert st[-2] == dict(stage="look", variant="auto8", model="abc1234567") and PL.normalize(st) == st
+    for v in ("best", *look.RETIRED):  # a stage saved with a retired version makes the best
+        assert stage(v)["variant"] == look.BEST == "auto8"
+    for v in ("auto5", "auto7"):
+        assert stage(v) == dict(stage="look", variant=v)
+    # a look chosen over a preset keeps nothing of the one it replaces
+    assert PL.apply_options(st, dict(look="auto5"))[-2] == dict(stage="look", variant="auto5")
+    monkeypatch.setattr(look, "lut_id", lambda: None)
+    without = PL.normalize(PL.BEST)
+    assert without[-2] == dict(stage="look", variant="auto5", instead="auto8") and PL.normalize(without) == without
+    assert stage("auto5") == dict(stage="look", variant="auto5")
+    named = PL.apply_options(without, dict(look="auto5"))
+    assert PL.stage_key("i", "v", without) == PL.stage_key("i", "v", named)  # the same picture, made once
+    assert PL.apply_options(without, dict(look="auto5"))[-2] == dict(stage="look", variant="auto5")
     assert "look" not in [s["stage"] for s in PL.get_preset("neutral")["stages"]]
     assert "look" not in [s["stage"] for s in PL.apply_options(st, dict(look="none"))]
     assert PL.apply_options(PL.get_preset("neutral")["stages"], dict(look="auto5"))[-2] == dict(
@@ -305,7 +311,7 @@ def test_ratings_come_from_the_arena_votes(monkeypatch):
     )
     look._ratings.clear()
     assert look.ratings() == {"auto5": dict(rating=1650, votes=3), "auto7": dict(rating=1500, votes=4)}
-    assert look.winner() == "auto5"
+    assert look.best() == "auto5"
     look._ratings.clear()
 
 

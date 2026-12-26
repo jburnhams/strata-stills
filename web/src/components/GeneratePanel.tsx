@@ -92,10 +92,10 @@ export default function GeneratePanel({ project, item, variant, onGenerated, onS
                 </NativeSelect>
               </Field>
             )}
-            <Field label="Look" hint={looks.status === 'ready' ? `Arena ratings; the leader now is ${looks.data.best}.` : undefined}>
+            <Field label="Look" hint={looks.status === 'ready' ? `Best is ${looks.data.best}. Ratings are from the arena.` : undefined}>
               <NativeSelect value={String(stageValue(st, 'look', 'variant') ?? 'none')} onChange={e => set({ look: e.target.value })}>
-                {(looks.status === 'ready' ? looks.data.versions : [{ name: 'auto5', rating: null, votes: 0 }, { name: 'auto7', rating: null, votes: 0 }]).map(v => (
-                  <option key={v.name} value={v.name}>{v.name}{v.rating != null ? ` (rating ${v.rating}, ${v.votes} votes)` : ' (not rated yet)'}{looks.status === 'ready' && looks.data.best === v.name ? ' (leader)' : ''}</option>
+                {(looks.status === 'ready' ? looks.data.versions : [{ name: 'auto5', rating: null, votes: 0 }, { name: 'auto7', rating: null, votes: 0 }, { name: 'auto8', rating: null, votes: 0 }]).map(v => (
+                  <option key={v.name} value={v.name}>{v.name}{v.rating != null ? ` (rating ${v.rating}, ${v.votes} votes)` : ' (not rated yet)'}{looks.status === 'ready' && looks.data.best === v.name ? ' (best)' : ''}</option>
                 ))}
                 <option value="none">None (our neutral develop)</option>
               </NativeSelect>

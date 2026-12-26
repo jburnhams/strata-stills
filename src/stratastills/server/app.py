@@ -707,12 +707,12 @@ def create_app():
 
     @app.get("/api/look")
     def look_versions():
-        """The look's versions with their arena rating, and which one 'best' is now (the Generate panel's Look list)."""
+        """The look's versions with their arena rating, and which one 'best' is (the Generate panel's Look list)."""
         from stratastills import look
 
         r = look.ratings()
         return dict(
-            best=look.winner(),
+            best=look.best(),
             versions=[
                 dict(name=v, rating=r.get(v, {}).get("rating"), votes=r.get(v, {}).get("votes", 0))
                 for v in look.versions()

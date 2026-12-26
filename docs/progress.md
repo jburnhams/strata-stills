@@ -1,5 +1,9 @@
 # Progress log
 
+## 2026-12-26: auto8 becomes `best` on the person's say
+
+What it rests on, none of it conclusive: round 2 level at 112 answers; 41 hard-light pictures, 28 answered, auto5 bad on 6 and auto8 bad on 2, never both; held out, the table 6.31 against auto5's 6.83 mean dE2000 (6.39 against 6.89 on faces). If auto8 turns out worse in use, `look.BEST` is the one line to change back.
+
 ## 2026-12-26: arena rounds with a stopping rule
 
 - A round races auto5, auto7, auto8 and "lut" (auto8 without the face step) on 319 new pictures: 60 never edited (from 2025-07-01 on, shoots with no final) and 259 from held-out shoots; NEX-5N 195, ILCE-7C 124. 150 of them were added for a real usable face, because without one auto8 and lut are the same picture. Blurred, badly exposed and filtered frames were left out before any version was rendered. auto5 and auto7 differ on 128 pictures, auto8 and lut on 181, the other pairs on all 319.

@@ -40,7 +40,7 @@ export interface FullRes { state: 'ready' | 'running' | 'failed' | 'idle'; text:
 export interface Rule { source: string; pipeline: string; variant?: string }
 export interface Rules { rules: Rule[]; pending: number }
 export interface Transform { id: string; label: string }
-/** The look's versions with their arena rating (Bradley-Terry, null before any votes), and which one 'best' is now. */
+/** The look's versions with their arena rating (Bradley-Terry, null before any votes), and which one 'best' is. */
 export interface LookVersions { best: string; versions: { name: string; rating: number | null; votes: number }[] }
 
 /** Where the current round stands, in sentences the server writes. */

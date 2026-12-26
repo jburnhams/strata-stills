@@ -4,6 +4,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**`best` is auto8 (branch `claude/auto8-default`)**
+Asked: go with auto8 as the default. A decision by the person, not a proven result: the arena round was level at 112 answers with no significant winner; on a page of hard-light pictures they marked auto5 bad on 6 and auto8 on 2 (28 answered); held out, auto8's table is nearer their edits than auto5 (mean dE2000 6.31 against 6.83 overall, 6.39 against 6.89 on 861 pictures with a face).
+
+- `look/__init__.py`: `BEST = "auto8"`; `best()` replaces `winner()`, so votes and rounds no longer choose; unreadable weights count as missing.
+- `pipeline.py`: auto5 stands in when auto8 cannot be made or its weights fail to load, and the record says so; a look chosen over a preset keeps nothing of the one it replaces (an auto8 stage's weights id used to fail a later check).
+- The Generate panel says which version `best` is.
+- Pictures already generated are untouched. Their keys name auto5, so asking for `best` again makes a new picture beside the old one. The arena round and its votes are untouched.
+
 **Arena rounds: biggest differences first, and close-ups (branch `claude/arena-crops`)**
 Asked: most pairs were very hard to tell apart (42 of the first 62 answers "Same"); weight those with bigger differences and show enlarged crops of faces and of the areas that differ most.
 

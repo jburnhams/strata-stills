@@ -4,7 +4,7 @@
   level     turn the picture square to the scene (transforms.py), measured on the working picture, applied at full size              (no settings; leave the stage out to skip it)
   resize    the size to make it: 'auto' (the detail limit measured on the picture itself, detail.py), 'native', or a long side in px   settings: size
   sharpen   a Wiener filter built from the measured blur of this very picture, luminance only, no halos                               settings: amount (1 undoes the blur; 1.5 is as crisp as a camera JPEG)
-  look      the person's learned look (stratastills.look: auto1, auto5, auto7, auto8, the arena's versions; 'best' the arena's leader; 'none' our neutral picture)   settings: variant
+  look      the person's learned look (stratastills.look: auto1, auto5, auto7, auto8, the arena's versions; 'best' look.BEST (auto8), or auto5 where it cannot be made; 'none' our neutral picture)   settings: variant
   adjust    the person's own correction after the look (adjust.py): brightness, warmth, tint; left out when all are 0             settings: brightness, warmth, tint (stops)
   encode    JPEG (4:4:4; quality 90 by default, or 'auto' = the lowest whose error the picture's own noise hides, jpeg_quality.py) or 16 bit TIFF      settings: format, quality
 
@@ -152,13 +152,15 @@ def _look_params(p):
     from stratastills import look
 
     v = str(p.get("variant", look.DEFAULT)).lower()
+    instead = p.get("instead")  # the version "best" meant when it could not be made: kept for the record
     if v == look.DEFAULT or v in look.RETIRED:
-        v = look.winner()  # resolved here, so a picture's key names the version it was made with
+        v = look.best()  # resolved here, so a picture's key names the version it was made with
+        instead = look.BEST if v != look.BEST else None
     if v not in look.VARIANTS + ("none",):
         raise P.ProjectError(f"look is one of best, {', '.join(look.VARIANTS)} or none")
     # auto8's weights are outside the look's version (so that adding them changed no other picture): they are part of ITS pictures' key
     if v != "auto8":
-        return dict(variant=v)
+        return dict(variant=v, instead=instead) if instead and v == look.FALLBACK else dict(variant=v)
     weights = look.lut_id()
     if weights is None:  # asked for by name: better said now than a picture left without its look
         raise P.ProjectError("auto8 has no weights here (scripts/export_look_bundle.py --add-lut)")
@@ -389,7 +391,7 @@ def run_develop(st, p):
 
 def run_look(st, p):
     """The person's learned look on the finished picture (stratastills.look): after resize and sharpen, as the arena's versions were made. Its inputs come from the camera's preview of this picture (features, faces) and the strata-models service (faces, CLIP); without a look bundle the picture is left as developed and the record says why."""
-    from stratastills import look
+    from stratastills import gpu, look
 
     if p["variant"] == "none":
         return
@@ -399,7 +401,19 @@ def run_look(st, p):
         st.rec["look"] = dict(applied=False, variant=p["variant"], reason=str(e))
         st.rec["steps"].append(f"look {p['variant']} not applied: {e}")
         return
-    st.say(f"applying your look ({p['variant']})")
+    variant, instead, why = p["variant"], p.get("instead"), None
+    if instead:
+        why = f"{instead}'s weights are missing or unreadable here"
+    if variant == "auto8":
+        try:
+            b.lut()
+        except Exception as e:
+            if gpu.cuda_broken(e) or gpu.is_oom(
+                e
+            ):  # the card's trouble, not the weights': the picture fails and is made again
+                raise
+            variant, instead, why = look.FALLBACK, variant, str(e)
+    st.say(f"applying your look ({variant})")
     pv = look.preview(st.path)
     ex, meta = look.exif(st.path)
     emb = look.clip_embedding(pv)
@@ -408,15 +422,16 @@ def run_look(st, p):
     rgb = st.rgb
     neu = np.ascontiguousarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)[..., ::-1])
     try:
-        out, did = look.render(p["variant"], neu, x, fl, b)
+        out, did = look.render(variant, neu, x, fl, b)
     except look.LookUnavailable as e:
-        st.rec["look"] = dict(applied=False, variant=p["variant"], reason=str(e))
-        st.rec["steps"].append(f"look {p['variant']} not applied: {e}")
+        st.rec["look"] = dict(applied=False, variant=variant, reason=str(e))
+        st.rec["steps"].append(f"look {variant} not applied: {e}")
         return
     st.rgb = out[..., ::-1].astype(np.float32) / 255
     st.rec["look"] = dict(
         applied=True,
-        variant=p["variant"],
+        variant=variant,
+        **(dict(instead_of=instead, reason=why) if instead else {}),
         faces=len(fl),
         real_faces=sum(f["real"] >= 0.5 for f in fl),
         clip=emb is not None,
@@ -427,7 +442,7 @@ def run_look(st, p):
         },
     )
     st.rec["steps"].append(
-        f"your look ({p['variant']})"
+        f"your look ({variant}{f', in place of {instead}: {why}' if instead else ''})"
         + ("" if emb is not None else ", without CLIP (strata-models not running)")
         + (f", {len(fl)} face{'s' if len(fl) != 1 else ''}" if fl else "")
     )
@@ -608,7 +623,8 @@ def normalize(stages):
         k = ORDER.index(name)
         if k <= last:
             raise P.ProjectError(f"stage {name!r} is out of order or repeated (the order is {', '.join(ORDER)})")
-        extra = set(s) - {"stage"} - set(PARAMS[name]({}))
+        known = set(PARAMS[name]({})) | ({"model", "instead"} if name == "look" else set())
+        extra = set(s) - {"stage"} - known
         if extra:
             raise P.ProjectError(f"stage {name!r} has no setting {sorted(extra)[0]!r}")
         last = k
@@ -674,6 +690,7 @@ def apply_options(stages, options):
     if o.get("look") == "none":
         st = [s for s in st if s["stage"] != "look"]
     elif o.get("look") is not None:
+        st = [s for s in st if s["stage"] != "look"]  # nothing of the look it replaces is kept
         ensure("look", variant=o["look"])
     if o.get("size") is not None:
         ensure("resize", size=o["size"])
@@ -765,7 +782,8 @@ def stage_key(iid, variant_id, stages):
                         {
                             k: v
                             for k, v in s.items()
-                            if not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
+                            if k != "instead"  # for the record only: the same picture as the version asked for by name
+                            and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
                         },
                         version(s["stage"]),
                     )
@@ -807,6 +825,12 @@ def summary(stages):
     if "adjust" in d:
         parts.append(adjust.words(**{k: d["adjust"][k] for k in adjust.LIMITS}))
     return " · ".join(parts)
+
+
+def _as_applied(stages, rec):
+    """The stages naming the look that was really applied (run_look may have fallen back), for the summary."""
+    used = rec.get("look", {})
+    return [dict(s, variant=used["variant"]) if s["stage"] == "look" and used.get("instead_of") else s for s in stages]
 
 
 # ---- running ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -928,7 +952,7 @@ def generate(
         source=v["path"],
         preset=preset,
         stages=st,
-        summary=summary(st),
+        summary=summary(_as_applied(st, state.rec)),
         output=[int(state.hw()[1]), int(state.hw()[0])],
         file=state.file,
         bytes=os.path.getsize(state.file),

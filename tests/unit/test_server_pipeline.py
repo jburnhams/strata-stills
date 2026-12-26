@@ -38,7 +38,7 @@ def test_pipelines_generate_check_rules_and_download(client, tmp_path):
     lk = client.get("/api/look").json()
     assert (
         lk["best"] == "auto5" and [v["name"] for v in lk["versions"]][-1] == "auto7"
-    )  # no arena votes here: the fallback
+    )  # no auto8 weights here: the fallback
     names = [p["name"] for p in client.get("/api/pipelines").json()]
     assert names[:3] == ["best", "archive", "web"]
     assert (
