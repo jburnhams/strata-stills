@@ -31,19 +31,38 @@ def main_face(faces):
     return max(fs, key=lambda f: f["box"][2] * f["box"][3]) if fs else None
 
 
-def skin_mask(shape, lm, erode=0.06):
+def skin_mask(shape, lm, erode=0.06, window=None):
+    """The skin of a face, over the whole frame or only the `window` (x0, y0, x1, y1) of it (the same pixels: the outline's corners are rounded in the frame's coordinates, then moved)."""
     H, W = shape[:2]
     p = np.asarray(lm, np.float32) * [W, H]
-    m = np.zeros((H, W), np.uint8)
+    x0, y0, x1, y1 = window or (0, 0, W, H)
+    px = lambda a: a.astype(np.int32) - np.array([x0, y0], np.int32)
+    m = np.zeros((y1 - y0, x1 - x0), np.uint8)
     brow = p[17:27]
     top = brow - [0, 0.12 * (p[8, 1] - brow[:, 1].mean())]
-    cv2.fillConvexPoly(m, cv2.convexHull(np.vstack([p[0:17], top]).astype(np.int32)), 1)
+    cv2.fillConvexPoly(m, cv2.convexHull(px(np.vstack([p[0:17], top]))), 1)
     w = max(4, int(np.ptp(p[:, 0]) * 0.05))
     for a, b in ((36, 42), (42, 48), (48, 60), (17, 22), (22, 27)):
-        cv2.fillConvexPoly(m, cv2.convexHull(p[a:b].astype(np.int32)), 0)
-        cv2.polylines(m, [p[a:b].astype(np.int32)], True, 0, w)
+        cv2.fillConvexPoly(m, cv2.convexHull(px(p[a:b])), 0)
+        cv2.polylines(m, [px(p[a:b])], True, 0, w)
     k = max(1, int(np.ptp(p[:, 0]) * erode))
     return cv2.erode(m, np.ones((k, k), np.uint8)) > 0
+
+
+def radius(shape, box):
+    """The feather's size in pixels: a quarter of the face's."""
+    H, W = shape[:2]
+    return max(3, int(0.25 * max(box[2] * W, box[3] * H)))
+
+
+def around(shape, lm, r):
+    """The part of the picture the face step reads or changes: (x0, y0, x1, y1) holding the outline with its forehead strip, the dilation by `r` and all of the blur's reach (4 sigma = 2 r), so that nothing differs from working on the whole frame."""
+    H, W = shape[:2]
+    p = np.asarray(lm, np.float32) * [W, H]
+    pad = int(3.5 * r) + 8 + int(0.2 * np.ptp(p[:, 1]))  # the last term: the forehead strip above the brows
+    x0, y0 = np.clip(p.min(0).astype(int) - pad, 0, [W, H])
+    x1, y1 = np.clip(p.max(0).astype(int) + pad + 1, 0, [W, H])
+    return int(x0), int(y0), int(x1), int(y1)
 
 
 def lab(bgr):
@@ -76,28 +95,42 @@ def features(x, face, so, sn):
     )
 
 
-def apply(out_bgr, neu_bgr, x, face, models, glob=GLOBAL, local=LOCAL):
-    """`out_bgr` (the edited picture) with its face moved toward the predicted skin; `face` with box/lm as fractions of this frame, `models` the skin-target models (None: the picture as it is). (picture, what was done)."""
-    if models is None:
-        return out_bgr, {}
-    m = skin_mask(out_bgr.shape, face["lm"])
-    Lo = lab(out_bgr)
-    so, sn = skin(Lo, m), skin(lab(neu_bgr), m)
+def plan(out_bgr, neu_bgr, x, face, models, local_share):
+    """What the step will do, measured on the face's surroundings only: dict(window, need (a, b), target, feather (the local mask over the window), share (`local_share`)), None when there is nothing to do."""
+    H, W = out_bgr.shape[:2]
+    r = radius(out_bgr.shape, face["box"])
+    window = around(out_bgr.shape, face["lm"], r)
+    x0, y0, x1, y1 = window
+    m = skin_mask(out_bgr.shape, face["lm"], window=window)
+    so, sn = skin(lab(out_bgr[y0:y1, x0:x1]), m), skin(lab(neu_bgr[y0:y1, x0:x1]), m)
     if so is None or sn is None:
-        return out_bgr, {}
+        return None
     f = features(np.asarray(x, np.float64), face, so, sn)[None]
     target = so + np.array([mm.predict(f)[0] for mm in models])
     need = target[1:] - so[1:]
     if not np.all(np.isfinite(need)):
+        return None
+    fm = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((r, r), np.uint8)).astype(np.float32), (0, 0), r / 2)
+    return dict(window=window, need=need, target=target, feather=fm[..., None], share=local_share)
+
+
+def done(p):
+    return dict(
+        face_target=[round(float(v), 1) for v in p["target"]], face_shift_ab=[round(float(v), 1) for v in p["need"]]
+    )
+
+
+def apply(out_bgr, neu_bgr, x, face, models, glob=GLOBAL, local=LOCAL):
+    """`out_bgr` (the edited picture) with its face moved toward the predicted skin; `face` with box/lm as fractions of this frame, `models` the skin-target models (None: the picture as it is). (picture, what was done). look/gpu.py `face_first` is the same step on the device."""
+    if models is None:
         return out_bgr, {}
+    p = plan(out_bgr, neu_bgr, x, face, models, local * (1 - glob))
+    if p is None:
+        return out_bgr, {}
+    Lo = lab(out_bgr)
     wl = np.clip(Lo[..., 0] / 20, 0, 1)[..., None]
-    L2 = Lo.copy()
-    L2[..., 1:] += glob * need * wl
-    H, W = Lo.shape[:2]
-    r = max(3, int(0.25 * max(face["box"][2] * W, face["box"][3] * H)))
-    fm = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((r, r), np.uint8)).astype(np.float32), (0, 0), r / 2)[
-        ..., None
-    ]
-    L2[..., 1:] += local * (1 - glob) * need * fm
-    out = np.clip(cv2.cvtColor(L2, cv2.COLOR_LAB2BGR) * 255 + 0.5, 0, 255).astype(np.uint8)
-    return out, dict(face_target=[round(float(v), 1) for v in target], face_shift_ab=[round(float(v), 1) for v in need])
+    Lo[..., 1:] += glob * p["need"] * wl
+    x0, y0, x1, y1 = p["window"]
+    Lo[y0:y1, x0:x1, 1:] += p["share"] * p["need"] * p["feather"]
+    out = np.clip(cv2.cvtColor(Lo, cv2.COLOR_LAB2BGR) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out, done(p)
