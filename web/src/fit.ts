@@ -50,6 +50,8 @@ export function useFitFrames(label: string, page: RefObject<HTMLElement | null>,
     else {
       const r = main.getBoundingClientRect()
       content = r.bottom + window.scrollY // from the top of the document: anything above the screen counts too
+      // What is marked as further down (the arena's close-ups) is scrolled to, not fitted in.
+      for (const e of main.querySelectorAll('[data-below]')) content -= e.getBoundingClientRect().height
       const button = extra?.current?.querySelector('button[aria-expanded="true"][aria-controls]')
       const body = button && document.getElementById(button.getAttribute('aria-controls')!)
       if (body) content -= body.getBoundingClientRect().height

@@ -151,6 +151,9 @@ class BrowseAddIn(BaseModel):
     pictures: dict[str, list[str]] = {}
 
 
+ON_SCREEN = 600  # seconds an unanswered arena pair is taken to be on somebody's screen
+
+
 def create_app():
     # strata-python's skeleton: /api/docs, GET /api/health ({ok, version, commit}) and GET/PUT /api/settings (settings.SETTINGS: a bad key or value is a 400 and changes nothing).
     commit = web.source_commit(__file__)
@@ -282,7 +285,14 @@ def create_app():
         current = AR.current_votes(arena_votes(), pool)
         if rnd and not (want or set_name):  # ?set= and ?want= ask for particular pictures: the plain picker
             blocked = AR.open_alerts(arena_alert_events())
-            pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
+            with (
+                arena_lock
+            ):  # a pair on a screen (this one, or another device) is not handed out again while it may be judged
+                since = time.time() - ON_SCREEN
+                asked = {(q["pic"], *sorted((q["a"], q["b"]))) for q in pending.values() if q["t0"] > since}
+            pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped | asked)
+            if not pick:
+                pick = arena_round.next_pair(rnd, pool, current, random.Random(), blocked, skipped)
             if not pick:
                 done = arena_round.progress(rnd, pool, current)
                 raise HTTPException(404, " ".join(map(str, cast(list, done["lines"]))))
@@ -301,13 +311,18 @@ def create_app():
             raise HTTPException(404, "nothing to rate yet: make the pictures with scripts/build_arena.py")
         pic, a, b = pick
         token = secrets.token_urlsafe(9)
+        close = arena_round.crops(rnd, pic, a, b) if rnd else []
         with arena_lock:
             pending[token] = dict(
-                pic=pic, a=a, b=b, t0=time.time(), ha=pool[pic][a].get("hash"), hb=pool[pic][b].get("hash")
+                pic=pic, a=a, b=b, t0=time.time(), ha=pool[pic][a].get("hash"), hb=pool[pic][b].get("hash"), crops=close
             )  # the pictures shown: a vote counts for them, and for a remake only while it is judged the same (arena.current_votes)
             while len(pending) > 300:
                 pending.pop(next(iter(pending)))
-        return dict(token=token, left=f"img/{token}/left", right=f"img/{token}/right", **arena_counts())
+        views = [
+            dict(kind=c["kind"], box=c["box"], left=f"img/{token}/left/{i}", right=f"img/{token}/right/{i}")
+            for i, c in enumerate(close)
+        ]
+        return dict(token=token, left=f"img/{token}/left", right=f"img/{token}/right", crops=views, **arena_counts())
 
     @app.get("/arena/img/{token}/{side}")
     def arena_img(token: str, side: str):
@@ -324,6 +339,18 @@ def create_app():
             q["ha" if side == "left" else "hb"] = hashlib.sha1(data).hexdigest()[:16]
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
 
+    @app.get("/arena/img/{token}/{side}/{n}")
+    def arena_crop(token: str, side: str, n: int):
+        q = pending.get(token)
+        if not q or side not in ("left", "right") or not 0 <= n < len(q["crops"]):
+            raise HTTPException(404, "unknown pair")
+        rel = q["crops"][n]["files"][q["a"] if side == "left" else q["b"]]
+        root = os.path.realpath(settings.arena_dir())
+        f = os.path.realpath(os.path.join(root, rel))
+        if os.path.commonpath([root, f]) != root or not os.path.isfile(f):
+            raise HTTPException(404, "no picture")
+        return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
     @app.post("/api/arena/vote")
     def arena_vote(body: VoteIn):
         with arena_lock:
@@ -339,18 +366,26 @@ def create_app():
             )  # a pair with an open alert is not a vote: one of its pictures is wrong
         if body.choice not in ("left", "right", "tie"):
             raise HTTPException(400, "choice is left, right, tie or skip")
-        arena_store.get().add_vote(
-            dict(
-                pic=q["pic"],
-                a=q["a"],
-                b=q["b"],
-                winner={"left": "a", "right": "b", "tie": "tie"}[body.choice],
-                t=round(time.time(), 1),
-                ms=body.ms,
-                ha=q["ha"],
-                hb=q["hb"],
+        with arena_lock:  # checked and recorded in one step
+            rnd = arena_rnd()
+            if rnd and arena_round.answered(
+                rnd, AR.current_votes(arena_votes(), arena_pool()), q["pic"], q["a"], q["b"]
+            ):
+                return dict(
+                    ok=True, skipped=True, votes=arena_counts()["votes"]
+                )  # answered on another screen: once only
+            arena_store.get().add_vote(
+                dict(
+                    pic=q["pic"],
+                    a=q["a"],
+                    b=q["b"],
+                    winner={"left": "a", "right": "b", "tie": "tie"}[body.choice],
+                    t=round(time.time(), 1),
+                    ms=body.ms,
+                    ha=q["ha"],
+                    hb=q["hb"],
+                )
             )
-        )
         return dict(ok=True, votes=arena_counts()["votes"])
 
     @app.post("/api/arena/alert")

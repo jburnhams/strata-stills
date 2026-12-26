@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26
+
+**Arena rounds: biggest differences first, and close-ups (branch `claude/arena-crops`)**
+Asked: most pairs were very hard to tell apart (42 of the first 62 answers "Same"); weight those with bigger differences and show enlarged crops of faces and of the areas that differ most.
+
+- `scripts/arena_round_crops.py`: renders each round picture at half size, scores every pair (largest of the whole-frame difference, 0.8 x a face's, 0.5 x an area's), cuts the same boxes from both versions, and writes `<arena>/crops-<round>.json`. Votes, pictures and `round.json` are not touched.
+- `arena_round.py`: with that file the scores replace `differs` (cut-off 3.0); the picture shown is the biggest difference left, scenes spread among near equals. The pair on screen is not fetched again as the next one.
+- Arena page: close-ups under the pictures, left under left; pointing at one marks its box, pressing it opens the two larger. The answer bar stays at the bottom of the window.
+
 ## 2026-12-25
 
 **The arena page counts the round, not everything (branch `claude/arena-round-counts`)**

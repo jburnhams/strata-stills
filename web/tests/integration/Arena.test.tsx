@@ -1,16 +1,39 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { format } from 'strata-react'
 import { open } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { images } from '../utils/images'
-import { loaded } from '../../src/components/ArenaPage'
+import { loaded, outline } from '../../src/components/ArenaPage'
 
 const pair = async () => within(await screen.findByRole('region', { name: 'Two versions of one picture' }))
 
 describe('the arena', () => {
+  it('outlines a close-up box in the pixels of the picture it is drawn over', () => {
+    render(<>{outline({ kind: 'area', box: [0.1, 0.2, 0.3, 0.4], left: 'l', right: 'r' })({ size: [1000, 500] })}</>)
+    const box = screen.getByTestId('marked')
+    expect([box.getAttribute('x'), box.getAttribute('y'), box.getAttribute('width'), box.getAttribute('height')]).toEqual(['100', '100', '300', '200'])
+  })
+
+  it('shows close-ups under the pictures, marks a box when pointed at, and opens one larger', async () => {
+    const crop = (kind: string, i: number) => ({ kind, box: [0.1, 0.2, 0.3, 0.3], left: `img/c/left/${i}`, right: `img/c/right/${i}` })
+    server.use(http.get('/api/arena/next', () => HttpResponse.json({ token: 'c', left: 'img/c/left', right: 'img/c/right', pool: 3, votes: 0, crops: [crop('face', 0), crop('face', 1), crop('area', 2)] })))
+    open('/arena')
+    await pair()
+    const close = within(screen.getByRole('region', { name: 'Close-ups' }))
+    expect(close.getByRole('img', { name: 'Right, Face 2' })).toHaveAttribute('src', '/arena/img/c/right/1')
+    const area = close.getByRole('button', { name: 'Compare Area larger' })
+    await userEvent.hover(area)
+    await userEvent.unhover(area)
+    await userEvent.click(area)
+    const big = within(await screen.findByRole('dialog'))
+    expect(await big.findByRole('img', { name: 'Left' })).toHaveAttribute('src', '/arena/img/c/left/2')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('shows a pair blind, as Left and Right under neutral addresses, with the counts', async () => {
     open('/arena')
     const p = await pair()
