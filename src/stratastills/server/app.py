@@ -252,6 +252,14 @@ def create_app():
     def arena_votes():
         return arena_store.get().votes()
 
+    def arena_counts():
+        """What the page's header says: the current round's answers and pictures, else everything."""
+        rnd = arena_rnd()
+        if not rnd:
+            return dict(pool=len(arena_pool()), votes=len(arena_votes()))
+        current = AR.current_votes(arena_votes(), arena_pool())
+        return dict(pool=len(rnd["items"]), votes=len(arena_round.votes_of(rnd, current)))
+
     def arena_alert_events():
         return arena_store.get().alert_events()  # files or the database (arena_store.py)
 
@@ -299,9 +307,7 @@ def create_app():
             )  # the pictures shown: a vote counts for them, and for a remake only while it is judged the same (arena.current_votes)
             while len(pending) > 300:
                 pending.pop(next(iter(pending)))
-        return dict(
-            token=token, left=f"img/{token}/left", right=f"img/{token}/right", pool=len(pool), votes=len(arena_votes())
-        )
+        return dict(token=token, left=f"img/{token}/left", right=f"img/{token}/right", **arena_counts())
 
     @app.get("/arena/img/{token}/{side}")
     def arena_img(token: str, side: str):
@@ -345,7 +351,7 @@ def create_app():
                 hb=q["hb"],
             )
         )
-        return dict(ok=True, votes=len(arena_votes()))
+        return dict(ok=True, votes=arena_counts()["votes"])
 
     @app.post("/api/arena/alert")
     def arena_alert(body: AlertIn):
@@ -440,7 +446,7 @@ def create_app():
             r = arena_store.get().undo()
         if r is None:
             raise HTTPException(404, "no vote to undo")
-        return dict(undone=r[0], votes=r[1])
+        return dict(undone=r[0], votes=arena_counts()["votes"])
 
     @app.get("/api/arena/round")
     def arena_round_state():

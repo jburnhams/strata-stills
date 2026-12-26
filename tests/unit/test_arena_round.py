@@ -43,19 +43,22 @@ def test_a_round_starts_at_no_votes_keeps_the_old_ones_and_finishes(tmp_path, mo
     assert client.get("/api/arena/ratings").json()["votes"] == 0
     assert client.get("/api/arena/ratings?all=true").json()["votes"] == 1
     seen = set()
-    while (r := client.get("/api/arena/next")).status_code == 200:
-        p = r.json()
+    while (n := client.get("/api/arena/next")).status_code == 200:
+        p = n.json()
         left = client.get("/arena/" + p["left"]).content.decode()
         client.get("/arena/" + p["right"])
         pic = left.split("-")[1]
         assert pic not in ("old", "p0") and pic not in seen  # never an old picture, a faint pair or a repeat
         seen.add(pic)
-        client.post("/api/arena/vote", json=dict(token=p["token"], choice="left" if "auto8" in left else "right"))
+        assert p["pool"] == 40  # the header counts the round, not the old pictures or their votes
+        assert p["votes"] == len(seen) - 1
+        r = client.post("/api/arena/vote", json=dict(token=p["token"], choice="left" if "auto8" in left else "right"))
+        assert r.json()["votes"] == len(seen)
     now = client.get("/api/arena/round").json()["round"]
-    assert now["finished"] == "winner" and now["winner"] == "auto8" and "auto8 is preferred" in r.json()["detail"]
+    assert now["finished"] == "winner" and now["winner"] == "auto8" and "auto8 is preferred" in n.json()["detail"]
     assert any(line.startswith("auto5 is out") for line in now["lines"])
     assert client.get("/api/arena/ratings").json()["votes"] == now["votes"]
-    assert client.post("/api/arena/undo").status_code == 200
+    assert client.post("/api/arena/undo").json()["votes"] == now["votes"] - 1
     assert client.get("/api/arena/round").json()["round"]["votes"] == now["votes"] - 1
     assert R.items(R.load(str(arena)), pool, blocked={("p1", "auto8")})[1].differs == {}
 
