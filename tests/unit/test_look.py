@@ -127,6 +127,8 @@ def test_best_is_auto8_whatever_the_arena_says_and_auto5_without_its_weights(mon
     without = PL.normalize(PL.BEST)
     assert without[-2] == dict(stage="look", variant="auto5", instead="auto8") and PL.normalize(without) == without
     assert stage("auto5") == dict(stage="look", variant="auto5")
+    named = PL.apply_options(without, dict(look="auto5"))
+    assert PL.stage_key("i", "v", without) == PL.stage_key("i", "v", named)  # the same picture, made once
     assert PL.apply_options(without, dict(look="auto5"))[-2] == dict(stage="look", variant="auto5")
     assert "look" not in [s["stage"] for s in PL.get_preset("neutral")["stages"]]
     assert "look" not in [s["stage"] for s in PL.apply_options(st, dict(look="none"))]

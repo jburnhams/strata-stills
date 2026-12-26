@@ -782,7 +782,8 @@ def stage_key(iid, variant_id, stages):
                         {
                             k: v
                             for k, v in s.items()
-                            if not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
+                            if k != "instead"  # for the record only: the same picture as the version asked for by name
+                            and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
                         },
                         version(s["stage"]),
                     )
