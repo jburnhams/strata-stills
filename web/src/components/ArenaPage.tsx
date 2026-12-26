@@ -26,8 +26,25 @@ export function arenaQuery(params: URLSearchParams): string {
 }
 
 /** Loads one picture into the browser's cache; settles when it has loaded or failed (a failed one shows Compare's `missing` sentence, which is an answer too). */
-export function loaded(src: string): Promise<void> {
-  return new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = src })
+export function loaded(src: string, tries = 3): Promise<void> {
+  return new Promise(res => {
+    const i = new Image()
+    i.onload = () => res()
+    i.onerror = () => { if (tries <= 1) res(); else setTimeout(() => void loaded(src, tries - 1).then(res), 1000) }
+    i.src = src
+  })
+}
+
+/** The round's progress: who leads, who is out, how far to go. Nothing when the arena has no round. */
+function Round() {
+  const r = useLoad({ queryKey: ['arena', 'ratings', 'round'], queryFn: api.arenaRound })
+  const round = r.status === 'ready' ? r.data.round : null
+  if (!round) return null
+  return (
+    <section aria-label="This round" className="grid gap-1 type-body-sm">
+      {round.lines.map(line => <p key={line} className="max-w-prose">{line}</p>)}
+    </section>
+  )
 }
 
 /** The next pair, ready only once both its pictures are in the browser: until then no key or button can answer it and its clock has not started,
@@ -41,7 +58,7 @@ async function fetchNext(query: string): Promise<Next> {
 }
 
 function Ratings() {
-  const r = useLoad({ queryKey: ['arena', 'ratings'], queryFn: api.ratings })
+  const r = useLoad({ queryKey: ['arena', 'ratings'], queryFn: () => api.ratings() })
   const variants: Column<VariantRating>[] = [
     { key: 'name', header: 'Version', value: v => v.name },
     { key: 'bt', header: 'Rating', numeric: true, value: v => v.bt },
@@ -121,7 +138,7 @@ export default function ArenaPage() {
   const shortcuts: Shortcut[] = [
     { keys: ['ArrowLeft'], label: 'Left is better', run: () => void vote('left'), disabled: !pair },
     { keys: ['ArrowRight'], label: 'Right is better', run: () => void vote('right'), disabled: !pair },
-    { keys: ['ArrowDown', 'e'], label: 'Equal', run: () => void vote('tie'), disabled: !pair },
+    { keys: ['ArrowDown', 'e'], label: 'Same', run: () => void vote('tie'), disabled: !pair },
     { keys: ['s'], label: 'Skip', run: () => void vote('skip'), disabled: !pair },
     { keys: ['z'], label: 'Undo last vote', run: () => void undo() },
     { keys: ['1'], label: 'Flag left', run: () => void flag('left', !flags.left), disabled: !pair },
@@ -146,7 +163,7 @@ export default function ArenaPage() {
               b={{ id: 'right', label: 'Right', media: { kind: 'image', src: arenaImageUrl(pair.right), alt: 'Right' } }} />
             <div role="group" aria-label="Your answer" className="flex flex-wrap items-center gap-2">
               <Button onPress={() => void vote('left')}>Left is better</Button>
-              <Button onPress={() => void vote('tie')}>Equal</Button>
+              <Button onPress={() => void vote('tie')}>Same</Button>
               <Button onPress={() => void vote('right')}>Right is better</Button>
               <Button variant="ghost" onPress={() => void vote('skip')}>Skip</Button>
               <Button variant="ghost" onPress={() => void undo()}>Undo last vote</Button>
@@ -159,6 +176,7 @@ export default function ArenaPage() {
         )}
       </DataView>
       {failure && <Alert tone="danger" announce>{failure}</Alert>}
+      <Round />
       <KeysLegend shortcuts={shortcuts} />
       <div ref={ratings}><Disclosure summary="Ratings"><div className="pt-3"><Ratings /></div></Disclosure></div>
     </main>

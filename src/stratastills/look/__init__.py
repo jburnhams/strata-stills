@@ -159,11 +159,14 @@ def ratings():
     out = {}
     try:
         from stratastills import arena as AR
-        from stratastills import arena_store
+        from stratastills import arena_round, arena_store, settings
 
         st = arena_store.get()
         retired = st.retired()
         votes = AR.current_votes(st.votes(), st.pool())
+        rnd = arena_round.load(settings.arena_dir())
+        if rnd:  # a new round starts the ratings afresh: 'best' is FALLBACK until a version earns its votes in it
+            votes = arena_round.votes_of(rnd, votes)
         bt = AR.bradley_terry(votes, retired)
         n = {}
         for v in votes:

@@ -202,3 +202,11 @@ def test_a_missing_pool_file_does_not_empty_the_database_pool(arena, db_url, db_
     (arena / "pool.json").unlink()
     importer.write(db_session, importer.plan(str(arena)))
     assert "p1" in arena_store.get().pool()
+
+
+def test_adding_pictures_leaves_what_is_there(store):
+    before = store.pool()["p1"]
+    new = {"p1": {"auto1": {"file": "img/other.jpg", "hash": "zz"}}, "p9": {"lut": {"file": "img/x.jpg", "hash": "q"}}}
+    store.add_pictures(new)
+    store.add_pictures(new)
+    assert store.pool()["p1"] == before and store.pool()["p9"] == {"lut": {"file": "img/x.jpg", "hash": "q"}}

@@ -94,6 +94,7 @@ handlers.push(
   http.post('/api/arena/alert', async ({ request }) => { mock.flags.push(await request.json()); return HttpResponse.json({ ok: true, id: 'new' }) }),
   http.post('/api/arena/alert/clear', async ({ request }) => { mock.unflags.push(await request.json()); return HttpResponse.json({ ok: true, cleared: 1 }) }),
   http.get('/api/arena/ratings', () => HttpResponse.json(ratings)),
+  http.get('/api/arena/round', () => HttpResponse.json({ round: null })),
   http.get('/api/alerts', () => HttpResponse.json({ alerts })),
   http.post('/api/alerts/status', async ({ request }) => { mock.statuses.push(await request.json()); return HttpResponse.json({ ok: true }) }),
   http.get('/api/flagged', () => HttpResponse.json({ threshold: 0.5, enabled: true, items: flagged })),

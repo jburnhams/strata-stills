@@ -76,6 +76,28 @@ class DbStore:
             s.add(model(**{("name" if hasattr(model, "name") else "id"): key}, **kw))
             s.flush()
 
+    def add_pictures(self, pool):
+        """Add pictures to the pool: new rows only, nothing is changed or superseded."""
+        from sqlalchemy import select
+
+        from .models import ArenaEntry, ArenaPic, ArenaVariant
+
+        with self._lock, self._session() as s:
+            have = set(
+                s.execute(
+                    select(ArenaEntry.pic, ArenaEntry.variant).where(
+                        ArenaEntry.superseded_at.is_(None), ArenaEntry.pic.in_(list(pool))
+                    )
+                )
+            )
+            for pic, vs in pool.items():
+                self._ensure(s, ArenaPic, pic)
+                for name, e in vs.items():
+                    self._ensure(s, ArenaVariant, name)
+                    if (pic, name) not in have:
+                        s.add(ArenaEntry(pic=pic, variant=name, file=e["file"], hash=e["hash"]))
+            s.commit()
+
     def add_vote(self, vote):
         from .models import ArenaPic, ArenaVariant, ArenaVote
 

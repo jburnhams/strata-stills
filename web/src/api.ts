@@ -43,6 +43,9 @@ export interface Transform { id: string; label: string }
 /** The look's versions with their arena rating (Bradley-Terry, null before any votes), and which one 'best' is now. */
 export interface LookVersions { best: string; versions: { name: string; rating: number | null; votes: number }[] }
 
+/** Where the current round stands, in sentences the server writes. */
+export interface ArenaRound { name: string; finished: string | null; winner: string | null; votes: number; lines: string[] }
+
 /** A pair of the arena: two versions of one picture under neutral addresses (relative to /arena/), so the page cannot tell which is which. */
 export interface ArenaPair { token: string; left: string; right: string; pool: number; votes: number }
 export type ArenaChoice = 'left' | 'right' | 'tie' | 'skip'
@@ -92,7 +95,8 @@ export const api = {
   undoVote: () => req<{ undone: unknown; votes: number }>('/api/arena/undo', { method: 'POST' }),
   flag: (token: string, side: ArenaSide, ms: number) => req<{ ok: boolean; id: string }>('/api/arena/alert', send('POST', { token, side, note: '', ms })),
   unflag: (token: string, side: ArenaSide) => req<{ ok: boolean; cleared: number }>('/api/arena/alert/clear', send('POST', { token, side })),
-  ratings: () => req<Ratings>('/api/arena/ratings'),
+  ratings: (all = false) => req<Ratings>('/api/arena/ratings' + (all ? '?all=true' : '')),
+  arenaRound: () => req<{ round: ArenaRound | null }>('/api/arena/round'),
   alerts: () => req<{ alerts: ArenaAlert[] }>('/api/alerts'),
   setAlert: (id: string, status: AlertStatus, note: string) => req<{ ok: boolean }>('/api/alerts/status', send('POST', { id, status, note })),
   flagged: () => req<FlaggedList>('/api/flagged'),

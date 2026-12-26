@@ -1,0 +1,106 @@
+"""The arena's rounds (stratastills.arena_round): only the round's votes count, the old ones stay, and it says when it is done."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+from fastapi.testclient import TestClient
+
+from stratastills import arena_round as R
+from stratastills.server.app import create_app
+
+
+def make(arena, names=("auto5", "auto8"), pics=40, **round_extra):
+    (arena / "img").mkdir(parents=True)
+    pool = {}
+    for p in ["old"] + [f"p{i}" for i in range(pics)]:
+        pool[p] = {}
+        for n in names:
+            data = f"jpg-{p}-{n}".encode()
+            (arena / "img" / f"{p}-{n}.jpg").write_bytes(data)
+            pool[p][n] = dict(file=f"img/{p}-{n}.jpg", hash=hashlib.sha1(data).hexdigest()[:16])
+    (arena / "pool.json").write_text(json.dumps(pool))
+    old = dict(pic="old", a=names[0], b=names[1], winner="a", t=1.0, ms=5)
+    (arena / "votes.jsonl").write_text(json.dumps(old) + "\n")
+    items = [dict(pic=f"p{i}", scene=f"s{i}", differs={"|".join(names): 6.0 if i else 0.2}) for i in range(pics)]
+    (arena / "round.json").write_text(
+        json.dumps(dict(name="2", started=2.0, candidates=list(names), items=items, **round_extra))
+    )
+    return pool
+
+
+def test_a_round_starts_at_no_votes_keeps_the_old_ones_and_finishes(tmp_path, monkeypatch):
+    arena = tmp_path / "arena"
+    pool = make(arena)
+    monkeypatch.setenv("STRATASTILLS_ARENA", str(arena))
+    client = TestClient(create_app())
+    now = client.get("/api/arena/round").json()["round"]
+    assert now["votes"] == 0 and now["finished"] is None and "look the same" in now["lines"][-1]
+    assert client.get("/api/arena/ratings").json()["votes"] == 0
+    assert client.get("/api/arena/ratings?all=true").json()["votes"] == 1
+    seen = set()
+    while (r := client.get("/api/arena/next")).status_code == 200:
+        p = r.json()
+        left = client.get("/arena/" + p["left"]).content.decode()
+        client.get("/arena/" + p["right"])
+        pic = left.split("-")[1]
+        assert pic not in ("old", "p0") and pic not in seen  # never an old picture, a faint pair or a repeat
+        seen.add(pic)
+        client.post("/api/arena/vote", json=dict(token=p["token"], choice="left" if "auto8" in left else "right"))
+    now = client.get("/api/arena/round").json()["round"]
+    assert now["finished"] == "winner" and now["winner"] == "auto8" and "auto8 is preferred" in r.json()["detail"]
+    assert any(line.startswith("auto5 is out") for line in now["lines"])
+    assert client.get("/api/arena/ratings").json()["votes"] == now["votes"]
+    assert client.post("/api/arena/undo").status_code == 200
+    assert client.get("/api/arena/round").json()["round"]["votes"] == now["votes"] - 1
+    assert R.items(R.load(str(arena)), pool, blocked={("p1", "auto8")})[1].differs == {}
+
+
+def test_a_skipped_pair_is_not_asked_again_and_pictures_can_run_out(tmp_path, monkeypatch):
+    arena = tmp_path / "arena"
+    make(arena, pics=3)
+    monkeypatch.setenv("STRATASTILLS_ARENA", str(arena))
+    client = TestClient(create_app())
+    for _ in range(2):
+        p = client.get("/api/arena/next").json()
+        client.post("/api/arena/vote", json=dict(token=p["token"], choice="skip"))
+    assert client.get("/api/arena/next").status_code == 404
+    assert client.get("/api/arena/next?want=auto8").status_code == 200  # asked for by name: the plain picker
+
+
+def test_a_new_round_only_adds_to_the_pool(tmp_path, monkeypatch):
+    arena, img = tmp_path / "arena", tmp_path / "rendered"
+    make(arena, pics=1)
+    img.mkdir()
+    (img / "abc.jpg").write_bytes(b"new")
+    chosen = [dict(pic="n1", scene="s", camera="X", year="2025"), dict(pic="not-rendered", scene="t")]
+    rendered = dict(
+        n1=dict(entries=dict(auto5=dict(hash="abc"), auto8=dict(hash="abc")), differs={"auto5|auto8": 0.0}, face=False)
+    )
+    (tmp_path / "chosen.json").write_text(json.dumps(chosen))
+    (tmp_path / "done.json").write_text(json.dumps(rendered))
+    monkeypatch.setenv("STRATASTILLS_ARENA", str(arena))
+    args = [
+        "--chosen",
+        str(tmp_path / "chosen.json"),
+        "--rendered",
+        str(tmp_path / "done.json"),
+        "--img",
+        str(img),
+        "--name",
+        "3",
+        "--arena",
+        str(arena),
+    ]
+    script = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "arena_new_round.py")
+    subprocess.run([sys.executable, script, *args], check=True)
+    assert R.load(str(arena))["name"] == "2"  # a dry run changes nothing
+    subprocess.run([sys.executable, script, *args, "--write"], check=True)
+    pool = json.loads((arena / "pool.json").read_text())
+    assert set(pool) == {"old", "p0", "n1"}
+    assert (arena / "img" / "round3" / "abc.jpg").read_bytes() == b"new"
+    now = R.load(str(arena))
+    assert now["name"] == "3" and [i["pic"] for i in now["items"]] == ["n1"]
+    assert (arena / "round-2.json").exists() and (arena / "votes.jsonl").read_text().count("\n") == 1

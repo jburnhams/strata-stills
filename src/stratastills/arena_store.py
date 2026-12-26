@@ -34,6 +34,16 @@ class FileStore:
     def alert_events(self):
         return AR.load_votes(self._f("alerts.jsonl"))
 
+    def add_pictures(self, pool):
+        """Add pictures to the pool ({pic: {variant: {file, hash}}}); what is there already is left as it is."""
+        now = self.pool()
+        for pic, vs in pool.items():
+            now[pic] = {**vs, **now.get(pic, {})}
+        tmp = self._f("pool.json.tmp")
+        with open(tmp, "w", encoding="utf8") as f:
+            json.dump(now, f, indent=1)
+        os.replace(tmp, self._f("pool.json"))
+
     def add_vote(self, vote):
         AR.append_vote(self._f("votes.jsonl"), vote)
 

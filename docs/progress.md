@@ -1,5 +1,10 @@
 # Progress log
 
+## 2026-12-26: arena rounds with a stopping rule
+
+- A round races auto5, auto7, auto8 and "lut" (auto8 without the face step) on 169 new pictures: 55 never edited (from 2025-07-01 on, shoots with no final) and 114 from held-out shoots, balanced over camera (NEX-5N, ILCE-7C), lens, year and light; blurred, badly exposed and filtered frames left out before any version was rendered.
+- Simulated (4 candidates, alpha 0.05): equal candidates never produced a winner and lost a candidate in 3 to 4 % of runs, with or without a side lean; one preferred 70 % of the time wins in a median 262 answers (464 with 40 % "same"), 80 % in 103 (192); a 60 % preference is mostly not decided within 1,500.
+
 ## 2026-10-22: scaffold
 
 - Mirrored strata-360's layout, tooling (pytest/ruff/coverage floor, GitHub Actions unit workflow, `stratastills.cmd` launcher) and dependency choices. Only Python 3.14 is installed on this machine; the light dependencies (numpy 2.5, scipy, OpenCV 5.0, Pillow, rawpy 0.27) install and pass on it. strata-360 pins 3.13 because of torch and the model packages: install 3.13 (`winget install Python.Python.3.13`) before adding the detector stages.

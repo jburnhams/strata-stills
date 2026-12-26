@@ -42,7 +42,7 @@ describe('the arena', () => {
     expect(await screen.findByText(/^7\svotes,\s3\spictures$/)).toBeInTheDocument()
   })
 
-  it('answers from the keyboard: arrows, down or E for equal, S to skip', async () => {
+  it('answers from the keyboard: arrows, down or E for same, S to skip', async () => {
     open('/arena')
     await pair()
     for (const [key, choice] of [['{ArrowRight}', 'right'], ['{ArrowDown}', 'tie'], ['e', 'tie'], ['s', 'skip'], ['{ArrowLeft}', 'left']] as const) {
@@ -52,13 +52,13 @@ describe('the arena', () => {
       expect(mock.votes[n]).toMatchObject({ choice })
       await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', `/arena/img/tok${n + 2}/left`))
     }
-    expect(screen.getByLabelText('Keyboard shortcuts')).toHaveTextContent(/Left is better.*Right is better.*Equal.*Skip.*Undo last vote.*Flag left.*Flag right/)
+    expect(screen.getByLabelText('Keyboard shortcuts')).toHaveTextContent(/Left is better.*Right is better.*Same.*Skip.*Undo last vote.*Flag left.*Flag right/)
   })
 
   it('answers the other buttons too', async () => {
     open('/arena')
     await pair()
-    await userEvent.click(screen.getByRole('button', { name: 'Equal' })); await waitFor(() => expect(mock.votes).toHaveLength(1))
+    await userEvent.click(screen.getByRole('button', { name: 'Same' })); await waitFor(() => expect(mock.votes).toHaveLength(1))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', '/arena/img/tok2/left'))
     await userEvent.click(screen.getByRole('button', { name: 'Right is better' })); await waitFor(() => expect(mock.votes).toHaveLength(2))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Left' })).toHaveAttribute('src', '/arena/img/tok3/left'))
@@ -174,5 +174,14 @@ describe('the arena', () => {
     open('/arena')
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Arena flags' })).toHaveAttribute('href', '/alerts')
+  })
+})
+
+describe('a round of the arena', () => {
+  it('says where the round stands, and nothing when there is no round', async () => {
+    server.use(http.get('/api/arena/round', () => HttpResponse.json({ round: { name: '2', finished: null, winner: null, votes: 4, lines: ['4 answers so far.', 'auto8 is ahead.'] } })))
+    open('/arena')
+    const box = within(await screen.findByRole('region', { name: 'This round' }))
+    expect(box.getByText('auto8 is ahead.')).toBeInTheDocument()
   })
 })
