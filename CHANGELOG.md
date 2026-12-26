@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-25
 
+**The arena page counts the round, not everything (branch `claude/arena-round-counts`)**
+Found on the live app: a new round's header read "1,010 votes, 911 pictures".
+
+- `server/app.py`: the counts of `/api/arena/next`, `vote` and `undo` are the round's while there is one.
+
 **Arena rounds that choose their pairs and stop when the answer is known (branch `claude/arena-rounds`)**
 Asked: reset the arena with new photos and have it choose pairs as it goes, to reach a conclusion as soon as possible.
 
