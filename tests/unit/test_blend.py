@@ -113,3 +113,10 @@ def test_only_best_on_a_non_raw_gets_it_and_raws_keep_their_keys():
     )
     assert PL.stage_key("a", "v", best) == PL.stage_key("a", "v", by_name)  # a raw: the same picture either way
     assert PL.stage_key("a", "v", best, rendered=True) != PL.stage_key("a", "v", by_name, rendered=True)
+
+
+def test_masks_enlarged_a_strip_at_a_time_match_the_whole_mask():
+    mask = np.random.default_rng(3).random((45, 60)).astype(np.float32)
+    whole = cv2.resize(mask, (200, 150), interpolation=cv2.INTER_LINEAR)
+    strips = np.vstack([blend._enlarged(mask, (150, 200), y, min(64, 150 - y)) for y in range(0, 150, 64)])
+    assert np.abs(strips - whole).max() < 0.04  # warpAffine places pixels on a 1/32 grid

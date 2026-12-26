@@ -434,7 +434,7 @@ def run_look(st, p):
         return
     # `best` on an already toned picture is blended with it (look/blend.py); a version asked for by name is left whole, as the arena shows it
     if p.get("best") and st.rec.get("input", {}).get("kind") == "rendered":
-        out, did["blend"] = blend.blend(neu, out, [f["box"] for f in fl])
+        out, did["blend"] = blend.blend(neu, out, [f["box"] for f in fl if f["real"] >= 0.5])
     st.rgb = out[..., ::-1].astype(np.float32) / 255
     st.rec["look"] = dict(
         applied=True,

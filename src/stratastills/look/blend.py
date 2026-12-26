@@ -152,20 +152,30 @@ def _mix(lo, la, n, f):
     return np.clip(mixed * 255 + 0.5, 0, 255).astype(np.uint8)
 
 
+def _enlarged(mask, shape, top, rows):
+    """Rows `top` to `top + rows` of `mask` scaled (linearly) to `shape`: only a strip of a large mask is ever held."""
+    sy, sx = mask.shape[0] / shape[0], mask.shape[1] / shape[1]
+    where = np.float32([[sx, 0, 0.5 * sx - 0.5], [0, sy, (top + 0.5) * sy - 0.5]])
+    return cv2.warpAffine(
+        mask, where, (shape[1], rows), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE
+    )
+
+
 def blend(source, out, faces=()):
     """`out` (the look's picture, uint8 BGR) laid selectively over `source` (the picture it started from, same size). `faces`: boxes (x, y, w, h) as
     fractions. (picture, what was done)."""
     small = _shrunk(source)
     n, f = _measure(_lab(small), _lab(_shrunk(out)), faces)
-    if small is not source:
-        size = (source.shape[1], source.shape[0])
-        f = {k: cv2.resize(v, size, interpolation=cv2.INTER_LINEAR) for k, v in f.items()}
     mixed = np.empty_like(source)
     for y in range(
         0, source.shape[0], STRIP
     ):  # in strips: a large picture's working arrays would not stay in cache, or small
         rows = slice(y, y + STRIP)
-        mixed[rows] = _mix(_lab(source[rows]), _lab(out[rows]), n, {k: v[rows] for k, v in f.items()})
+        masks = {
+            k: v[rows] if small is source else _enlarged(v, source.shape[:2], y, mixed[rows].shape[0])
+            for k, v in f.items()
+        }
+        mixed[rows] = _mix(_lab(source[rows]), _lab(out[rows]), n, masks)
     did = {k: round(float(n[k]), 2) for k in ("night", "full", "flat", "noisy")}
     did["cast"] = round(max(n["real"], n["strong_cast"]), 2)
     did["grey"], did["faces"] = n["grey"], n["faces"]
