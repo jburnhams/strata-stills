@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**A JPEG, TIFF or PNG is no longer sharpened again (branch `claude/gentle-sharpen`)**
+Found on the other-sources page: phone pictures were sharpened like a raw on top of the phone's own sharpening (grain in skies, rims round hair). On 47 non-raw pictures, no look: with the stage off, fine detail in textured parts stays at the original's level (ratio 0.95 to 1.07, scaled-down pictures included); at amount 2 it was 1.03 to 1.97, most on soft pictures.
+
+- Sharpen `amount` is now `auto` by default: 2 on a raw or DNG, nothing on an already processed source. A number asked for is still applied to anything.
+- Raws keep their keys and pixels. Non-raw sources get new keys, so a rule or "Generate" makes a new picture beside the old one.
+- The `web` preset (2048 px, amount 1) is unchanged.
+
 **The face step is several times quicker (branch `claude/face-step-speed`)**
 Asked: with auto8 the default, make it faster. auto8 and auto7 spent their extra seconds on a face moving the whole frame through CIELAB twice and blurring a mask the size of the picture.
 

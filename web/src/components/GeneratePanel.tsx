@@ -110,8 +110,8 @@ export default function GeneratePanel({ project, item, variant, onGenerated, onS
             </Field>
             {hasStage(st, 'sharpen') && (
               <Field label="Sharpness">
-                <NativeSelect value={String(stageValue(st, 'sharpen', 'amount'))} onChange={e => set({ sharpen_amount: Number(e.target.value) })}>
-                  <option value="1">Restore (undo the measured blur, no more)</option><option value="2">Crisp</option><option value="3">Best (automatic: as crisp as the camera's JPEG)</option><option value="3.5">Extra</option>
+                <NativeSelect value={String(stageValue(st, 'sharpen', 'amount'))} onChange={e => set({ sharpen_amount: e.target.value === 'auto' ? 'auto' : Number(e.target.value) })}>
+                  <option value="auto">Auto (raws only; a JPEG is already sharpened)</option><option value="1">Restore (undo the measured blur, no more)</option><option value="2">Crisp</option><option value="3">Stronger</option><option value="3.5">Extra</option>
                 </NativeSelect>
               </Field>
             )}

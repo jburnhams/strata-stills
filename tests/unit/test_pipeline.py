@@ -116,7 +116,7 @@ def test_key_depends_on_what_is_made_and_summary_reads_well():
         "a~x", "raw", PL.apply_options(b, dict(format="tiff", quality=80))
     )
     assert (
-        PL.summary(b) == "JPEG q90 · size auto · look auto5 · levelled · sharpened 2"
+        PL.summary(b) == "JPEG q90 · size auto · look auto5 · levelled · sharpened"
         and PL.summary(PL.apply_options(b, dict(quality="auto"))).startswith("JPEG auto quality")
         and "TIFF 16 bit" in PL.summary(PL.get_preset("archive")["stages"])
         and "2048 px" in PL.summary(PL.get_preset("web")["stages"])
@@ -167,6 +167,23 @@ def test_generate_makes_a_new_variant_once_and_reports_it_exists_the_second_time
         and other["quality"] == 90
         and len(generated(pid, iid)) == 2
     )
+
+
+def test_a_jpeg_is_not_sharpened_again_unless_asked(proj):
+    pid, sid, iid = proj
+    opts = dict(size="native", level=False, look="none")
+    auto = PL.generate(pid, iid, options=opts)
+    assert "not sharpened: the source was already sharpened when it was made" in auto["steps"]
+    assert "sharpened" not in auto["summary"]
+    asked = PL.generate(pid, iid, options=dict(opts, sharpen_amount=2.0))
+    assert not asked["existing"] and "(amount 2)" in " ".join(asked["steps"]) and "sharpened 2" in asked["summary"]
+
+
+def test_automatic_sharpening_keeps_a_raws_key():
+    auto = PL.normalize(PL.BEST)
+    two = PL.apply_options(auto, dict(sharpen_amount=2.0))
+    assert PL.stage_key("a~x", "raw", auto) == PL.stage_key("a~x", "raw", two)
+    assert PL.stage_key("a~x", "jpeg", auto, rendered=True) != PL.stage_key("a~x", "jpeg", two, rendered=True)
 
 
 def test_automatic_quality_is_still_available(proj):
