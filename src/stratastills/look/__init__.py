@@ -455,7 +455,8 @@ def _auto8(b, neu, x, fl, cam, p, gpu):
     if anchor is not None:
         out, more = (LG if on_card else A).anchor_face(out, anchor["box"], anchor["target"])
         did = dict(did, **more)
-    out, more = FF.apply(out, neu, x, main, skin["models"], skin["glob"], skin["local"])
+    step = LG.face_first if on_card else FF.apply
+    out, more = step(out, neu, x, main, skin["models"], skin["glob"], skin["local"])
     return out, dict(did, **more)
 
 
@@ -473,6 +474,9 @@ def _render(variant, neu, x, fl, b=None, preds=None, gpu=None):
     if variant == "auto7":
         main = FF.main_face(fl)
         if main is not None and main.get("lm"):
-            out, more = FF.apply(out, neu, x, main, b.skin())
+            from stratastills.look import gpu as LG
+
+            step = LG.face_first if (A._on_gpu() if gpu is None else gpu) else FF.apply
+            out, more = step(out, neu, x, main, b.skin())
             did = dict(did, **more)
     return out, did

@@ -271,6 +271,25 @@ def anchor_face(bgr, box, target):
     )
 
 
+def face_first(bgr, neu_bgr, x, face, models, glob=None, local=None):
+    """face_first.apply with the whole picture's colour work on the device; the face itself (its few pixels, the mask and its blur) stays on the CPU."""
+    from stratastills.look import face_first as FF
+
+    glob, local = FF.GLOBAL if glob is None else glob, FF.LOCAL if local is None else local
+    if models is None:
+        return bgr, {}
+    p = FF.plan(bgr, neu_bgr, x, face, models, local * (1 - glob))
+    if p is None:
+        return bgr, {}
+    t = gpu.torch_()
+    lab = lab_in(bgr)
+    need = t.tensor(np.asarray(p["need"], np.float32), device=lab.device)
+    lab[..., 1:] += glob * need * (lab[..., :1] / 20).clamp(0, 1)
+    x0, y0, x1, y1 = p["window"]
+    lab[y0:y1, x0:x1, 1:] += p["share"] * need * t.from_numpy(p["feather"]).to(lab.device)
+    return lab_out(lab), FF.done(p)
+
+
 def match_brightness(img, ref):
     """arena_variants.match_brightness on the device: `img` with its mean CIELAB lightness brought to `ref`'s by a gamma on L (bisection on the gamma, as the CPU function)."""
     t = gpu.torch_()
