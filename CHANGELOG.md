@@ -7,6 +7,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **A test of the look against past judgements (branch `claude/regression-test`)**
 - `scripts/regression.py`: renders every judged picture with the code checked out and compares it with what was picked; fails if a judgement that was fine moves visibly away. The judgements, pictures and renders stay in a private folder.
 
+**Crop proposals: angle and crop together, best of each shape (branch `claude/project-thread-xb5mbk`)**
+Asked: many proposals were not level, and crop and level cannot be decided one after the other; for a wanted shape what is the best crop, and which shape is best.
+
+- One ranker orders (angle, box) candidates; angles tried are none, what GeoCalib and the straight lines say, and half of GeoCalib's. No blank corners.
+- `composition.py`: thirds, centring, headroom, eye line, gaze space, joint cuts, people and objects cut off, diagonals and leading lines, level horizon and verticals, edge clutter, what is thrown away, balance, face size; each tested, each reported on held-out shoots.
+- `#/crops`: for each shape (camera's, 1:1, 4:5, 4:3, 16:9) five proposals or none, with an angle slider; then the preferred of those and the frame as taken. "Why" is hidden until asked.
+- A new round (`round2.json`, `answers.jsonl`); round 1 and its answers are left as they are. Nothing trains on answers.
+
 **Pick a crop: a page of proposed crops (branch `claude/project-thread-xb5mbk`)**
 From the study of the person's own crops (docs/progress.md): one proposed crop is often wrong, one of five is usually close, so the person picks.
 

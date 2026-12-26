@@ -155,8 +155,11 @@ class BrowseAddIn(BaseModel):
 class CropIn(BaseModel):
     round: str
     id: str
+    ratio: str | None = None  # a shape's answer; without it, the preference between the shapes' winners
     choice: int | str
     ms: int = 0
+    angle: float | None = None
+    box: list[float] | None = None
 
 
 ON_SCREEN = 600  # seconds an unanswered arena pair is taken to be on somebody's screen
@@ -296,7 +299,9 @@ def create_app():
     @app.post("/api/crops/pick")
     def crops_pick(body: CropIn):
         try:
-            crops_round.pick(settings.crops_dir(), body.round, body.id, body.choice, body.ms)
+            crops_round.pick(
+                settings.crops_dir(), body.round, body.id, body.ratio, body.choice, body.ms, body.angle, body.box
+            )
         except KeyError as e:
             raise HTTPException(404, e.args[0])
         return crops_round.state(settings.crops_dir())

@@ -91,15 +91,19 @@ const qi = (id: string, item: string) => q(id) + '&item=' + encodeURIComponent(i
 const req = <T,>(url: string, init?: RequestInit): Promise<T> => fetchJson<T>(withBase(url), init)
 const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-/** A box of a picture as fractions: left, top, right, bottom. */
+/** A box of a picture as fractions: left, top, right, bottom; of the frame after turning it by a proposal's angle. */
 export type CropBox = [number, number, number, number]
-/** A box's number as shown, or: keep the frame, no proposal is right, pass over. */
-export type CropChoice = number | 'leave' | 'none' | 'skip'
-export type CropsState = { round: string | null; done: number; total: number; item: { id: string; width: number; height: number; boxes: CropBox[] } | null }
+/** A proposal's number as shown, a shape's name (the preferred one), or: keep the frame, no proposal of this shape, pass over. */
+export type CropChoice = number | string
+export interface CropProposal { angle: number; box: CropBox; why: string[] }
+export interface CropRatio { name: string; proposals: CropProposal[]; answer: { choice: 'box' | 'none'; angle?: number; box?: CropBox } | null }
+export type CropsState = { round: string | null; done: number; total: number; item: { id: string; width: number; height: number; ratios: CropRatio[] } | null }
+/** With `ratio`, the answer for that shape; without, the preference between the shapes. */
+export interface CropPick { round: string; id: string; choice: CropChoice; ms: number; ratio?: string; angle?: number; box?: CropBox }
 
 export const api = {
   cropsNext: () => req<CropsState>('/api/crops/next'),
-  cropsPick: (round: string, id: string, choice: CropChoice, ms: number) => req<CropsState>('/api/crops/pick', send('POST', { round, id, choice, ms })),
+  cropsPick: (pick: CropPick) => req<CropsState>('/api/crops/pick', send('POST', pick)),
   cropsUndo: () => req<CropsState>('/api/crops/undo', { method: 'POST' }),
   arenaNext: (query: string) => req<ArenaPair>('/api/arena/next' + query),
   vote: (token: string, choice: ArenaChoice, ms: number) => req<{ ok: boolean; votes?: number; skipped?: boolean }>('/api/arena/vote', send('POST', { token, choice, ms })),
