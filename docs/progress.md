@@ -1,5 +1,14 @@
 # Progress log
 
+## 2026-12-26: one ranker for angle and crop, and what it showed
+
+- **The first round's answers (60):** a proposal was taken 54 times and the frame left 6; never "none right". The ranker's first was taken no more often than chance. Picks were a little tighter and trimmed more at the sides than the other offers.
+- **Reading 197 pairs of original and finished picture:** where they cropped, the commonest reasons were clutter at the edge (78 %), tightening on the subject (58 %) and part of a person or thing at the edge (44 %); where they turned, straightening uprights (54 %) and the horizon (39 %); where they did nothing, mostly that the surroundings were wanted (92 %). Intent of that kind (context wanted, a moment, a deliberate tilt) is not measured by any feature here.
+- **The ranker** now orders angle and box together, on `composition.py`'s rules. On 186 edits from shoots it never saw, with their shape given: first choice close to theirs (IoU 0.8, within 1 degree) 44 %, one of five 67 %, the frame as taken 38 %.
+- **The angle is still not learnt.** The first choice's angle is out by 0.85 degrees on average, not turning by 0.85; on the pictures they turned, 1.7 against 1.8. GeoCalib is worth trying only where it is sure (about a third of pictures, where it is nearer than not turning on turned ones); unsure it is far out. So the page lets the angle be nudged.
+- **The named rules carry little.** Shuffling size and position among a picture's candidates costs most of what the ranker knows; the angle a little; no composition rule more than about 0.01 of 0.59. They are either not how the choice is made or measured too crudely.
+- `#/crops` asks for the best of each shape, then the preferred one, recorded apart. Nothing trains on the answers.
+
 ## 2026-12-26: learning level and crop from the person's edits
 
 Measured on the settings of the finished exports, turned upright. Scripts of the study are private (they sit with the pictures).
