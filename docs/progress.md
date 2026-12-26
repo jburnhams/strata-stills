@@ -1,5 +1,17 @@
 # Progress log
 
+## 2026-12-26: the selective blend for non-raws
+
+Three blind pages marked by the person, all on phone and compact pictures:
+
+1. 59 marked, 47 non-raw: full auto8 lost to the original or their edit on about 21 of 46 decided. No single measure separated lost from won (best AUC 0.30 to 0.65).
+2. 61 pictures, auto8 held back by fixed limits against the original: held back 33, original 24, their edit 3, same 1. Better, not enough.
+3. 29 cards (25 new, 4 repeats), original against an even 50 % blend against a selective blend: Same 15, selective 8, even 3, original 3. Nothing was called overprocessed. Where the three differed more, a blend was picked on 6 of 12 and the original on 1; where less, 2 and 1 of 13. The gain was not confined to dark, flat or cast pictures. Of 4 hidden repeats 3 agreed on processed against original.
+
+So `best` on a JPEG, TIFF or PNG is now the selective blend (`look/blend.py`), in place of the fixed limits, which never shipped. Limits of the evidence: 8 against 3 is not significant; the constants were set by hand on the earlier pages' pictures; page 3 was judged at 1800 px on auto8 with no sharpening. Against the past judgements kept as a regression set it moves visibly away from the picked picture on 20 of 63, mostly picks of stronger processing: expected from turning it down, and a fail by that test's own rule.
+
+A version asked for by name (auto5, auto8) is left whole, as the arena shows it. The blend is done on the CPU after the look; its masks are measured on a copy at most 1800 px long, so a large picture is treated as a small one. About 10 s for 24 MP on a heavily loaded machine.
+
 ## 2026-12-26: no second sharpening of JPEGs
 
 47 non-raw pictures (phones, compacts, TG-820), stages without the look, fine detail (mean absolute Laplacian) against the original resized to the output size, in the most textured fifth of 32 px tiles: off 0.95 to 1.07, amount 0.5 1.00 to 1.25, amount 2 1.03 to 1.97. Scaled-down pictures (to 0.49) are no softer with it off. A rule on measured sharpness was rejected: the soft ones (f50 about 0.04) are the ones the Wiener filter boosts most. So `auto` goes by the source: raw and DNG as before, anything else not sharpened. A merged DNG counts as raw. 100 % crops by eye: off matches the original; 2 draws rims on hair and patterns.
@@ -548,3 +560,10 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 - Where a darkened channel starts its climb back to white, refitted on 683 pictures (a random 300 and every one that needs darkening), median and 90th percentile dE2000 on the 365 darkened by more than 0.2 stop: plain gain 3.50 / 5.61 (white falls to 137 of 255 at a quarter of the light); knee at 0.6 x gain 3.43 / 5.49 (kept); 0.6 x sqrt(gain) 3.48 / 5.57; 0.8 x sqrt(gain) 3.48 / 5.58; fixed 0.6 3.47 / 5.62, with steps of 16 levels next to white. They are close.
 - Known fault: each channel climbs on its own, so a warm bright area darkened strongly (1.9 stops) gets too saturated: lit brick at chroma 32 against 14 in the person's final and 28 uncorrected. One factor for all three channels near white should help (not tried), but the browser preview cannot draw that with a table per channel.
 - The item page opens a generated picture as made. The levelled view measures the tilt again on each picture, and turned two corrections of one picture by -1.5 and -2.3 degrees where the uncorrected one was not turned.
+
+## 2026-12-26: past judgements as a regression test
+
+`scripts/regression.py --set DIR run --name N`, then `compare --base today --name N`. `DIR/set.json` is private, one entry per judgement:
+`{id, source, date, raw: source file, shown: {name: {file, version}}, win: a name, "same" or "none", bad: [names]}`.
+keep: a version that looks like the baseline (visible-difference score 3.0 or less) won, was called the same or was marked fine. fix: it was shown and lost, or was marked bad. unknown: nothing shown looks like the baseline; reported as toward or away, never pass or fail.
+Shoots are split 60 % tune, 40 % held. The first set has 556 judgements; in the tune part, 48 keep, 16 fix and 343 unknown, only 28 of the 407 not raw, so it guards raws far better than anything else. Today's renders with saturation up 40 % fail it on all 48 keeps.
