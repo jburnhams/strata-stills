@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26
 
+**A test of the look against past judgements (branch `claude/regression-test`)**
+- `scripts/regression.py`: renders every judged picture with the code checked out and compares it with what was picked; fails if a judgement that was fine moves visibly away. The judgements, pictures and renders stay in a private folder.
+
 **`best` on a JPEG, TIFF or PNG is blended with the original (branch `claude/jpeg-guards`)**
 Asked: old pictures often fail on too much processing; blend auto8 with the original, or only where it does no harm.
 
