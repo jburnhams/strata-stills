@@ -133,6 +133,15 @@ def test_answers_from_when_every_shape_was_asked_still_count(round_dir):
     assert (s["done"], s["item"]["id"]) == (1, "b")
 
 
+def test_the_frame_as_taken_answers_the_cameras_shape_only(round_dir):
+    crops_round.pick(round_dir, "r1", "a", "original", "leave")
+    [a] = crops_round.answers(round_dir, "r1")
+    assert (a["asked"], a["choice"], "box" in a) == ("original", "leave", False)
+    assert crops_round.state(round_dir)["item"]["id"] == "b"
+    with pytest.raises(ValueError):
+        crops_round.pick(round_dir, "r1", "b", "1:1", "leave")
+
+
 @pytest.mark.parametrize("choice", ["leave", "skip"])
 def test_a_picture_can_be_left_or_skipped_without_a_winner(round_dir, choice):
     crops_round.pick(round_dir, "r1", "a", None, choice)
