@@ -164,7 +164,10 @@ def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -
     ratios = []
     for name in names:
         shape = next(s for s in item["ratios"] if s["name"] == name)
-        props = [{k: v for k, v in shape["proposals"][i].items() if k != "first"} for i in order(r["id"], item["id"], name, len(shape["proposals"]))]
+        props = [
+            {k: v for k, v in shape["proposals"][i].items() if k != "first"}
+            for i in order(r["id"], item["id"], name, len(shape["proposals"]))
+        ]
         a = chosen.get(name)
         answer = None if a is None else {k: a[k] for k in ("choice", "angle", "box") if k in a}
         ratios.append(dict(name=name, proposals=props, answer=answer))
