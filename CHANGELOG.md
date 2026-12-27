@@ -123,6 +123,20 @@ Asked: the larger colour model tried in PR #154 as its own auto version beside a
 - On the person's 13 bad white balance pictures the table is no better than auto5 (20.5 against 19.9 dE2000).
 - Editing `look/*.py` changes the arena build's code key, so the next build makes the auto versions again (same pixels, votes kept).
 
+## 2026-12-25: white balance failures (experiment only, PR #154)
+
+Asked: the person rated auto5's 100 furthest held-out misses "nearly all good, its just a few where white balance is off", so find and fix those, not the distance to their edit. **new** `scripts/adjust_wb.py`, `scripts/adjust_wbfix.py`, `scripts/adjust_data_render.py`, `scripts/adjust_face.py`; `scripts/adjust_misses.py` (Good / Bad buttons), `scripts/adjust_lutnet.py`. Nothing in the app changed. Results: `docs/progress.md`.
+
+## 2026-12-25
+
+**Experiment: can a language model choose the brightness, warmth and tint?**
+Asked: try Sonnet through strata-agent with the new controls as tools. It cannot, usefully: `docs/progress.md` 2026-12-25 has the numbers.
+
+- Then a larger LUT model, a study of the worst misses, wrong raw/final pairs and several-answer tests (`adjust_lutnet.py`, `adjust_misses.py`, `adjust_pairs.py`, `adjust_choose.py`, `adjust_pick.py`, `adjust_heads.py`).
+- **new** `scripts/adjust_experiment.py`, `adjust_data.py`, `adjust_mcp.py`, `adjust_runs.py`: the sample and renders, the MCP tools, the runs, the fitted ceilings and the scoring. Experiment code; no pipeline or app change.
+
+## 2026-12-24
+
 **Brightness, warmth and tint after the automatic look, shown live and copied to other pictures (branch `claude/project-thread-db74z0`)**
 Asked: a critical look at why the automatic pictures are not consistent; then, of the ways forward, to repair the app and add quick controls. The review found misses in brightness and colour, not the raw developing; `docs/progress.md` 2026-12-24 has the numbers.
 
