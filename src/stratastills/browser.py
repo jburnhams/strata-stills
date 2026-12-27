@@ -305,7 +305,8 @@ _ORIENT = {3: 180, 6: 270, 8: 90}  # EXIF orientation -> PIL rotate angle (count
 
 def _make(path, how, px):
     """The thumbnail as JPEG bytes, long side px."""
-    from PIL import Image, ImageOps
+    from PIL import Image
+    from strata_python import images as shared
 
     if how == "embedded":
         got = images.embedded_preview(path)
@@ -320,9 +321,7 @@ def _make(path, how, px):
                 im = im.rotate(_ORIENT[orient], expand=True)
     if how == "picture":
         try:
-            im = Image.open(path)
-            im.draft("RGB", (px, px))
-            im = images.to_srgb(ImageOps.exif_transpose(im), im.format).convert("RGB")
+            im = shared.open_upright(path, draft=(px, px)).convert("RGB")
         except Exception:
             how = "develop"  # a picture Pillow cannot open (a 16-bit RGB TIFF): images.load has the readers for it
     if how == "develop":
@@ -347,7 +346,17 @@ def cached(path, how, px=320):
     px = _size(px)
     st = os.stat(path)
     k = hashlib.sha1(
-        json.dumps([os.path.normcase(os.path.abspath(path)), st.st_size, st.st_mtime_ns, how, px, VERSION]).encode()
+        json.dumps(
+            [
+                os.path.normcase(os.path.abspath(path)),
+                st.st_size,
+                st.st_mtime_ns,
+                how,
+                px,
+                VERSION,
+                *(images.colour_key(path) if how == "picture" else []),
+            ]
+        ).encode()
     ).hexdigest()
     out = os.path.join(settings.thumbs_dir(), k[:2], k + ".jpg")
     if os.path.exists(out):

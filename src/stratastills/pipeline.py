@@ -809,14 +809,15 @@ def is_rendered(variant):
     return not images.is_camera_raw(variant["path"])
 
 
-def stage_key(iid, variant_id, stages, rendered=False):
-    """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant."""
+def stage_key(iid, variant_id, stages, rendered=False, colour=()):
+    """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant. `colour`: images.colour_key of its file."""
     return hashlib.sha1(
         json.dumps(
             [
                 iid,
                 variant_id,
                 [(_keyed(s, rendered), version(s["stage"])) for s in normalize(stages)],
+                *colour,
             ],
             sort_keys=True,
         ).encode()
@@ -895,7 +896,7 @@ def find_existing(pid, iid, variant=None, stages=None, preset=None, options=None
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st, is_rendered(v))
+    key = stage_key(iid, v["id"], st, is_rendered(v), images.colour_key(v["path"]))
     return key, next((g for g in item["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
 
 
@@ -946,7 +947,8 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
             label=STAGE_WORDS.get(s["stage"], s["stage"]),
         )
 
-    picture = stage_key(iid, vid, st, is_rendered(source_variant(state.item, vid)))
+    source = source_variant(state.item, vid)
+    picture = stage_key(iid, vid, st, is_rendered(source), images.colour_key(source["path"]))
     last = st[-1]["stage"]
     flow = Pipeline(
         "generate",
@@ -967,7 +969,7 @@ def generate(
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st, is_rendered(v))
+    key = stage_key(iid, v["id"], st, is_rendered(v), images.colour_key(v["path"]))
     d = P.generated_dir(pid, iid)
     base = os.path.join(d, key)
     if any(g["kind"] == "generated" and g.get("key") == key for g in item["variants"]):
@@ -1020,7 +1022,7 @@ def copy_correction(pid, iid, variant, items):
         it = P.get_item(pid, other)
         same = have.get("source_variant")
         v = source_variant(it, same if any(x["id"] == same for x in it["variants"]) else None)
-        key = stage_key(other, v["id"], st, is_rendered(v))
+        key = stage_key(other, v["id"], st, is_rendered(v), images.colour_key(v["path"]))
         made = next((g for g in it["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
         out.append((other, v["id"], st, dict(item=iid, key=have["key"]), made))
     return out
@@ -1069,7 +1071,7 @@ def pending(pid):
                     v = source_variant(it, r.get("variant"))
                 except P.ProjectError:
                     continue
-                key = stage_key(it["id"], v["id"], stages, is_rendered(v))
+                key = stage_key(it["id"], v["id"], stages, is_rendered(v), images.colour_key(v["path"]))
                 if not any(g["kind"] == "generated" and g.get("key") == key for g in it["variants"]):
                     out.append((it["id"], v["id"], r["pipeline"]))
     return out
