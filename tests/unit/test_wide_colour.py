@@ -89,3 +89,13 @@ def test_a_16_bit_p3_tiff_comes_out_in_srgb(tmp_path):
     tifffile.imwrite(path, a, photometric="rgb", extratags=[(34675, 7, len(icc), icc, True)])
     got = images.load(path, 32)[12, 16].astype(int)
     assert got[2] > 208 and got[1] < 52
+
+
+def test_a_16_bit_tiff_is_keyed_by_its_profile(tmp_path):
+    a = np.full((24, 32, 3), 1000, np.uint16)
+    srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    for name, icc, want in (("p3", profile(P3), ["srgb"]), ("srgb", srgb, []), ("none", None, [])):
+        path = str(tmp_path / f"{name}.tif")
+        tags = [(34675, 7, len(icc), icc, True)] if icc else []
+        tifffile.imwrite(path, a, photometric="rgb", extratags=tags)
+        assert images.colour_key(path) == want, name
