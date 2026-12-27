@@ -1,13 +1,13 @@
 """Reading a picture file into a working image, and the cache of working images and previews inside a project.
 
 `load(path, px)` gives a BGR uint8 array, the right way up, at most `px` on its longest side:
-  JPEG / PNG / TIFF / WebP   Pillow (EXIF orientation applied)
+  JPEG / HEIC / PNG / TIFF   the shared reader (strata_python.images): EXIF orientation applied, colours in sRGB
   camera raw (.dng ...)      developed from the raw (develop.py), half size: plenty for a preview or for measuring the tilt; the export develops at full size
   Lightroom linear / merged-pano DNG (LibRaw refuses these)  the biggest reduced-size level inside the file that is at least `px`, read with tifffile (JPEG XL needs imagecodecs)
 `cached(project_dir, path, kind, px, make)` keeps the result of `make()` as a JPEG under `<project>/cache/`, keyed by the file's path, size and modification time, so a changed file is a new picture and nothing stale is served."""
 
+import functools
 import hashlib
-import io
 import json
 import os
 
@@ -29,39 +29,78 @@ def _fit(bgr, px):
     return cv2.resize(bgr, (max(1, round(w * s)), max(1, round(h * s))), interpolation=cv2.INTER_AREA) if s < 1 else bgr
 
 
-def to_srgb(im, fmt=None):
-    """A HEIC's colours in sRGB. iPhones write Display P3, and everything after the decode takes sRGB, so unconverted colours would look dull. Other formats are returned as they are."""
-    profile = im.info.get("icc_profile")
-    if (fmt or im.format) != "HEIF" or not profile:
-        return im
-    from PIL import ImageCms
+def _profile(path):
+    """The colour profile of a picture, read from its header. A TIFF Pillow cannot open (16 bit RGB) keeps it in tag 34675, as _read_tiff reads it."""
+    from PIL import Image
 
     try:
-        return ImageCms.profileToProfile(
-            im, ImageCms.ImageCmsProfile(io.BytesIO(profile)), ImageCms.createProfile("sRGB"), outputMode="RGB"
-        )
-    except ImageCms.PyCMSError:
-        return im  # a profile the colour engine cannot use: the pixels as they are
+        with Image.open(path) as im:
+            return im.info.get("icc_profile")
+    except (OSError, ValueError, SyntaxError):
+        if os.path.splitext(path)[1].lower() not in (".tif", ".tiff"):
+            raise
+        import tifffile
+
+        with tifffile.TiffFile(path) as t:
+            return _tag_profile(t)
+
+
+def _tag_profile(t):
+    """The colour profile an open tifffile TIFF carries (tag 34675), or None."""
+    tag = t.pages[0].tags.get(34675)
+    return None if tag is None else bytes(tag.value)
+
+
+@functools.lru_cache(maxsize=4096)
+def _wide(path, mtime_ns, size):
+    from PIL import Image
+    from strata_python import images as shared
+
+    try:
+        shared.extensions()  # registers the HEIF and JPEG XL readers
+        probe = Image.new("RGB", (1, 1))
+        probe.info["icc_profile"] = _profile(path)
+        return shared.to_srgb(probe) is not probe
+    except (OSError, ValueError, SyntaxError):
+        return False
+
+
+def colour_key(path):
+    """["srgb"] for a JPEG, HEIC, PNG or TIFF tagged with a wider space than sRGB (an iPhone's Display P3), else []: what was cached from it before it was converted is stale, everything else keeps its key."""
+    if is_camera_raw(path):
+        return []
+    try:
+        st = os.stat(path)
+    except OSError:
+        return []
+    return ["srgb"] if _wide(path, st.st_mtime_ns, st.st_size) else []
 
 
 def _read_pillow(path, px):
-    from PIL import Image, ImageOps
+    from strata_python import images as shared
 
-    with Image.open(path) as im:
-        im.draft("RGB", (px, px))  # JPEG: decode at a reduced size (much faster for 48 MP files)
-        im = to_srgb(ImageOps.exif_transpose(im), im.format).convert("RGB")
-        return _fit(cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), px)
+    im = shared.open_upright(path, draft=(px, px)).convert("RGB")  # draft: a JPEG decodes at a reduced size; sRGB
+    return _fit(cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), px)
 
 
 def _read_tiff(path, px):
     """A TIFF Pillow cannot open (16 bit RGB, as the app's own TIFF exports are): read with tifffile, to 8 bit."""
     import tifffile
 
-    a = tifffile.imread(path)
+    with tifffile.TiffFile(path) as t:
+        a = t.asarray()
+        profile = _tag_profile(t)
     if a.ndim == 2:
         a = np.dstack([a] * 3)
     a = a[..., :3]
     a = (a >> 8).astype(np.uint8) if a.dtype == np.uint16 else a.astype(np.uint8)
+    if profile is not None:
+        from PIL import Image
+        from strata_python import images as shared
+
+        im = Image.fromarray(np.ascontiguousarray(a))
+        im.info["icc_profile"] = profile
+        a = np.asarray(shared.to_srgb(im))
     return _fit(cv2.cvtColor(a, cv2.COLOR_RGB2BGR), px)
 
 
@@ -217,7 +256,9 @@ def preview_bgr(path, px=2048):
 def cache_key(path, *parts):
     st = os.stat(path)
     return hashlib.sha1(
-        json.dumps([os.path.normcase(os.path.abspath(path)), st.st_size, int(st.st_mtime), *parts]).encode()
+        json.dumps(
+            [os.path.normcase(os.path.abspath(path)), st.st_size, int(st.st_mtime), *parts, *colour_key(path)]
+        ).encode()
     ).hexdigest()[:20]
 
 

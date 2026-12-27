@@ -2121,7 +2121,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.4.0"
+version = "1.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -2130,9 +2130,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/52/00/781f4ac3571e7eedf0db6f545a3605ee4a56ff9d60b51a74868dda525e76/strata_python-1.4.0.tar.gz", hash = "sha256:012f79cb67aa4b2646c683e838ee89bb31e0362b62075ddebdf458037c2116eb", size = 1804895, upload-time = "2026-12-26T01:29:46.713Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/75/39/b9351d3895d8d88b96dc000820546823e477508358785b62ff5ff5352adf/strata_python-1.7.4.tar.gz", hash = "sha256:2f4b7e9dd3499b7c982d6373c839c9791bbd0a653011452774ef3aa812d5036e", size = 1967990, upload-time = "2026-12-27T11:04:21.912Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/1b/1965205173b54e45f5a99bbacf0602b293b5609efa8ddb090ec9f56e7a1b/strata_python-1.4.0-py3-none-any.whl", hash = "sha256:1e06b1b4e3d336617687f285dd5626286a8ecc694a4d858aa6a78f04ad23c8d9", size = 1327865, upload-time = "2026-12-26T01:29:44.982Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/b6/043edbc63afd375fc0e5c2b1e62bb93d71e3425bcf962e37004d875e1096/strata_python-1.7.4-py3-none-any.whl", hash = "sha256:ecdf9a967e49a89faba18e4f493a09daa9afd631ca97438ab86cfd0a86055c23", size = 1529784, upload-time = "2026-12-27T11:04:19Z" },
 ]
 
 [package.optional-dependencies]
@@ -2206,7 +2206,7 @@ requires-dist = [
     { name = "rawpy", specifier = ">=0.25" },
     { name = "scikit-learn", specifier = ">=1.6" },
     { name = "scipy", specifier = ">=1.14" },
-    { name = "strata-python", extras = ["db", "images"], specifier = ">=1.4,<2" },
+    { name = "strata-python", extras = ["db", "images"], specifier = ">=1.7.4,<2" },
     { name = "tifffile" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "xgboost", specifier = ">=3.0" },

@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27
 
+**Wide-colour photos are read in sRGB (branch `claude/srgb`)**
+Asked: fix it in the shared reader so it applies everywhere.
+- `images.py`: the app's own HEIC-only `to_srgb` is gone; JPEG, HEIC, PNG and TIFF are read with `strata_python.images`, so Display P3 and Adobe RGB files no longer come out dull. `browser.py` the same.
+- What was cached or developed from a wide-colour file gets a new key (working pictures, renders, Browser thumbnails, stage keys). Raws and sRGB files keep theirs.
+- Regression test: the 11 wide-colour judged files change (score 1.9 to 8.1), nothing else does.
+
 **Cropping and levelling written up (branch `claude/project-thread-xb5mbk`)**
 - `docs/cropping.md` (new), with a pointer in `docs/progress.md`: what was tried, where it ended and how to pick it up.
 
