@@ -4,6 +4,9 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27
 
+**Cropping and levelling written up (branch `claude/project-thread-xb5mbk`)**
+- `docs/cropping.md` (new), with a pointer in `docs/progress.md`: what was tried, where it ended and how to pick it up.
+
 **The frame as taken can be the answer for the camera's shape (branch `claude/project-thread-xb5mbk`)**
 Asked: on "The best crop in the camera's shape?" choose the uncropped picture. It was shown for reference only.
 
