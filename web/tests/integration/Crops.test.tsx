@@ -57,6 +57,13 @@ describe('the crop page', () => {
     expect(mock.picks[1]).toMatchObject({ choice: '1:1', angle: -3 })
   })
 
+  it('draws each crop in an element of its own shape, so nothing beside it shows', async () => {
+    open('/crops')
+    const tile = await screen.findByRole('img', { name: 'Proposed crop 1' })
+    const [, , w, h] = tile.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(tile.style.aspectRatio.replace(/\s/g, '')).toBe(`${w}/${h}`)
+  })
+
   it('marks the level estimate and snaps to it', async () => {
     server.use(http.get('/api/crops/level/:id', () => HttpResponse.json({ level: -1.3 })))
     open('/crops')
