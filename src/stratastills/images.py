@@ -66,13 +66,13 @@ def _read_tiff(path, px):
     """A TIFF Pillow cannot open (16 bit RGB, as the app's own TIFF exports are): read with tifffile, to 8 bit."""
     import tifffile
 
-    a = tifffile.imread(path)
+    with tifffile.TiffFile(path) as t:
+        a = t.asarray()
+        tag = t.pages[0].tags.get(34675)  # the colour profile
     if a.ndim == 2:
         a = np.dstack([a] * 3)
     a = a[..., :3]
     a = (a >> 8).astype(np.uint8) if a.dtype == np.uint16 else a.astype(np.uint8)
-    with tifffile.TiffFile(path) as t:
-        tag = t.pages[0].tags.get(34675)  # the colour profile
     if tag is not None:
         from PIL import Image
         from strata_python import images as shared

@@ -10,6 +10,11 @@ Asked: fix it in the shared reader so it applies everywhere.
 - What was cached or developed from a wide-colour file gets a new key (working pictures, renders, Browser thumbnails, stage keys). Raws and sRGB files keep theirs.
 - Regression test: the 11 wide-colour judged files change (score 1.9 to 8.1), nothing else does.
 
+**A crop tile shows only its crop (branch `claude/project-thread-xb5mbk`)**
+Reported: rotated suggestions showed white space either side of the crop. The tile's height is capped, so a tall crop's element was wider than its `viewBox`, and an svg does not clip to that: the picture beside the crop, and a turned picture's blank corners, showed.
+
+- `web/src/components/CropsPage.tsx`: the element takes the crop's own shape.
+
 ## 2026-12-26
 
 **A test of the look against past judgements (branch `claude/regression-test`)**
