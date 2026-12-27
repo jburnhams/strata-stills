@@ -1,5 +1,9 @@
 # Progress log
 
+## 2026-12-27: cropping and levelling paused
+
+Written up in [cropping.md](cropping.md): offer three crops or the picture as taken, apply none; the order of the three is at chance; levelling is a minor extra.
+
 ## 2026-12-26: the selective blend for non-raws
 
 Three blind pages marked by the person, all on phone and compact pictures:

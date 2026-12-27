@@ -42,8 +42,13 @@ def _profile(path):
         import tifffile
 
         with tifffile.TiffFile(path) as t:
-            tag = t.pages[0].tags.get(34675)
-        return None if tag is None else bytes(tag.value)
+            return _tag_profile(t)
+
+
+def _tag_profile(t):
+    """The colour profile an open tifffile TIFF carries (tag 34675), or None."""
+    tag = t.pages[0].tags.get(34675)
+    return None if tag is None else bytes(tag.value)
 
 
 @functools.lru_cache(maxsize=4096)
@@ -84,17 +89,17 @@ def _read_tiff(path, px):
 
     with tifffile.TiffFile(path) as t:
         a = t.asarray()
-        tag = t.pages[0].tags.get(34675)  # the colour profile
+        profile = _tag_profile(t)
     if a.ndim == 2:
         a = np.dstack([a] * 3)
     a = a[..., :3]
     a = (a >> 8).astype(np.uint8) if a.dtype == np.uint16 else a.astype(np.uint8)
-    if tag is not None:
+    if profile is not None:
         from PIL import Image
         from strata_python import images as shared
 
         im = Image.fromarray(np.ascontiguousarray(a))
-        im.info["icc_profile"] = bytes(tag.value)
+        im.info["icc_profile"] = profile
         a = np.asarray(shared.to_srgb(im))
     return _fit(cv2.cvtColor(a, cv2.COLOR_RGB2BGR), px)
 
