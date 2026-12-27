@@ -14,6 +14,9 @@ Asked: fix it in the shared reader so it applies everywhere.
 - What was cached or developed from a wide-colour file gets a new key (working pictures, renders, Browser thumbnails, stage keys). Raws and sRGB files keep theirs.
 - Regression test: the 11 wide-colour judged files change (score 1.9 to 8.1), nothing else does.
 
+**Cropping and levelling written up (branch `claude/project-thread-xb5mbk`)**
+- `docs/cropping.md` (new), with a pointer in `docs/progress.md`: what was tried, where it ended and how to pick it up.
+
 **The frame as taken can be the answer for the camera's shape (branch `claude/project-thread-xb5mbk`)**
 Asked: on "The best crop in the camera's shape?" choose the uncropped picture. It was shown for reference only.
 

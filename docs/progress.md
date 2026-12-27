@@ -8,6 +8,10 @@
 - The measured real detail (detail.py) cannot choose what to enlarge: of 2,000 random archive JPEGs it called 54 of 2,000-2,999 px soft, and most of 24 looked at were sharp at 100 %. By pixel size, 41 % of the JPEGs are under 2,000 px.
 - Poorly exposed or coloured JPEGs, 48 judged: correct-first 15, today's blend 13, full auto8 11, same 9: no version wins on these numbers. Under study: when each helps.
 
+## 2026-12-27: cropping and levelling paused
+
+Written up in [cropping.md](cropping.md): offer three crops or the picture as taken, apply none; the order of the three is at chance; levelling is a minor extra.
+
 ## 2026-12-26: the selective blend for non-raws
 
 Three blind pages marked by the person, all on phone and compact pictures:
