@@ -31,6 +31,7 @@ from stratastills import (
     adjust,
     detail,
     develop,
+    enlarge,
     gpu,
     images,
     inputs,
@@ -175,17 +176,32 @@ def _level_params(p):
     )  # straight-down shots are not levelled unless asked: their lines (roofs, kerbs) are weak evidence
 
 
+def _enlarge(v):
+    """'auto' (enlarge.py: when the size asked for is more than the source has), 'off', or a long side in px to make (for tests and tuning)."""
+    v = str(v).lower()
+    if v in ("auto", "off"):
+        return v
+    try:
+        n = int(float(v))
+    except ValueError:
+        raise P.ProjectError("resize enlarge is 'auto', 'off' or a size in pixels")
+    if not 64 <= n <= 20000:
+        raise P.ProjectError("resize enlarge must be between 64 and 20000 px")
+    return n
+
+
 def _resize_params(p):
     s = str(p.get("size", "auto")).lower()
+    enlarging = _enlarge(p.get("enlarge", "auto"))
     if s in ("auto", "native"):
-        return dict(size=s)
+        return dict(size=s, enlarge=enlarging)
     try:
         n = int(float(s))
     except ValueError:
         raise P.ProjectError(f"bad size {s!r}")
     if n < 64:
         raise P.ProjectError("the size is too small")
-    return dict(size=str(n))
+    return dict(size=str(n), enlarge=enlarging)
 
 
 def _sharpen_params(p):
@@ -261,6 +277,7 @@ class State:
         self.quality = None
         self.file = None
         self.analysis = None
+        self.enlarge = None  # enlarge.plan of this source, carried out on the finished picture
         self.geometry = []  # what the stages did to the frame (crop, turn), so the look can find the camera preview's faces in the picture (look.map_faces)
 
     @property
@@ -391,6 +408,25 @@ def run_develop(st, p):
             st.rec["steps"].append(
                 f"levels matched to {', '.join(it['stem'] for it in refs)} ({rec['points']} points, rms {rec['rms_before']:.3f} -> {rec['rms_after']:.3f})"
             )
+
+
+def run_enlarge(st):
+    """The last step on the pixels, before the file is written: what enlarge.plan asked for, if the finished picture is still smaller than that. A service that cannot do it leaves the picture as it is, and the record says so."""
+    plan = st.enlarge
+    if not plan or plan["to"] <= max(st.hw()):
+        return
+    st.say("enlarging")
+    bgr = np.ascontiguousarray((np.clip(st.rgb, 0, 1) * 255 + 0.5).astype(np.uint8)[..., ::-1])
+    try:
+        out, did = enlarge.enlarge(P.folder(st.pid), bgr, plan["to"])
+    except Exception as e:
+        st.rec["enlarge"] = dict(applied=False, why=plan["why"], reason=str(e)[:200])
+        st.rec["steps"].append(f"not enlarged ({plan['why']}): {str(e)[:120]}")
+        return
+    st.rgb = out[..., ::-1].astype(np.float32) / 255
+    st.rec["enlarge"] = dict(applied=True, why=plan["why"], **did)
+    st.rec["size"] = dict(long_side=did["to"], why=plan["why"])
+    st.rec["steps"].append(f"enlarged from {did['from_long']} to {did['to']} px: {plan['why']}")
 
 
 def run_look(st, p):
@@ -671,6 +707,7 @@ def apply_options(stages, options):
         "lens",
         "denoise",
         "frame",
+        "enlarge",
         "look",
         *adjust.LIMITS,
     }
@@ -703,6 +740,8 @@ def apply_options(stages, options):
         ensure("develop", denoise=o["denoise"])
     if o.get("frame") is not None:
         ensure("develop", frame=o["frame"])
+    if o.get("enlarge") is not None:
+        ensure("resize", enlarge=o["enlarge"])
     if o.get("look") == "none":
         st = [s for s in st if s["stage"] != "look"]
     elif o.get("look") is not None:
@@ -795,6 +834,7 @@ def _keyed(s, rendered):
         k: v
         for k, v in s.items()
         if k not in ("instead", "best")  # "best" changes the picture of a non-raw only (below)
+        and k != "enlarge"  # what it does to THIS picture is in the key as its plan (stage_key)
         and not (k in ("match", "exposure", "recover", "lens", "denoise") and v == "auto")
     }
     if s["stage"] == "sharpen" and s["amount"] == "auto" and not rendered:
@@ -809,7 +849,18 @@ def is_rendered(variant):
     return not images.is_camera_raw(variant["path"])
 
 
-def stage_key(iid, variant_id, stages, rendered=False):
+def enlarge_plan(variant, stages):
+    """What enlarge.py would do to this source with these (normalised) stages, or None."""
+    r = next((s for s in stages if s["stage"] == "resize"), None)
+    return enlarge.plan(variant["path"], r["enlarge"], r["size"]) if r else None
+
+
+def key_for(iid, variant, stages):
+    """stage_key() of this source variant, its enlargement included."""
+    return stage_key(iid, variant["id"], stages, is_rendered(variant), enlarge_plan(variant, stages))
+
+
+def stage_key(iid, variant_id, stages, rendered=False, enlarged=None):
     """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant."""
     return hashlib.sha1(
         json.dumps(
@@ -817,6 +868,7 @@ def stage_key(iid, variant_id, stages, rendered=False):
                 iid,
                 variant_id,
                 [(_keyed(s, rendered), version(s["stage"])) for s in normalize(stages)],
+                *([["enlarge", enlarge.VERSION, enlarged["to"]]] if enlarged else []),
             ],
             sort_keys=True,
         ).encode()
@@ -895,7 +947,7 @@ def find_existing(pid, iid, variant=None, stages=None, preset=None, options=None
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st, is_rendered(v))
+    key = key_for(iid, v, st)
     return key, next((g for g in item["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
 
 
@@ -928,6 +980,7 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
         def run(ctx):
             a0 = gpu.allocations()
             if s["stage"] == "encode":
+                run_enlarge(state)
                 os.makedirs(folder, exist_ok=True)
                 run_encode(state, p, base)
             else:
@@ -967,7 +1020,8 @@ def generate(
     st = resolve(preset, options, stages)
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
-    key = stage_key(iid, v["id"], st, is_rendered(v))
+    plan = enlarge_plan(v, st)
+    key = stage_key(iid, v["id"], st, is_rendered(v), plan)
     d = P.generated_dir(pid, iid)
     base = os.path.join(d, key)
     if any(g["kind"] == "generated" and g.get("key") == key for g in item["variants"]):
@@ -975,10 +1029,17 @@ def generate(
         if r is not None:
             return dict(r, existing=True)
     state = State(pid, iid, item, v, say)
+    state.enlarge = plan
     state.rec["timing"] = [
         dict(stage=r.stage, seconds=round(r.elapsed_s, 2), gpu=r.metrics.get("gpu"))
         for r in run_stages(state, st, iid, v["id"], d, base, on_stage)
     ]  # per stage: seconds, and whether the card was used (gpu.allocations went up; None: cannot tell)
+    if state.rec.get("enlarge", {}).get("applied") is False:
+        # made without it: kept under the plain key, so that the enlarged one is still to be made
+        key = stage_key(iid, v["id"], st, is_rendered(v))
+        plain = os.path.join(d, key) + os.path.splitext(state.file)[1]
+        os.replace(state.file, plain)
+        state.file = plain
     rec = dict(
         state.rec,
         version=1,
@@ -1020,7 +1081,7 @@ def copy_correction(pid, iid, variant, items):
         it = P.get_item(pid, other)
         same = have.get("source_variant")
         v = source_variant(it, same if any(x["id"] == same for x in it["variants"]) else None)
-        key = stage_key(other, v["id"], st, is_rendered(v))
+        key = key_for(other, v, st)
         made = next((g for g in it["variants"] if g["kind"] == "generated" and g.get("key") == key), None)
         out.append((other, v["id"], st, dict(item=iid, key=have["key"]), made))
     return out
@@ -1069,7 +1130,7 @@ def pending(pid):
                     v = source_variant(it, r.get("variant"))
                 except P.ProjectError:
                     continue
-                key = stage_key(it["id"], v["id"], stages, is_rendered(v))
+                key = key_for(it["id"], v, stages)
                 if not any(g["kind"] == "generated" and g.get("key") == key for g in it["variants"]):
                     out.append((it["id"], v["id"], r["pipeline"]))
     return out

@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-27: enlarging, and two sets of marks
+
+- Enlarging old and small pictures, 27 judged blind: RealPLKSR 18, Real-ESRGAN x2plus 7, plain Lanczos 1, same 1. RealPLKSR is strata-models' `upscale` role.
+- Enlarging is the last picture step of an export, only when the size asked for is more than the picture has (the person's design).
+- The measured real detail (detail.py) cannot choose what to enlarge: of 2,000 random archive JPEGs it called 54 of 2,000-2,999 px soft, and most of 24 looked at were sharp at 100 %. By pixel size, 41 % of the JPEGs are under 2,000 px.
+- Poorly exposed or coloured JPEGs, 48 judged: correct-first 15, today's blend 13, full auto8 11, same 9: no version wins on these numbers. Under study: when each helps.
+
 ## 2026-12-26: the selective blend for non-raws
 
 Three blind pages marked by the person, all on phone and compact pictures:

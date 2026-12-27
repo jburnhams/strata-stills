@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27
+
+**A size asked for that the picture does not have is reached by enlarging, as the last step (branch `claude/auto-enlarge`)**
+- Before: a size above the source was cut to the source's. Now the finished picture (after look, correction and level) is enlarged with strata-models' `upscale` role (RealPLKSR, chosen blind over x2plus and a plain resize) and a back-projection. Raws too.
+- No size asked for: nothing changes, same keys and pixels. `enlarge: auto | off | <px>` is a setting of the resize stage. With the service away the picture is made as before and the record says so.
+
 ## 2026-12-26
 
 **A test of the look against past judgements (branch `claude/regression-test`)**
