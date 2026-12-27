@@ -289,6 +289,13 @@ def create_app():
     def crops_next():
         return crops_round.state(settings.crops_dir())
 
+    @app.get("/api/crops/level/{item}")
+    def crops_level(item: str):
+        try:
+            return {"level": crops_round.level(settings.crops_dir(), item)}
+        except KeyError as e:
+            raise HTTPException(404, e.args[0])
+
     @app.get("/api/crops/image/{item}")
     def crops_image(item: str):
         f = crops_round.picture(settings.crops_dir(), item)

@@ -134,13 +134,14 @@ export function cropsState(): CropsState {
     return {
       name,
       proposals: [{ angle: 0, box: [0, 0, 0.5, 0.5] as CropBox, why: ['thirds'] }, { angle: 2, box: [0.3, 0.3, 0.7, 0.7] as CropBox, why: [] }],
-      answer: ask === 'compare' ? first : !a ? null : a.choice === 'none' ? { choice: 'none' as const } : { choice: 'box' as const, angle: a.angle, box: a.box },
+      answer: ask === 'compare' ? first : !a ? null : a.choice === 'none' || a.choice === 'same' ? { choice: a.choice as 'none' | 'same' } : { choice: 'box' as const, angle: a.angle, box: a.box },
     }
   })
   return { round: 'r1', done, total: 2, undo: sent.length > 0, item: id ? { id, width: 600, height: 400, ask, ratios } : null }
 }
 handlers.push(
   http.get('/api/crops/next', () => HttpResponse.json(cropsState())),
+  http.get('/api/crops/level/:id', () => HttpResponse.json({ level: null })),
   http.post('/api/crops/pick', async ({ request }) => { mock.picks.push(await request.json() as CropPick); return HttpResponse.json(cropsState()) }),
   http.post('/api/crops/undo', () => { if (!mock.picks.length) return HttpResponse.json({ detail: 'nothing to undo' }, { status: 404 }); mock.picks.pop(); return HttpResponse.json(cropsState()) }),
 )
