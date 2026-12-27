@@ -134,7 +134,7 @@ export function cropsState(): CropsState {
     return {
       name,
       proposals: [{ angle: 0, box: [0, 0, 0.5, 0.5] as CropBox, why: ['thirds'] }, { angle: 2, box: [0.3, 0.3, 0.7, 0.7] as CropBox, why: [] }],
-      answer: ask === 'compare' ? first : !a ? null : a.choice === 'none' || a.choice === 'same' ? { choice: a.choice as 'none' | 'same' } : { choice: 'box' as const, angle: a.angle, box: a.box },
+      answer: ask === 'compare' ? first : !a ? null : a.choice === 'none' || a.choice === 'same' || a.choice === 'leave' ? { choice: a.choice as 'none' | 'same' | 'leave' } : { choice: 'box' as const, angle: a.angle, box: a.box },
     }
   })
   return { round: 'r1', done, total: 2, undo: sent.length > 0, item: id ? { id, width: 600, height: 400, ask, ratios } : null }
