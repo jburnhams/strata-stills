@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27
+
+**A crop tile shows only its crop (branch `claude/project-thread-xb5mbk`)**
+Reported: rotated suggestions showed white space either side of the crop. The tile's height is capped, so a tall crop's element was wider than its `viewBox`, and an svg does not clip to that: the picture beside the crop, and a turned picture's blank corners, showed.
+
+- `web/src/components/CropsPage.tsx`: the element takes the crop's own shape.
+
 ## 2026-12-26
 
 **A test of the look against past judgements (branch `claude/regression-test`)**
