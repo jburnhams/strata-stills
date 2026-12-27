@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27
 
+**The automatic look written up (branch `claude/auto-look-writeup`)**
+Asked: write up everything tried and the results.
+- `docs/automatic-look.md` (new): what was tried from 25 to 27 December, what is live, what was dropped and the numbers. `docs/progress.md`: a pointer, and the results of the bad-JPEG repairs (none kept) and of enlarging on ingest (dropped).
+
 **A size asked for that the picture does not have is reached by enlarging, as the last step (branch `claude/auto-enlarge`)**
 - Before: a size above the source was cut to the source's. Now the finished picture (after look, correction and level) is enlarged with strata-models' `upscale` role (RealPLKSR, chosen blind over x2plus and a plain resize) and a back-projection. Raws too.
 - No size asked for: nothing changes, same keys and pixels. `enlarge: auto | off | <px>` is a setting of the resize stage. With the service away the picture is made as before and the record says so.
