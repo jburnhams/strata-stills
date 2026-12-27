@@ -94,10 +94,13 @@ export default function CropsPage() {
   const undo = () => void act(api.cropsUndo)
   const more = () => send('more')
   const count = tiles.length
+  // the frame as taken has the camera's shape, so it is one of the answers to that question as to the last one, and only for reference beside another shape
+  const canLeave = !shape || shape.name === 'original'
+  const leave = () => send('leave', shape ? { ratio: shape.name } : {})
 
   const shortcuts: Shortcut[] = [
     ...[0, 1, 2, 3, 4].map(i => ({ keys: [String(i + 1)], label: `Crop ${i + 1}`, run: () => take(i), disabled: !item || i >= count })),
-    { keys: ['0'], label: 'Leave as is', run: () => send('leave'), disabled: !item || !!shape },
+    { keys: ['0'], label: 'Leave as is', run: leave, disabled: !item || !canLeave },
     { keys: ['n'], label: 'None of this shape', run: none, disabled: !shape },
     { keys: ['d'], label: 'No real difference', run: same, disabled: !item || count < 2 },
     { keys: ['s'], label: 'Skip the picture', run: () => send('skip'), disabled: !item },
@@ -120,10 +123,10 @@ export default function CropsPage() {
             <h2 className="type-title-sm">{shape ? `The best ${shape.name === 'original' ? "crop in the camera's shape" : shape.name + ' crop'}?` : item.ask === 'compare' ? 'Which of these do you prefer?' : 'And which of these do you prefer?'}</h2>
             <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
               <figure className={item.crops_first ? 'order-last grid gap-1' : 'grid gap-1'}>
-                {shape
-                  ? <Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" />
-                  : <button type="button" onClick={() => send('leave')}><Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" /></button>}
-                <figcaption className="type-body-sm text-muted-foreground">{shape ? 'As taken (for reference)' : 'As taken (leave it)'}</figcaption>
+                {canLeave
+                  ? <button type="button" onClick={leave}><Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" /></button>
+                  : <Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" />}
+                <figcaption className="type-body-sm text-muted-foreground">{canLeave ? 'As taken (leave it)' : 'As taken (for reference)'}</figcaption>
               </figure>
               {tiles.map((p, i) => {
                 const now = shown(i), winner = shape ? null : winners[i]!
@@ -145,9 +148,8 @@ export default function CropsPage() {
               })}
             </div>
             <div role="group" aria-label="Other answers" className="sticky bottom-0 flex flex-wrap gap-2 bg-background py-2">
-              {shape
-                ? <Button onPress={none}>None of these</Button>
-                : <Button onPress={() => send('leave')}>Leave as is</Button>}
+              {shape && <Button onPress={none}>None of these</Button>}
+              {canLeave && <Button onPress={leave}>Leave as is</Button>}
               {count > 1 && <Button variant="ghost" onPress={same}>No real difference</Button>}
               {item.ask !== 'full' && <Button variant="ghost" onPress={more}>Other shapes</Button>}
               <Button variant="ghost" onPress={() => send('skip')}>Skip the picture</Button>
