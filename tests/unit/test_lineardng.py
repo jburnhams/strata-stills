@@ -1,4 +1,5 @@
 import struct
+
 import numpy as np
 import pytest
 
@@ -51,11 +52,14 @@ def test_is_linear_finds_the_biggest_linear_raw_page(monkeypatch):
     tf.pages[0].pages = [t2, t3]
 
     import tifffile
+
     class TiffFile:
         def __init__(self, path):
             self.path = path
+
         def __enter__(self):
             return tf
+
         def __exit__(self, *a):
             pass
 
@@ -89,24 +93,25 @@ def test_valid_box_finds_the_largest_rectangle_in_the_mask():
     mask = np.zeros((200, 400), np.uint8)
     mask[20:180, 50:350] = 255
     mask[20:60, 50:90] = 0  # notch
-    t = tiff(Page("RGB", np.zeros((10,10,3))))
+    t = tiff(Page("RGB", np.zeros((10, 10, 3))))
     t.pages[0].pages = [Page("LINEAR_RAW", np.zeros((200, 400, 3), np.uint16)), Page("MASK", mask)]
     box = lineardng.valid_box(t, margin=0)
     assert box == (20, 180, 90, 350)
 
 
 def test_valid_box_returns_none_when_no_mask_or_too_small():
-    t = tiff(Page("RGB", np.zeros((10,10,3))))
+    t = tiff(Page("RGB", np.zeros((10, 10, 3))))
     t.pages[0].pages = [Page("LINEAR_RAW", np.zeros((200, 400, 3), np.uint16))]
     assert lineardng.valid_box(t) is None
     mask = np.zeros((200, 400), np.uint8)
-    mask[10:15, 10:15] = 255 # too small
+    mask[10:15, 10:15] = 255  # too small
     t.pages[0].pages.append(Page("MASK", mask))
     assert lineardng.valid_box(t) is None
 
 
 def test_read_applies_processing(monkeypatch):
     import tifffile
+
     raw_array = np.full((100, 100, 3), 1000, dtype=np.uint16)
 
     class FakeTag:
@@ -114,19 +119,19 @@ def test_read_applies_processing(monkeypatch):
             self.value = value
             self.dtype = dtype
 
-    black_level = FakeTag([100, 1, 200, 1, 300, 1], dtype=5) # rational
+    black_level = FakeTag([100, 1, 200, 1, 300, 1], dtype=5)  # rational
     white_level = FakeTag([2000], dtype=4)
-    neutral = FakeTag([2, 1, 1, 1, 2, 1], dtype=5) # rational 2.0, 1.0, 2.0
+    neutral = FakeTag([2, 1, 1, 1, 2, 1], dtype=5)  # rational 2.0, 1.0, 2.0
 
     # 0.5 + x * 1.0
     ops = make_opcode_blob(0, 3, 10, 90, 10, 90, (0.5, 1.0))
 
-    main = Page("RGB", np.zeros((10,10,3)), tags={"AsShotNeutral": neutral})
-    raw_page = Page("LINEAR_RAW", raw_array, tags={
-        "BlackLevel": black_level,
-        "WhiteLevel": white_level,
-        "OpcodeList2": FakeTag(ops, 7)
-    })
+    main = Page("RGB", np.zeros((10, 10, 3)), tags={"AsShotNeutral": neutral})
+    raw_page = Page(
+        "LINEAR_RAW",
+        raw_array,
+        tags={"BlackLevel": black_level, "WhiteLevel": white_level, "OpcodeList2": FakeTag(ops, 7)},
+    )
 
     mask = np.zeros((100, 100), np.uint8)
     mask[10:90, 10:90] = 255
@@ -136,15 +141,20 @@ def test_read_applies_processing(monkeypatch):
     tf.pages[0].pages = [raw_page, mask_page]
 
     class FakeTiffFile:
-        def __init__(self, path): pass
-        def __enter__(self): return tf
-        def __exit__(self, *a): pass
+        def __init__(self, path):
+            pass
+
+        def __enter__(self):
+            return tf
+
+        def __exit__(self, *a):
+            pass
 
     monkeypatch.setattr(tifffile, "TiffFile", FakeTiffFile)
 
     out = lineardng.read("dummy.dng")
     assert out.dtype == np.uint16
-    assert out.shape == (64, 64, 3) # valid_box returns slightly different due to downsizing margin 8
+    assert out.shape == (64, 64, 3)  # valid_box returns slightly different due to downsizing margin 8
 
     # Check that half=True works
     out_half = lineardng.read("dummy.dng", half=True)
@@ -157,16 +167,22 @@ def test_read_applies_processing(monkeypatch):
 
 def test_read_without_optional_tags(monkeypatch):
     import tifffile
+
     raw_array = np.full((100, 100, 3), 32768, dtype=np.uint16)
-    main = Page("RGB", np.zeros((10,10,3)))
+    main = Page("RGB", np.zeros((10, 10, 3)))
     raw_page = Page("LINEAR_RAW", raw_array)
     tf = tiff(main)
     tf.pages[0].pages = [raw_page]
 
     class FakeTiffFile:
-        def __init__(self, path): pass
-        def __enter__(self): return tf
-        def __exit__(self, *a): pass
+        def __init__(self, path):
+            pass
+
+        def __enter__(self):
+            return tf
+
+        def __exit__(self, *a):
+            pass
 
     monkeypatch.setattr(tifffile, "TiffFile", FakeTiffFile)
 
@@ -177,11 +193,18 @@ def test_read_without_optional_tags(monkeypatch):
 
 def test_read_raises_if_not_linear_dng(monkeypatch):
     import tifffile
-    tf = tiff(Page("RGB", np.zeros((10,10,3))))
+
+    tf = tiff(Page("RGB", np.zeros((10, 10, 3))))
+
     class FakeTiffFile:
-        def __init__(self, path): pass
-        def __enter__(self): return tf
-        def __exit__(self, *a): pass
+        def __init__(self, path):
+            pass
+
+        def __enter__(self):
+            return tf
+
+        def __exit__(self, *a):
+            pass
 
     monkeypatch.setattr(tifffile, "TiffFile", FakeTiffFile)
 
