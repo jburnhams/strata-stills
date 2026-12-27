@@ -108,9 +108,15 @@ def test_the_finished_frame_and_the_source_size_decide(proj, monkeypatch):
 
 
 def test_the_float_source_keeps_its_tones(tmp_path, monkeypatch):
-    """Smooth areas come back with the source's 16-bit levels, not 8-bit steps."""
-    monkeypatch.setattr(enlarge.models, "run", fake_upscale([]))
+    """The model drifts 20 levels: half of that is taken back against the float source, and the result keeps 16 bits, made or read from the cache."""
+
+    def drifts(role, params, **kw):
+        cv2.imwrite(params["out"], np.full((params["height"], params["width"], 3), 148, np.uint8))
+        return dict(path=params["out"], model="fake")
+
+    monkeypatch.setattr(enlarge.models, "run", drifts)
     src = np.full((60, 80, 3), 0.50123, np.float32)
-    for _ in range(2):  # made, then from the cache
+    want = 148 / 255 + 0.5 * (0.50123 - 148 / 255)
+    for _ in range(2):
         got, _ = enlarge.enlarge(str(tmp_path), src, 160)
-        assert got.dtype == np.float32 and abs(float(got[30, 80, 0]) - (0.5 * (128 / 255) + 0.5 * 0.50123)) < 1e-3
+        assert got.dtype == np.float32 and abs(float(got[30, 80, 0]) - want) < 2e-5  # an 8-bit cache is 1e-3 off
