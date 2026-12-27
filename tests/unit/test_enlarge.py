@@ -72,7 +72,7 @@ def test_without_the_service_the_picture_is_made_as_before(proj, monkeypatch):
     pid, iid, _ = proj
 
     def away(*a, **kw):
-        raise RuntimeError("not reachable")
+        raise enlarge.models.Unavailable("not reachable")
 
     monkeypatch.setattr(enlarge.models, "run", away)
     bigger = dict(size="1600")
@@ -83,3 +83,34 @@ def test_without_the_service_the_picture_is_made_as_before(proj, monkeypatch):
     calls = []
     monkeypatch.setattr(enlarge.models, "run", fake_upscale(calls))
     assert PL.generate(pid, iid, options=bigger)["key"] == wanted and calls  # made once the service is back
+
+
+def test_a_failure_of_the_job_itself_is_not_tried_at_every_run(proj, monkeypatch):
+    pid, iid, _ = proj
+
+    def fails(*a, **kw):
+        raise enlarge.models.JobFailed("out of memory")
+
+    monkeypatch.setattr(enlarge.models, "run", fails)
+    bigger = dict(size="1600")
+    wanted, _ = PL.find_existing(pid, iid, options=bigger)
+    rec = PL.generate(pid, iid, options=bigger)
+    assert rec["key"] == wanted and rec["enlarge"] == dict(rec["enlarge"], applied=False, retry=False)
+    assert PL.generate(pid, iid, options=bigger)["existing"]
+
+
+def test_the_finished_frame_and_the_source_size_decide(proj, monkeypatch):
+    _, _, path = proj
+    assert enlarge.plan(path, "auto", "700", frame=0.5)["to"] == 700  # a crop to 400 px of an 800 px picture
+    assert enlarge.plan(path, "auto", "700") is None
+    monkeypatch.setattr(enlarge.images, "dims", lambda p: (8000, 6000))
+    assert enlarge.plan(path, "auto", "12000") is None  # too big for the model
+
+
+def test_the_float_source_keeps_its_tones(tmp_path, monkeypatch):
+    """Smooth areas come back with the source's 16-bit levels, not 8-bit steps."""
+    monkeypatch.setattr(enlarge.models, "run", fake_upscale([]))
+    src = np.full((60, 80, 3), 0.50123, np.float32)
+    for _ in range(2):  # made, then from the cache
+        got, _ = enlarge.enlarge(str(tmp_path), src, 160)
+        assert got.dtype == np.float32 and abs(float(got[30, 80, 0]) - (0.5 * (128 / 255) + 0.5 * 0.50123)) < 1e-3

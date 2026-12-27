@@ -72,7 +72,7 @@ def choose_size(size, native_long, res):
     n = int(size)
     if n < 64:
         raise P.ProjectError("the size is too small")
-    return min(n, native_long), ("as asked" if n <= native_long else "as asked, limited to native: nothing is invented")
+    return min(n, native_long), ("as asked" if n <= native_long else "as asked, limited to native size")
 
 
 def _icc():

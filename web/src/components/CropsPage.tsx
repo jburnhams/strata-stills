@@ -16,8 +16,11 @@ type Item = NonNullable<CropsState['item']>
 /** The part `box` of a picture of width x height turned by `angle`, drawn from the one file the whole frame comes from. */
 export function Crop({ src, width, height, box, angle = 0, label }: { src: string; width: number; height: number; box: CropBox; angle?: number; label: string }) {
   const [l, t, r, b] = box
+  const w = (r - l) * width, h = (b - t) * height
+  // The element has the crop's own shape, also when its height is capped: an svg wider than its viewBox does not clip to it, and shows the picture (and
+  // the blank corners of a turned one) on either side of the crop.
   return (
-    <svg viewBox={`${l * width} ${t * height} ${(r - l) * width} ${(b - t) * height}`} className="h-auto max-h-96 w-full" role="img" aria-label={label}>
+    <svg viewBox={`${l * width} ${t * height} ${w} ${h}`} className="mx-auto h-auto" style={{ width: `min(100%, ${(24 * w) / h}rem)`, aspectRatio: `${w} / ${h}` }} role="img" aria-label={label}>
       <image href={src} width={width} height={height} transform={`rotate(${-angle} ${width / 2} ${height / 2})`} />
     </svg>
   )

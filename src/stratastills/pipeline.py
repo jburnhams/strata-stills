@@ -411,19 +411,19 @@ def run_develop(st, p):
 
 
 def run_enlarge(st):
-    """The last step on the pixels, before the file is written: what enlarge.plan asked for, if the finished picture is still smaller than that. A service that cannot do it leaves the picture as it is, and the record says so."""
+    """The last step on the pixels, before the file is written: what enlarge.plan asked for, if the finished picture is still smaller than that. When it cannot be done the picture is left as it is and the record says so; `retry` is true when only the service was away (it is then made again later), false when the service tried and failed (it is not)."""
     plan = st.enlarge
     if not plan or plan["to"] <= max(st.hw()):
         return
     st.say("enlarging")
-    bgr = np.ascontiguousarray((np.clip(st.rgb, 0, 1) * 255 + 0.5).astype(np.uint8)[..., ::-1])
     try:
-        out, did = enlarge.enlarge(P.folder(st.pid), bgr, plan["to"])
+        out, did = enlarge.enlarge(P.folder(st.pid), st.rgb, plan["to"])
     except Exception as e:
-        st.rec["enlarge"] = dict(applied=False, why=plan["why"], reason=str(e)[:200])
+        retry = isinstance(e, enlarge.AWAY)
+        st.rec["enlarge"] = dict(applied=False, retry=retry, why=plan["why"], reason=str(e)[:200])
         st.rec["steps"].append(f"not enlarged ({plan['why']}): {str(e)[:120]}")
         return
-    st.rgb = out[..., ::-1].astype(np.float32) / 255
+    st.rgb = out
     st.rec["enlarge"] = dict(applied=True, why=plan["why"], **did)
     st.rec["size"] = dict(long_side=did["to"], why=plan["why"])
     st.rec["steps"].append(f"enlarged from {did['from_long']} to {did['to']} px: {plan['why']}")
@@ -851,23 +851,35 @@ def is_rendered(variant):
 
 def enlarge_plan(variant, stages):
     """What enlarge.py would do to this source with these (normalised) stages, or None."""
-    r = next((s for s in stages if s["stage"] == "resize"), None)
-    return enlarge.plan(variant["path"], r["enlarge"], r["size"]) if r else None
+    d = {s["stage"]: s for s in stages}
+    r = d.get("resize")
+    if not r:
+        return None
+    frame = lensfundb.image_circle(variant["path"]) if d["develop"].get("frame") == "auto" else 1.0
+    return enlarge.plan(variant["path"], r["enlarge"], r["size"], frame)
 
 
 def key_for(iid, variant, stages):
-    """stage_key() of this source variant, its enlargement included."""
-    return stage_key(iid, variant["id"], stages, is_rendered(variant), enlarge_plan(variant, stages))
+    """stage_key() of this source variant, its colour and its enlargement included."""
+    return stage_key(
+        iid,
+        variant["id"],
+        stages,
+        is_rendered(variant),
+        images.colour_key(variant["path"]),
+        enlarge_plan(variant, stages),
+    )
 
 
-def stage_key(iid, variant_id, stages, rendered=False, enlarged=None):
-    """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant."""
+def stage_key(iid, variant_id, stages, rendered=False, colour=(), enlarged=None):
+    """A short identity of what is made: the item, the source variant, and every stage's settings and version. `rendered`: is_rendered of the source variant. `colour`: images.colour_key of its file."""
     return hashlib.sha1(
         json.dumps(
             [
                 iid,
                 variant_id,
                 [(_keyed(s, rendered), version(s["stage"])) for s in normalize(stages)],
+                *colour,
                 *([["enlarge", enlarge.VERSION, enlarged["to"]]] if enlarged else []),
             ],
             sort_keys=True,
@@ -999,7 +1011,8 @@ def run_stages(state, st, iid, vid, folder, base, on_stage=None):
             label=STAGE_WORDS.get(s["stage"], s["stage"]),
         )
 
-    picture = stage_key(iid, vid, st, is_rendered(source_variant(state.item, vid)))
+    source = source_variant(state.item, vid)
+    picture = stage_key(iid, vid, st, is_rendered(source), images.colour_key(source["path"]))
     last = st[-1]["stage"]
     flow = Pipeline(
         "generate",
@@ -1021,7 +1034,7 @@ def generate(
     item = P.get_item(pid, iid)
     v = source_variant(item, variant)
     plan = enlarge_plan(v, st)
-    key = stage_key(iid, v["id"], st, is_rendered(v), plan)
+    key = stage_key(iid, v["id"], st, is_rendered(v), images.colour_key(v["path"]), plan)
     d = P.generated_dir(pid, iid)
     base = os.path.join(d, key)
     if any(g["kind"] == "generated" and g.get("key") == key for g in item["variants"]):
@@ -1034,9 +1047,9 @@ def generate(
         dict(stage=r.stage, seconds=round(r.elapsed_s, 2), gpu=r.metrics.get("gpu"))
         for r in run_stages(state, st, iid, v["id"], d, base, on_stage)
     ]  # per stage: seconds, and whether the card was used (gpu.allocations went up; None: cannot tell)
-    if state.rec.get("enlarge", {}).get("applied") is False:
+    if state.rec.get("enlarge", {}).get("retry"):
         # made without it: kept under the plain key, so that the enlarged one is still to be made
-        key = stage_key(iid, v["id"], st, is_rendered(v))
+        key = stage_key(iid, v["id"], st, is_rendered(v), images.colour_key(v["path"]))
         plain = os.path.join(d, key) + os.path.splitext(state.file)[1]
         os.replace(state.file, plain)
         state.file = plain
