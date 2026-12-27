@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-12-27: the automatic look written up, and no repairs for bad JPEGs
+
+Written up in [automatic-look.md](automatic-look.md): Sonnet, the learned colour tables, auto8, JPEGs, enlarging and the repairs, with what is live and what was dropped.
+
+- Separate repairs on the blend, 26 new pictures: repaired 10, blend 10, same 6. By repair: brightening only 8 / 4 / 5, colour cast only 0 / 1 / 1, both 2 / 5 / 0. The cast fix was dropped.
+- Brightening with hue, saturation and contrast held, 25 new pictures: 3, blend 15, same 7 (night or stage 0 / 6 / 0). Dropped too. The blend stays for every non-raw.
+- Enlarging on ingest against only at the end, 18 low-res pictures: alike by eye, colour drift 3.9 against 2.2. Only the end is enlarged.
+
 ## 2026-12-27: enlarging, and two sets of marks
 
 - Enlarging old and small pictures, 27 judged blind: RealPLKSR 18, Real-ESRGAN x2plus 7, plain Lanczos 1, same 1. RealPLKSR is strata-models' `upscale` role.
