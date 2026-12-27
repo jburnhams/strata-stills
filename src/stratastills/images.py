@@ -29,6 +29,23 @@ def _fit(bgr, px):
     return cv2.resize(bgr, (max(1, round(w * s)), max(1, round(h * s))), interpolation=cv2.INTER_AREA) if s < 1 else bgr
 
 
+def _profile(path):
+    """The colour profile of a picture, read from its header. A TIFF Pillow cannot open (16 bit RGB) keeps it in tag 34675, as _read_tiff reads it."""
+    from PIL import Image
+
+    try:
+        with Image.open(path) as im:
+            return im.info.get("icc_profile")
+    except (OSError, ValueError, SyntaxError):
+        if os.path.splitext(path)[1].lower() not in (".tif", ".tiff"):
+            raise
+        import tifffile
+
+        with tifffile.TiffFile(path) as t:
+            tag = t.pages[0].tags.get(34675)
+        return None if tag is None else bytes(tag.value)
+
+
 @functools.lru_cache(maxsize=4096)
 def _wide(path, mtime_ns, size):
     from PIL import Image
@@ -36,9 +53,8 @@ def _wide(path, mtime_ns, size):
 
     try:
         shared.extensions()  # registers the HEIF and JPEG XL readers
-        with Image.open(path) as im:
-            probe = Image.new("RGB", (1, 1))
-            probe.info["icc_profile"] = im.info.get("icc_profile")
+        probe = Image.new("RGB", (1, 1))
+        probe.info["icc_profile"] = _profile(path)
         return shared.to_srgb(probe) is not probe
     except (OSError, ValueError, SyntaxError):
         return False
