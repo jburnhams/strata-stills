@@ -42,6 +42,19 @@ describe('the crop page', () => {
     await screen.findByText("The best crop in the camera's shape?")
   })
 
+  it("takes the frame as taken as the answer for the camera's shape, and not for another", async () => {
+    open('/crops')
+    await userEvent.click(await screen.findByRole('img', { name: 'The frame as taken' }))
+    await waitFor(() => expect(sent()).toEqual([['p1', 'original', 'leave']]))
+    await click('Undo')
+    await click('Other shapes')
+    await userEvent.keyboard('0')
+    await screen.findByText('The best 1:1 crop?')
+    expect(sent().at(-1)).toEqual(['p1', 'original', 'leave'])
+    expect(screen.queryByRole('button', { name: 'Leave as is' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'The frame as taken' })).not.toBeInTheDocument()
+  })
+
   it('turns any crop from a slider in view, and takes it as turned', async () => {
     open('/crops')
     const slider = await screen.findByRole('slider', { name: 'Angle of crop 1' })

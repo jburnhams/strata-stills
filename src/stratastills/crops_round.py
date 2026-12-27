@@ -6,7 +6,7 @@ answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains 
 levels.jsonl   what GeoCalib (strata-models, role photo-level) says would level each picture, asked once a picture
 
 A box is in fractions of the frame after turning the picture about its centre by `angle` (degrees, positive anticlockwise). A picture asks one question: the
-best proposal of one shape (or none), or which of the ranker's firsts of every shape, or the frame as taken, is preferred; which question turns round the shapes
+best proposal of one shape (or none; for the camera's shape, or the frame as taken), or which of the ranker's firsts of every shape, or the frame as taken, is preferred; which question turns round the shapes
 and the comparison, picture by picture. Asking for the other shapes makes it the full set: the best of every shape, then the preferred of those. An answer can also be that
 there is no real difference (SAME). The angle of any crop can be turned before it is taken; an answer keeps the angle chosen and, apart from it, the level
 estimate that was marked on the slider (`level`), when there was a sure one. Each answer
@@ -29,6 +29,7 @@ from stratastills import crops
 _lock = threading.Lock()
 ROUND, ANSWERS = "round2.json", "answers.jsonl"
 NONE = "none"  # a shape: no proposal of it is right
+ORIGINAL = "original"  # the camera's shape, whose question can also be answered with LEAVE
 LEAVE, SKIP = "leave", "skip"  # the last step: the frame as taken; the picture passed over
 SAME = "same"  # no real difference between what was shown
 TURN_LIMIT = 15.0
@@ -214,8 +215,8 @@ def pick(
     angle: float | None = None,
     box: list[float] | None = None,
 ) -> None:
-    """Record an answer. With `ratio`: the number of a proposal of that shape as shown (with the angle and box chosen, which a turn may have changed), NONE or
-    SAME. Without it: the name of a shape that has a winner (with angle and box when turned before it was taken), SAME, LEAVE or SKIP; or MORE, to be asked every shape of this picture. KeyError for an unknown round, item or
+    """Record an answer. With `ratio`: the number of a proposal of that shape as shown (with the angle and box chosen, which a turn may have changed), NONE,
+    SAME or, for ORIGINAL, LEAVE. Without it: the name of a shape that has a winner (with angle and box when turned before it was taken), SAME, LEAVE or SKIP; or MORE, to be asked every shape of this picture. KeyError for an unknown round, item or
     shape, ValueError for a bad or repeated answer, or one to a question not asked."""
     with _lock:
         r = load(root)
@@ -259,7 +260,7 @@ def pick(
             if any(a.get("ratio") == ratio for a in mine):
                 raise ValueError("already answered")
             event.update(step="ratio", ratio=ratio)
-            if choice in (NONE, SAME):
+            if choice in (NONE, SAME) or (choice == LEAVE and ratio == ORIGINAL):  # the frame as taken has that shape
                 event.update(choice=choice)
             elif isinstance(choice, int) and 0 <= choice < len(shape["proposals"]):
                 rank = order(round_id, item_id, ratio, len(shape["proposals"]))[choice]
@@ -274,7 +275,7 @@ def pick(
                     nudged=_moved(angle, box, was),
                 )
             else:
-                raise ValueError("choice is a proposal's number, none or same")
+                raise ValueError("choice is a proposal's number, none, same or, for the camera's shape, leave")
         _append(root, event)
 
 

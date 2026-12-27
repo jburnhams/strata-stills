@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27
 
+**The frame as taken can be the answer for the camera's shape (branch `claude/project-thread-xb5mbk`)**
+Asked: on "The best crop in the camera's shape?" choose the uncropped picture. It was shown for reference only.
+
+- `web/src/components/CropsPage.tsx`: the frame is a choice there (tap, "Leave as is", key 0); beside another shape it stays for reference.
+- `src/stratastills/crops_round.py`: a camera's-shape question takes `leave`.
+
 **A crop tile shows only its crop (branch `claude/project-thread-xb5mbk`)**
 Reported: rotated suggestions showed white space either side of the crop. The tile's height is capped, so a tall crop's element was wider than its `viewBox`, and an svg does not clip to that: the picture beside the crop, and a turned picture's blank corners, showed.
 
