@@ -1,6 +1,6 @@
 """A round of crop proposals to pick from (page #/crops): private files under settings.crops_dir().
 
-round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..], size}] widest first}]}]}   made by scripts/crop_round.py
+round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..], size, first}] widest first}]}]}   made by scripts/crop_round.py
 pictures/      one JPEG per item, the whole upright frame as taken
 answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains on these: they are for testing only.
 levels.jsonl   what GeoCalib (strata-models, role photo-level) says would level each picture, asked once a picture
@@ -76,11 +76,18 @@ def _append(root: str, event: dict[str, Any]) -> None:
 
 
 def _levels(root: str) -> dict[tuple[str, str], dict[str, Any]]:
+    out: dict[tuple[str, str], dict[str, Any]] = {}
     try:
         with open(os.path.join(root, LEVELS), encoding="utf-8") as f:
-            return {(e["round"], e["id"]): e for e in map(json.loads, f)}
+            for line in f:
+                try:
+                    e = json.loads(line)
+                    out[(e["round"], e["id"])] = e
+                except (ValueError, KeyError, TypeError):  # half written: that mark is lost, no answer is
+                    continue
     except FileNotFoundError:
-        return {}
+        pass
+    return out
 
 
 def _sure(e: dict[str, Any] | None) -> float | None:
@@ -137,12 +144,13 @@ def _finished(mine: list[dict[str, Any]]) -> bool:
 
 
 def _firsts(item: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """The ranker's first proposal of every shape, as answers."""
-    return {
-        s["name"]: dict(choice="box", angle=s["proposals"][0]["angle"], box=s["proposals"][0]["box"])
-        for s in item["ratios"]
-        if s["proposals"]
-    }
+    """The ranker's first proposal of every shape, as answers: the one marked `first`, else (a round made best first) the first."""
+    out = {}
+    for s in item["ratios"]:
+        if s["proposals"]:
+            p = next((p for p in s["proposals"] if p.get("first")), s["proposals"][0])
+            out[s["name"]] = dict(choice="box", angle=p["angle"], box=p["box"])
+    return out
 
 
 def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -> dict[str, Any]:
@@ -156,7 +164,7 @@ def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -
     ratios = []
     for name in names:
         shape = next(s for s in item["ratios"] if s["name"] == name)
-        props = [shape["proposals"][i] for i in order(r["id"], item["id"], name, len(shape["proposals"]))]
+        props = [{k: v for k, v in shape["proposals"][i].items() if k != "first"} for i in order(r["id"], item["id"], name, len(shape["proposals"]))]
         a = chosen.get(name)
         answer = None if a is None else {k: a[k] for k in ("choice", "angle", "box") if k in a}
         ratios.append(dict(name=name, proposals=props, answer=answer))

@@ -364,11 +364,12 @@ def ratios(data, i, model):
         sized = crops.spread(boxes[where], score[where])
         top = [int(where[j]) for _, j in sized]
         reasons = why(model, X, top)
+        best = max(top, key=lambda j: score[j], default=None)  # sizes are not in order of score: say which is the ranker's first
         out.append(
             dict(
                 name=name,
                 proposals=[
-                    dict(angle=round(float(turns[j]), 2), box=[round(float(v), 4) for v in boxes[j]], why=r, size=s)
+                    dict(angle=round(float(turns[j]), 2), box=[round(float(v), 4) for v in boxes[j]], why=r, size=s, first=bool(j == best))
                     for (s, _), j, r in zip(sized, top, reasons)
                 ],
             )

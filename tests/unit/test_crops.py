@@ -232,3 +232,20 @@ def test_same_and_a_turned_winner_and_the_level_are_recorded(round_dir, monkeypa
     said = crops_round.answers(root, "r1")[-1]
     assert said["choice"] == "same" and said["level"] == 1.0
     assert crops_round.state(root)["done"] == 1
+
+
+def test_a_turned_winner_the_ranker_s_first_and_a_broken_level_line(round_dir):
+    path = pathlib.Path(round_dir) / "round2.json"
+    r = json.loads(path.read_text())
+    for item in r["items"]:
+        for s in item["ratios"]:
+            s["proposals"] = [dict(s["proposals"][0]), dict(s["proposals"][1], first=True)]
+    path.write_text(json.dumps(r))
+    (pathlib.Path(round_dir) / "levels.jsonl").write_text('{"round": "r1", "id"')
+    crops_round.pick(round_dir, "r1", "a", "original", "none")
+    crops_round.pick(round_dir, "r1", "b", "1:1", "none")
+    shown = crops_round.state(round_dir)["item"]
+    assert shown["ask"] == "compare" and all("first" not in p for s in shown["ratios"] for p in s["proposals"])
+    crops_round.pick(round_dir, "r1", "c", None, "1:1", angle=1.0, box=[0.3, 0.3, 0.7, 0.7])
+    said = crops_round.answers(round_dir, "r1")[-1]
+    assert (said["angle"], said["box"], said["shown_angle"], said["nudged"]) == (1.0, [0.3, 0.3, 0.7, 0.7], 2.0, True)

@@ -70,6 +70,9 @@ describe('the crop page', () => {
     expect(slider).toHaveValue('-1.3')
     await click('No turn for crop 1')
     expect(slider).toHaveValue('0')
+    fireEvent.change(slider, { target: { value: '4' } })
+    await click('Reset crop 1')
+    expect(slider).toHaveValue('0')
   })
 
   it('takes "no real difference" as an answer', async () => {
@@ -122,6 +125,12 @@ describe('the crop page', () => {
 })
 
 describe('fitting a box to a turned picture', () => {
+  it('draws a box in a corner the turn leaves blank towards the middle', () => {
+    const got = fitBox([0, 0, 0.1, 0.1], 10, 600, 400)
+    expect(inside(got, 10, 600, 400)).toBe(true)
+    expect(got[0]).toBeGreaterThan(0)
+  })
+
   it('leaves a box that fits and shrinks one that does not, keeping its shape', () => {
     expect(fitBox([0.2, 0.2, 0.8, 0.8], 3, 600, 400)).toEqual([0.2, 0.2, 0.8, 0.8])
     for (const box of [[0, 0, 1, 1], [0, 0, 0.3, 0.3]] as const) {
