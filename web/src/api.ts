@@ -96,15 +96,16 @@ export type CropBox = [number, number, number, number]
 /** A proposal's number as shown, a shape's name (the preferred one), or: keep the frame, no proposal of this shape, pass over. */
 export type CropChoice = number | string
 export interface CropProposal { angle: number; box: CropBox; why: string[] }
-export interface CropRatio { name: string; proposals: CropProposal[]; answer: { choice: 'box' | 'none'; angle?: number; box?: CropBox } | null }
+export interface CropRatio { name: string; proposals: CropProposal[]; answer: { choice: 'box' | 'none' | 'same'; angle?: number; box?: CropBox } | null }
 export type CropAsk = 'shape' | 'compare' | 'full'
-export type CropsState = { round: string | null; done: number; total: number; undo: boolean; item: { id: string; width: number; height: number; ask: CropAsk; ratios: CropRatio[] } | null }
+export type CropsState = { round: string | null; done: number; total: number; undo: boolean; item: { id: string; width: number; height: number; ask: CropAsk; ratios: CropRatio[]; crops_first?: boolean } | null }
 /** With `ratio`, the answer for that shape; without, the preference between the shapes. */
 export interface CropPick { round: string; id: string; choice: CropChoice; ms: number; ratio?: string; angle?: number; box?: CropBox }
 
 export const api = {
   cropsNext: () => req<CropsState>('/api/crops/next'),
   cropsPick: (pick: CropPick) => req<CropsState>('/api/crops/pick', send('POST', pick)),
+  cropsLevel: (id: string) => req<{ level: number | null }>(`/api/crops/level/${encodeURIComponent(id)}`),
   cropsUndo: () => req<CropsState>('/api/crops/undo', { method: 'POST' }),
   arenaNext: (query: string) => req<ArenaPair>('/api/arena/next' + query),
   vote: (token: string, choice: ArenaChoice, ms: number) => req<{ ok: boolean; votes?: number; skipped?: boolean }>('/api/arena/vote', send('POST', { token, choice, ms })),

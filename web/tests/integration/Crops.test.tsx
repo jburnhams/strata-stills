@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { open } from '../utils/render'
-import { mock, server } from '../utils/server'
+import { cropsState, mock, server } from '../utils/server'
 import { fitBox, inside } from '../../src/cropGeometry'
 
 const sent = () => mock.picks.map(p => [p.id, p.ratio ?? '', p.choice])
@@ -42,23 +42,54 @@ describe('the crop page', () => {
     await screen.findByText("The best crop in the camera's shape?")
   })
 
-  it('lets the angle of a proposal be nudged before it is taken', async () => {
+  it('turns any crop from a slider in view, and takes it as turned', async () => {
     open('/crops')
-    await userEvent.click(await screen.findByRole('button', { name: 'Adjust crop 2' }))
-    const slider = screen.getByRole('slider')
-    expect(screen.getByText('Angle: turned 2.0° anticlockwise')).toBeInTheDocument()
-    fireEvent.change(slider, { target: { value: '-3' } })
-    expect(screen.getByText('Angle: turned 3.0° clockwise')).toBeInTheDocument()
-    await click('No turn')
-    expect(screen.getByText('Angle: not turned')).toBeInTheDocument()
-    await click('Reset')
-    await click('Back')
-    await click('Adjust crop 1')
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '5' } })
-    await click('Use this')
+    const slider = await screen.findByRole('slider', { name: 'Angle of crop 1' })
+    expect(screen.queryByTestId('level-mark')).not.toBeInTheDocument()
+    fireEvent.change(slider, { target: { value: '5' } })
+    await userEvent.click(screen.getByRole('img', { name: 'Proposed crop 1' }))
     await screen.findByText('Which of these do you prefer?')
     expect(mock.picks[0]).toMatchObject({ choice: 0, angle: 5 })
     expect(inside(mock.picks[0]!.box!, 5, 600, 400)).toBe(true)
+    fireEvent.change(screen.getByRole('slider', { name: 'Angle of the 1:1 crop' }), { target: { value: '-3' } })
+    await userEvent.click(screen.getByRole('img', { name: 'The 1:1 crop' }))
+    await screen.findByText('All answered')
+    expect(mock.picks[1]).toMatchObject({ choice: '1:1', angle: -3 })
+  })
+
+  it('marks the level estimate and snaps to it', async () => {
+    server.use(http.get('/api/crops/level/:id', () => HttpResponse.json({ level: -1.3 })))
+    open('/crops')
+    expect((await screen.findAllByTestId('level-mark')).length).toBe(2)
+    const slider = screen.getByRole('slider', { name: 'Angle of crop 1' })
+    fireEvent.change(slider, { target: { value: '-1.6' } })
+    expect(slider).toHaveValue('-1.3')
+    fireEvent.change(slider, { target: { value: '3' } })
+    expect(slider).toHaveValue('3')
+    await click('Level crop 1')
+    expect(slider).toHaveValue('-1.3')
+    await click('No turn for crop 1')
+    expect(slider).toHaveValue('0')
+    fireEvent.change(slider, { target: { value: '4' } })
+    await click('Reset crop 1')
+    expect(slider).toHaveValue('0')
+  })
+
+  it('puts the crops before the frame as taken when the rule is very sure of a crop', async () => {
+    server.use(http.get('/api/crops/next', () => HttpResponse.json({ ...cropsState(), item: { ...cropsState().item!, crops_first: true } })))
+    open('/crops')
+    const frame = await screen.findByRole('img', { name: 'The frame as taken' })
+    expect(frame.closest('figure')).toHaveClass('order-last')
+  })
+
+  it('takes "no real difference" as an answer', async () => {
+    open('/crops')
+    await screen.findByText("The best crop in the camera's shape?")
+    await click('No real difference')
+    await screen.findByText('Which of these do you prefer?')
+    await userEvent.keyboard('d')
+    await screen.findByText('All answered')
+    expect(sent()).toEqual([['p1', 'original', 'same'], ['p2', '', 'same']])
   })
 
   it('answers from the keys and the buttons', async () => {
@@ -101,6 +132,12 @@ describe('the crop page', () => {
 })
 
 describe('fitting a box to a turned picture', () => {
+  it('draws a box in a corner the turn leaves blank towards the middle', () => {
+    const got = fitBox([0, 0, 0.1, 0.1], 10, 600, 400)
+    expect(inside(got, 10, 600, 400)).toBe(true)
+    expect(got[0]).toBeGreaterThan(0)
+  })
+
   it('leaves a box that fits and shrinks one that does not, keeping its shape', () => {
     expect(fitBox([0.2, 0.2, 0.8, 0.8], 3, 600, 400)).toEqual([0.2, 0.2, 0.8, 0.8])
     for (const box of [[0, 0, 1, 1], [0, 0, 0.3, 0.3]] as const) {

@@ -189,3 +189,56 @@ def test_server(round_dir):
     assert c.get("/api/crops/next").json()["done"] == 1
     assert c.post("/api/crops/undo").json()["done"] == 0
     assert c.post("/api/crops/undo").status_code == 404
+
+
+def test_level_estimate_is_kept_only_when_asked_successfully_and_shown_only_when_sure(round_dir, monkeypatch):
+    calls = []
+    answer: dict = {}
+
+    def run(role, params, app, **kw):
+        calls.append(role)
+        if not answer:
+            raise RuntimeError("unknown role")
+        return dict(answer)
+
+    monkeypatch.setattr(crops_round.models, "run", run)
+    monkeypatch.setattr(crops_round, "_failed", {})
+    root = str(round_dir)
+    (pathlib.Path(root) / "pictures" / "b.jpg").write_bytes(b"jpg")
+    assert crops_round.level(root, "a") is None and crops_round.level(root, "a") is None
+    assert calls == ["photo-level"]  # a failure is not asked again at once, nor kept
+    crops_round._failed.clear()
+    answer.update(turn=-1.234, roll_uncertainty=0.5)
+    assert crops_round.level(root, "a") == -1.23 and crops_round.level(root, "a") == -1.23
+    assert len(calls) == 2
+    answer.update(roll_uncertainty=9.0)
+    assert crops_round.level(root, "b") is None  # unsure: no mark
+    with pytest.raises(KeyError):
+        crops_round.level(root, "nope")
+
+
+def test_same_and_a_turned_winner_and_the_level_are_recorded(round_dir, monkeypatch):
+    monkeypatch.setattr(crops_round.models, "run", lambda *a, **k: dict(turn=1.0, roll_uncertainty=0.2))
+    root = str(round_dir)
+    crops_round.level(root, "a")
+    crops_round.pick(root, "r1", "a", "original", "same")
+    said = crops_round.answers(root, "r1")[-1]
+    assert said["choice"] == "same" and said["level"] == 1.0
+    assert crops_round.state(root)["done"] == 1
+
+
+def test_a_turned_winner_the_crop_rule_and_a_broken_level_line(round_dir):
+    path = pathlib.Path(round_dir) / "round2.json"
+    r = json.loads(path.read_text())
+    r["items"][0]["crop_confidence"], r["items"][1]["crop_confidence"] = 0.95, 0.6
+    path.write_text(json.dumps(r))
+    assert crops_round.state(round_dir)["item"]["crops_first"] is True
+    (pathlib.Path(round_dir) / "levels.jsonl").write_text('{"round": "r1", "id"')
+    crops_round.pick(round_dir, "r1", "a", "original", "none")
+    assert crops_round.state(round_dir)["item"]["crops_first"] is False
+    crops_round.pick(round_dir, "r1", "b", "1:1", "none")
+    shown = crops_round.state(round_dir)["item"]
+    assert shown["ask"] == "compare"
+    crops_round.pick(round_dir, "r1", "c", None, "1:1", angle=1.0, box=[0.3, 0.3, 0.7, 0.7])
+    said = crops_round.answers(round_dir, "r1")[-1]
+    assert (said["angle"], said["box"], said["shown_angle"], said["nudged"]) == (1.0, [0.3, 0.3, 0.7, 0.7], 0.0, True)
