@@ -84,6 +84,7 @@ export default function GeneratePanel({ project, item, variant, onGenerated, onS
               </NativeSelect>
             </Field>
             {customSize && <Field label="Long side in pixels"><Input inputMode="numeric" className="w-32" value={custom} onChange={e => { setCustom(e.target.value); set({ size: e.target.value }) }} /></Field>}
+            {customSize && <p className="type-caption text-muted-foreground">A size larger than the picture has is reached by enlarging it, as the last step.</p>}
             <Field label="Format"><NativeSelect value={fmt} onChange={e => set({ format: e.target.value as 'jpeg' | 'tiff' })}><option value="jpeg">JPEG</option><option value="tiff">TIFF, 16 bit</option></NativeSelect></Field>
             {fmt === 'jpeg' && (
               <Field label="JPEG quality">

@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27
 
+**A size asked for that the picture does not have is reached by enlarging, as the last step (branch `claude/auto-enlarge`)**
+- Before: a size above the source was cut to the source's. Now the finished picture (after look, correction and level) is enlarged with strata-models' `upscale` role (RealPLKSR, chosen blind over x2plus and a plain resize) and a back-projection. Raws too.
+- No size asked for: nothing changes, same keys and pixels. `enlarge: auto | off | <px>` is a setting of the resize stage. With the service away the picture is made as before and the record says so.
+
 **Wide-colour photos are read in sRGB (branch `claude/srgb`)**
 Asked: fix it in the shared reader so it applies everywhere.
 - `images.py`: the app's own HEIC-only `to_srgb` is gone; JPEG, HEIC, PNG and TIFF are read with `strata_python.images`, so Display P3 and Adobe RGB files no longer come out dull. `browser.py` the same.
