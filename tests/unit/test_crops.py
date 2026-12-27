@@ -191,13 +191,6 @@ def test_server(round_dir):
     assert c.post("/api/crops/undo").status_code == 404
 
 
-def test_spread_gives_one_box_of_each_size():
-    boxes = np.array([[0, 0, 1, 1], [0, 0, 0.95, 0.95], [0, 0, 0.8, 0.8], [0.2, 0.2, 1, 1], [0, 0, 0.5, 0.5]], float)
-    assert crops.spread(boxes, np.array([0.1, 0.9, 0.2, 0.8, 0.3])) == [("wide", 1), ("medium", 3), ("tight", 4)]
-    assert crops.spread(boxes[:2], np.array([0.5, 0.4])) == [("wide", 0)]
-    assert crops.spread(boxes[:0], np.array([])) == []
-
-
 def test_level_estimate_is_kept_only_when_asked_successfully_and_shown_only_when_sure(round_dir, monkeypatch):
     calls = []
     answer: dict = {}
@@ -234,18 +227,18 @@ def test_same_and_a_turned_winner_and_the_level_are_recorded(round_dir, monkeypa
     assert crops_round.state(root)["done"] == 1
 
 
-def test_a_turned_winner_the_ranker_s_first_and_a_broken_level_line(round_dir):
+def test_a_turned_winner_the_crop_rule_and_a_broken_level_line(round_dir):
     path = pathlib.Path(round_dir) / "round2.json"
     r = json.loads(path.read_text())
-    for item in r["items"]:
-        for s in item["ratios"]:
-            s["proposals"] = [dict(s["proposals"][0]), dict(s["proposals"][1], first=True)]
+    r["items"][0]["crop_confidence"], r["items"][1]["crop_confidence"] = 0.95, 0.6
     path.write_text(json.dumps(r))
+    assert crops_round.state(round_dir)["item"]["crops_first"] is True
     (pathlib.Path(round_dir) / "levels.jsonl").write_text('{"round": "r1", "id"')
     crops_round.pick(round_dir, "r1", "a", "original", "none")
+    assert crops_round.state(round_dir)["item"]["crops_first"] is False
     crops_round.pick(round_dir, "r1", "b", "1:1", "none")
     shown = crops_round.state(round_dir)["item"]
-    assert shown["ask"] == "compare" and all("first" not in p for s in shown["ratios"] for p in s["proposals"])
+    assert shown["ask"] == "compare"
     crops_round.pick(round_dir, "r1", "c", None, "1:1", angle=1.0, box=[0.3, 0.3, 0.7, 0.7])
     said = crops_round.answers(round_dir, "r1")[-1]
-    assert (said["angle"], said["box"], said["shown_angle"], said["nudged"]) == (1.0, [0.3, 0.3, 0.7, 0.7], 2.0, True)
+    assert (said["angle"], said["box"], said["shown_angle"], said["nudged"]) == (1.0, [0.3, 0.3, 0.7, 0.7], 0.0, True)

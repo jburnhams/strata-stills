@@ -1,5 +1,5 @@
 """Make a round of crop proposals to pick from (page #/crops): train one ranker over angle and crop together on the person's own Lightroom edits, report how it
-does on shoots it never saw and which composition rules it leans on, then propose a wide, a medium and a tight one of each shape for pictures from those shoots.
+does on shoots it never saw and which composition rules it leans on, then propose the best three different ones of each shape for pictures from those shoots.
 Needs candidates/personal/catalogue.json (scripts/lr_dataset.py), exiftool and strata-models (faces).
 
   python scripts/crop_round.py [--n 25] [--train 2500] [--check 400] [--out <crops_dir>] [--seed N] [--data <candidates/personal>]
@@ -9,6 +9,9 @@ read from <out>/cache2, one JSON object a line, {i: key, ...}: faces.jsonl (made
 here), roll.jsonl {i, roll, unc: GeoCalib's correction and its uncertainty, degrees} and people.jsonl {i, people, objects: a pose and object detector's}. The
 last two are optional and made outside this repo; the pictures still missing them are listed in cache2/need.json ([[i, preview]]), and with --need-only the
 script stops there. reviewed.json (optional, a list of keys) names pictures whose shoots are left out of the check.
+
+gate.jsonl {i, p: how sure a separate rule is that the picture would be cropped}, also optional and made outside, only orders the page (crops before the frame
+when very sure).
 
 Held out: every shoot whose name hashes to 0 mod 4; the ranker sees none of them. Pictures the nudity filter holds back are never used. Everything written is
 private. Picks train nothing."""
@@ -361,12 +364,8 @@ def ratios(data, i, model):
     out = []
     for k, (name, _) in enumerate(listed):
         where = np.nonzero(shape == k)[0]
-        sized = crops.spread(boxes[where], score[where])
-        top = [int(where[j]) for _, j in sized]
+        top = [int(where[j]) for j in crops.different(boxes[where], turns[where], score[where], 3)]
         reasons = why(model, X, top)
-        best = max(
-            top, key=lambda j: score[j], default=None
-        )  # sizes are not in order of score: say which is the ranker's first
         out.append(
             dict(
                 name=name,
@@ -375,10 +374,8 @@ def ratios(data, i, model):
                         angle=round(float(turns[j]), 2),
                         box=[round(float(v), 4) for v in boxes[j]],
                         why=r,
-                        size=s,
-                        first=bool(j == best),
                     )
-                    for (s, _), j, r in zip(sized, top, reasons)
+                    for j, r in zip(top, reasons)
                 ],
             )
         )
@@ -492,10 +489,14 @@ def main(argv=None):
         json.dump(measured, f, indent=1)
     model.save_model(os.path.join(a.out, "ranker.json"))
     items = []
+    gate = cached(os.path.join(cache, "gate.jsonl"))
     for i in chosen:
         shutil.copy(os.path.join(big, f"{i}.jpg"), os.path.join(a.out, "pictures", i + ".jpg"))
         w, h = data.shape(i)
-        items.append(dict(id=i, width=w, height=h, ratios=ratios(data, i, model)))
+        item = dict(id=i, width=w, height=h, ratios=ratios(data, i, model))
+        if i in gate:
+            item["crop_confidence"] = round(float(gate[i]["p"]), 3)
+        items.append(item)
     rid = time.strftime("%Y%m%d-%H%M%S")
     path = os.path.join(a.out, crops_round.ROUND)
     with open(path + ".tmp", "w") as f:

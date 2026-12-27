@@ -571,7 +571,8 @@ Shoots are split 60 % tune, 40 % held. The first set has 556 judgements; in the 
 ## 2026-12-27: crop picking: the level mark, clearer choices, "no real difference"
 
 After round 2's answers (all 25 pictures): the five proposals of a shape were mostly the same frame moved a little, the angle slider behind "Adjust" was never used, and the ranker's first was taken no more often than chance. So:
-- A round now proposes a wide, a medium and a tight frame of each shape (`crops.spread`).
+- A round now proposes the best three different frames of each shape, not five. Wide, medium and tight frames were tried and dropped: on 1,354 pictures of unseen shoots one of them was close to the person's own edit 66% of the time, against 74% for the ranker's best three.
+- A separate crop-or-not classifier (offline, not in the repo) adds almost nothing to what is offered, but is right 92 times in 100 when 90% sure of a crop. A round can carry that (`cache2/gate.jsonl`): then the crops are shown before the frame as taken.
 - Every crop, the comparison ones too, has its angle slider in view. Where strata-models has the `photo-level` role (GeoCalib) and it is sure (under 1.5 degrees of uncertainty), the estimate is marked on the slider and the slider snaps to it. An answer records the estimate (`level`) apart from the angle chosen.
 - "No real difference" (`same`) is an answer.
 

@@ -95,10 +95,10 @@ const send = (method: string, body: unknown): RequestInit => ({ method, headers:
 export type CropBox = [number, number, number, number]
 /** A proposal's number as shown, a shape's name (the preferred one), or: keep the frame, no proposal of this shape, pass over. */
 export type CropChoice = number | string
-export interface CropProposal { angle: number; box: CropBox; why: string[]; size?: string }
+export interface CropProposal { angle: number; box: CropBox; why: string[] }
 export interface CropRatio { name: string; proposals: CropProposal[]; answer: { choice: 'box' | 'none' | 'same'; angle?: number; box?: CropBox } | null }
 export type CropAsk = 'shape' | 'compare' | 'full'
-export type CropsState = { round: string | null; done: number; total: number; undo: boolean; item: { id: string; width: number; height: number; ask: CropAsk; ratios: CropRatio[] } | null }
+export type CropsState = { round: string | null; done: number; total: number; undo: boolean; item: { id: string; width: number; height: number; ask: CropAsk; ratios: CropRatio[]; crops_first?: boolean } | null }
 /** With `ratio`, the answer for that shape; without, the preference between the shapes. */
 export interface CropPick { round: string; id: string; choice: CropChoice; ms: number; ratio?: string; angle?: number; box?: CropBox }
 

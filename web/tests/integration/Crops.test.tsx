@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { open } from '../utils/render'
-import { mock, server } from '../utils/server'
+import { cropsState, mock, server } from '../utils/server'
 import { fitBox, inside } from '../../src/cropGeometry'
 
 const sent = () => mock.picks.map(p => [p.id, p.ratio ?? '', p.choice])
@@ -73,6 +73,13 @@ describe('the crop page', () => {
     fireEvent.change(slider, { target: { value: '4' } })
     await click('Reset crop 1')
     expect(slider).toHaveValue('0')
+  })
+
+  it('puts the crops before the frame as taken when the rule is very sure of a crop', async () => {
+    server.use(http.get('/api/crops/next', () => HttpResponse.json({ ...cropsState(), item: { ...cropsState().item!, crops_first: true } })))
+    open('/crops')
+    const frame = await screen.findByRole('img', { name: 'The frame as taken' })
+    expect(frame.closest('figure')).toHaveClass('order-last')
   })
 
   it('takes "no real difference" as an answer', async () => {

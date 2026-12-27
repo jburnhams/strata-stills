@@ -116,7 +116,7 @@ export default function CropsPage() {
           <div className="grid gap-3">
             <h2 className="type-title-sm">{shape ? `The best ${shape.name === 'original' ? "crop in the camera's shape" : shape.name + ' crop'}?` : item.ask === 'compare' ? 'Which of these do you prefer?' : 'And which of these do you prefer?'}</h2>
             <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
-              <figure className="grid gap-1">
+              <figure className={item.crops_first ? 'order-last grid gap-1' : 'grid gap-1'}>
                 {shape
                   ? <Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" />
                   : <button type="button" onClick={() => send('leave')}><Crop src={src} width={item.width} height={item.height} box={[0, 0, 1, 1]} label="The frame as taken" /></button>}
@@ -126,7 +126,7 @@ export default function CropsPage() {
                 const now = shown(i), winner = shape ? null : winners[i]!
                 const name = winner ? (item.ask === 'compare' ? `the ${winner.name} crop` : `your ${winner.name} crop`) : `crop ${i + 1}`
                 const label = winner ? name[0]!.toUpperCase() + name.slice(1) : `Proposed crop ${i + 1}`
-                const about = winner ? winner.name : 'size' in p ? (p as CropProposal).size : undefined
+                const about = winner?.name
                 return (
                   <figure key={`${step}|${i}`} className="grid gap-1">
                     <button type="button" onClick={() => take(i)}>

@@ -1,6 +1,6 @@
 """A round of crop proposals to pick from (page #/crops): private files under settings.crops_dir().
 
-round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..], size, first}] widest first}]}]}   made by scripts/crop_round.py
+round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..]}] best first}], crop_confidence?}]}   made by scripts/crop_round.py
 pictures/      one JPEG per item, the whole upright frame as taken
 answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains on these: they are for testing only.
 levels.jsonl   what GeoCalib (strata-models, role photo-level) says would level each picture, asked once a picture
@@ -32,6 +32,9 @@ NONE = "none"  # a shape: no proposal of it is right
 LEAVE, SKIP = "leave", "skip"  # the last step: the frame as taken; the picture passed over
 SAME = "same"  # no real difference between what was shown
 TURN_LIMIT = 15.0
+VERY_SURE = (
+    0.9  # of a crop: then the crops are shown before the frame as taken (right 92 times in 100 on unseen shoots)
+)
 LEVELS = "levels.jsonl"
 LEVEL_ROLE = "photo-level"
 LEVEL_UNSURE = crops.UNSURE  # degrees of GeoCalib's own uncertainty above which its angle is not shown
@@ -144,13 +147,12 @@ def _finished(mine: list[dict[str, Any]]) -> bool:
 
 
 def _firsts(item: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """The ranker's first proposal of every shape, as answers: the one marked `first`, else (a round made best first) the first."""
-    out = {}
-    for s in item["ratios"]:
-        if s["proposals"]:
-            p = next((p for p in s["proposals"] if p.get("first")), s["proposals"][0])
-            out[s["name"]] = dict(choice="box", angle=p["angle"], box=p["box"])
-    return out
+    """The ranker's first proposal of every shape, as answers."""
+    return {
+        s["name"]: dict(choice="box", angle=s["proposals"][0]["angle"], box=s["proposals"][0]["box"])
+        for s in item["ratios"]
+        if s["proposals"]
+    }
 
 
 def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -> dict[str, Any]:
@@ -164,15 +166,13 @@ def _item(r: dict[str, Any], item: dict[str, Any], mine: list[dict[str, Any]]) -
     ratios = []
     for name in names:
         shape = next(s for s in item["ratios"] if s["name"] == name)
-        props = [
-            {k: v for k, v in shape["proposals"][i].items() if k != "first"}
-            for i in order(r["id"], item["id"], name, len(shape["proposals"]))
-        ]
+        props = [shape["proposals"][i] for i in order(r["id"], item["id"], name, len(shape["proposals"]))]
         a = chosen.get(name)
         answer = None if a is None else {k: a[k] for k in ("choice", "angle", "box") if k in a}
         ratios.append(dict(name=name, proposals=props, answer=answer))
     kind = ask if ask in (COMPARE, FULL) else "shape"
-    return dict(id=item["id"], width=item["width"], height=item["height"], ask=kind, ratios=ratios)
+    sure = item.get("crop_confidence", 0.0) >= VERY_SURE
+    return dict(id=item["id"], width=item["width"], height=item["height"], ask=kind, ratios=ratios, crops_first=sure)
 
 
 def state(root: str) -> dict[str, Any]:
