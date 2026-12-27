@@ -1,21 +1,28 @@
 """A round of crop proposals to pick from (page #/crops): private files under settings.crops_dir().
 
-round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..]}] best first}]}]}   made by scripts/crop_round.py
+round2.json    {id, items: [{id, width, height, ratios: [{name, proposals: [{angle, box: [l, t, r, b], why: [..], size}] widest first}]}]}   made by scripts/crop_round.py
 pictures/      one JPEG per item, the whole upright frame as taken
-answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains on these.
+answers.jsonl  what was chosen, appended; an undo is a line too. Nothing trains on these: they are for testing only.
+levels.jsonl   what GeoCalib (strata-models, role photo-level) says would level each picture, asked once a picture
 
 A box is in fractions of the frame after turning the picture about its centre by `angle` (degrees, positive anticlockwise). A picture asks one question: the
 best proposal of one shape (or none), or which of the ranker's firsts of every shape, or the frame as taken, is preferred; which question turns round the shapes
-and the comparison, picture by picture. Asking for the other shapes makes it the full set: the best of every shape, then the preferred of those. Each answer
+and the comparison, picture by picture. Asking for the other shapes makes it the full set: the best of every shape, then the preferred of those. An answer can also be that
+there is no real difference (SAME). The angle of any crop can be turned before it is taken; an answer keeps the angle chosen and, apart from it, the level
+estimate that was marked on the slider (`level`), when there was a sure one. Each answer
 says which question it was (`asked`: a shape, "compare" or "full"), so that ranking within a shape and preference between shapes can be learnt separately.
 Round 1 (round.json, picks.jsonl) is left as it is."""
 
 import hashlib
 import json
+import logging
+import math
 import os
 import threading
 import time
 from typing import Any
+
+from strata_python.clients import models
 
 from stratastills import crops
 
@@ -23,7 +30,16 @@ _lock = threading.Lock()
 ROUND, ANSWERS = "round2.json", "answers.jsonl"
 NONE = "none"  # a shape: no proposal of it is right
 LEAVE, SKIP = "leave", "skip"  # the last step: the frame as taken; the picture passed over
+SAME = "same"  # no real difference between what was shown
 TURN_LIMIT = 15.0
+LEVELS = "levels.jsonl"
+LEVEL_ROLE = "photo-level"
+LEVEL_UNSURE = crops.UNSURE  # degrees of GeoCalib's own uncertainty above which its angle is not shown
+LEVEL_WAIT, LEVEL_AGAIN = (
+    20.0,
+    300.0,
+)  # seconds: the longest wait for the estimate; how long after a failure before asking again
+_failed: dict[str, float] = {}  # picture file -> when asking about it failed
 MORE, COMPARE, FULL = "more", "compare", "full"  # the other shapes asked for; the two questions that are not a shape
 
 
@@ -57,6 +73,46 @@ def answers(root: str, round_id: str) -> list[dict[str, Any]]:
 def _append(root: str, event: dict[str, Any]) -> None:
     with open(os.path.join(root, ANSWERS), "a", encoding="utf-8") as f:
         f.write(json.dumps(event) + "\n")
+
+
+def _levels(root: str) -> dict[tuple[str, str], dict[str, Any]]:
+    try:
+        with open(os.path.join(root, LEVELS), encoding="utf-8") as f:
+            return {(e["round"], e["id"]): e for e in map(json.loads, f)}
+    except FileNotFoundError:
+        return {}
+
+
+def _sure(e: dict[str, Any] | None) -> float | None:
+    """The turn that levels, when GeoCalib is sure of it and it is one the slider can reach."""
+    if not e or not e["uncertainty"] <= LEVEL_UNSURE or not abs(e["turn"]) <= crops.MAX_ANGLE:
+        return None
+    return round(float(e["turn"]), 2)
+
+
+def level(root: str, item_id: str) -> float | None:
+    """The angle that would level a picture of the current round (positive anticlockwise), or None: not sure enough, or nothing to ask (no strata-models, or
+    one without the role). The service's answer is kept; a failure is not, and is tried again after a while."""
+    r, path = load(root), picture(root, item_id)
+    if not r or not path:
+        raise KeyError("unknown picture")
+    known = _levels(root).get((r["id"], item_id))
+    if known:
+        return _sure(known)
+    if time.monotonic() - _failed.get(path, -math.inf) < LEVEL_AGAIN:
+        return None
+    try:
+        got = models.run(
+            LEVEL_ROLE, {"path": os.path.abspath(path)}, "strata-stills", priority="high", timeout=LEVEL_WAIT
+        )
+        e = dict(round=r["id"], id=item_id, turn=float(got["turn"]), uncertainty=float(got["roll_uncertainty"]))
+    except Exception as ex:  # the mark is a help, never a reason to fail the page
+        _failed[path] = time.monotonic()
+        logging.getLogger(__name__).info("no level estimate: %s", ex)
+        return None
+    with _lock, open(os.path.join(root, LEVELS), "a", encoding="utf-8") as f:
+        f.write(json.dumps(e) + "\n")
+    return _sure(e)
 
 
 def order(round_id: str, item_id: str, ratio: str, n: int) -> list[int]:
@@ -133,6 +189,10 @@ def _turned(angle: float | None, box: list[float] | None, item: dict[str, Any]) 
     return float(angle), [float(v) for v in box]
 
 
+def _moved(angle: float, box: list[float], was: dict[str, Any]) -> bool:
+    return abs(angle - was["angle"]) > 1e-3 or any(abs(a - b) > 1e-3 for a, b in zip(box, was["box"]))
+
+
 def pick(
     root: str,
     round_id: str,
@@ -143,8 +203,8 @@ def pick(
     angle: float | None = None,
     box: list[float] | None = None,
 ) -> None:
-    """Record an answer. With `ratio`: the number of a proposal of that shape as shown (with the angle and box chosen, which a nudge may have changed) or NONE.
-    Without it: the name of a shape that has a winner, LEAVE or SKIP; or MORE, to be asked every shape of this picture. KeyError for an unknown round, item or
+    """Record an answer. With `ratio`: the number of a proposal of that shape as shown (with the angle and box chosen, which a turn may have changed), NONE or
+    SAME. Without it: the name of a shape that has a winner (with angle and box when turned before it was taken), SAME, LEAVE or SKIP; or MORE, to be asked every shape of this picture. KeyError for an unknown round, item or
     shape, ValueError for a bad or repeated answer, or one to a question not asked."""
     with _lock:
         r = load(root)
@@ -158,6 +218,9 @@ def pick(
             raise ValueError("already answered")
         ask = _question(r, item, mine)
         event: dict[str, Any] = dict(round=round_id, id=item_id, ms=ms, t=round(time.time(), 1), asked=ask)
+        marked = _sure(_levels(root).get((round_id, item_id)))
+        if marked is not None:
+            event.update(level=marked)
         if ratio is None and choice == MORE:
             if ask == FULL:
                 raise ValueError("already answered")
@@ -167,11 +230,15 @@ def pick(
                 winners = _firsts(item)
             else:
                 winners = {a["ratio"]: a for a in mine if a["step"] == "ratio" and a["choice"] == "box"}
-            if choice not in (LEAVE, SKIP) and choice not in winners:
-                raise ValueError("choice is a shape that has a winner, leave or skip")
+            if choice not in (LEAVE, SKIP, SAME) and choice not in winners:
+                raise ValueError("choice is a shape that has a winner, same, leave or skip")
             event.update(step="free", choice=choice)
             if choice in winners:
-                event.update(angle=winners[choice]["angle"], box=winners[choice]["box"])
+                was = winners[choice]
+                if angle is None and box is None:
+                    angle, box = was["angle"], was["box"]
+                angle, box = _turned(angle, box, item)
+                event.update(angle=angle, box=box, shown_angle=was["angle"], nudged=_moved(angle, box, was))
         else:
             shape = next((s for s in item["ratios"] if s["name"] == ratio), None)
             if not shape:
@@ -181,16 +248,22 @@ def pick(
             if any(a.get("ratio") == ratio for a in mine):
                 raise ValueError("already answered")
             event.update(step="ratio", ratio=ratio)
-            if choice == NONE:
-                event.update(choice=NONE)
+            if choice in (NONE, SAME):
+                event.update(choice=choice)
             elif isinstance(choice, int) and 0 <= choice < len(shape["proposals"]):
                 rank = order(round_id, item_id, ratio, len(shape["proposals"]))[choice]
                 was = shape["proposals"][rank]
                 angle, box = _turned(angle, box, item)
-                moved = abs(angle - was["angle"]) > 1e-3 or any(abs(a - b) > 1e-3 for a, b in zip(box, was["box"]))
-                event.update(choice="box", rank=rank, angle=angle, box=box, shown_angle=was["angle"], nudged=moved)
+                event.update(
+                    choice="box",
+                    rank=rank,
+                    angle=angle,
+                    box=box,
+                    shown_angle=was["angle"],
+                    nudged=_moved(angle, box, was),
+                )
             else:
-                raise ValueError("choice is a proposal's number or none")
+                raise ValueError("choice is a proposal's number, none or same")
         _append(root, event)
 
 

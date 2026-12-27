@@ -567,3 +567,12 @@ Both libraries moved (strata-python 0.2.1 -> 0.2.17, pin `>=0.2.17,<0.3`; strata
 `{id, source, date, raw: source file, shown: {name: {file, version}}, win: a name, "same" or "none", bad: [names]}`.
 keep: a version that looks like the baseline (visible-difference score 3.0 or less) won, was called the same or was marked fine. fix: it was shown and lost, or was marked bad. unknown: nothing shown looks like the baseline; reported as toward or away, never pass or fail.
 Shoots are split 60 % tune, 40 % held. The first set has 556 judgements; in the tune part, 48 keep, 16 fix and 343 unknown, only 28 of the 407 not raw, so it guards raws far better than anything else. Today's renders with saturation up 40 % fail it on all 48 keeps.
+
+## 2026-12-27: crop picking: the level mark, clearer choices, "no real difference"
+
+After round 2's answers (all 25 pictures): the five proposals of a shape were mostly the same frame moved a little, the angle slider behind "Adjust" was never used, and the ranker's first was taken no more often than chance. So:
+- A round now proposes a wide, a medium and a tight frame of each shape (`crops.spread`).
+- Every crop, the comparison ones too, has its angle slider in view. Where strata-models has the `photo-level` role (GeoCalib) and it is sure (under 1.5 degrees of uncertainty), the estimate is marked on the slider and the slider snaps to it. An answer records the estimate (`level`) apart from the angle chosen.
+- "No real difference" (`same`) is an answer.
+
+The picks are for testing only: nothing trains on them.

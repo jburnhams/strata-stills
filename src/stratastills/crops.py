@@ -25,6 +25,11 @@ DIFFERENT = (
     0.75,
     1.0,
 )  # two proposals are the same when their boxes overlap this much and their angles are closer than this
+BANDS = (
+    ("wide", 0.9),
+    ("medium", 0.72),
+    ("tight", 0.0),
+)  # the least side length of each size, of the largest box of the shape
 NEAR_WHOLE = (
     0.9  # a crop keeping more of the picture than this is as good as none: not offered where "as taken" has the shape
 )
@@ -171,4 +176,22 @@ def different(boxes: Boxes, turns: NDArray[Any], scores: NDArray[Any], n: int = 
             out.append(int(j))
         if len(out) == n:
             break
+    return out
+
+
+def spread(boxes: Boxes, scores: NDArray[Any]) -> list[tuple[str, int]]:
+    """One proposal of each clearly different size: the best scored wide, medium and tight box of one shape, as (size, index). Five best-scored boxes are
+    mostly the same frame moved a little, which gives nothing to choose between. A size with no candidate is left out."""
+    b = np.asarray(boxes, float).reshape(-1, 4)
+    if not len(b):
+        return []
+    area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    side = np.sqrt(area / area.max())
+    out: list[tuple[str, int]] = []
+    above = math.inf
+    for name, least in BANDS:
+        where = np.nonzero((side >= least) & (side < above))[0]
+        if len(where):
+            out.append((name, int(where[np.argmax(scores[where])])))
+        above = least
     return out

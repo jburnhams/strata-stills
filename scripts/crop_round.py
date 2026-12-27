@@ -1,5 +1,5 @@
 """Make a round of crop proposals to pick from (page #/crops): train one ranker over angle and crop together on the person's own Lightroom edits, report how it
-does on shoots it never saw and which composition rules it leans on, then propose five of each shape for pictures from those shoots.
+does on shoots it never saw and which composition rules it leans on, then propose a wide, a medium and a tight one of each shape for pictures from those shoots.
 Needs candidates/personal/catalogue.json (scripts/lr_dataset.py), exiftool and strata-models (faces).
 
   python scripts/crop_round.py [--n 25] [--train 2500] [--check 400] [--out <crops_dir>] [--seed N] [--data <candidates/personal>]
@@ -361,14 +361,15 @@ def ratios(data, i, model):
     out = []
     for k, (name, _) in enumerate(listed):
         where = np.nonzero(shape == k)[0]
-        top = [where[j] for j in crops.different(boxes[where], turns[where], score[where])]
+        sized = crops.spread(boxes[where], score[where])
+        top = [int(where[j]) for _, j in sized]
         reasons = why(model, X, top)
         out.append(
             dict(
                 name=name,
                 proposals=[
-                    dict(angle=round(float(turns[j]), 2), box=[round(float(v), 4) for v in boxes[j]], why=r)
-                    for j, r in zip(top, reasons)
+                    dict(angle=round(float(turns[j]), 2), box=[round(float(v), 4) for v in boxes[j]], why=r, size=s)
+                    for (s, _), j, r in zip(sized, top, reasons)
                 ],
             )
         )
