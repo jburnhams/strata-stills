@@ -237,6 +237,52 @@ export function OverviewPage({ bundle }: { bundle: SiteBundle }) {
         </div>
       </section>
 
+      {/* December 2026 came after the photo snapshot: its results are text only (docs/automatic-look.md, E11),
+          so the page says plainly that the pictures still show auto5. */}
+      <section className="space-y-3">
+        <h2 className="type-heading text-foreground">Since this snapshot: December 2026</h2>
+        <p className="max-w-3xl type-body-sm text-muted-foreground">
+          The automatic look is now auto8, a learned colour table with a face step. The photographs on this site were
+          exported before that and still show auto5.
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            {
+              tone: "success" as const,
+              badge: "Improved",
+              title: "Predicting a whole colour table per picture beat auto5: 6.31 against 6.83 ΔE2000.",
+              text: "Measured on 2,821 unseen photographs. Extra stages after the table, specialists per kind of light and a learned chooser between candidates added nothing.",
+            },
+            {
+              tone: "warning" as const,
+              badge: "Negative result",
+              title: "A language model given the sliders as tools could not choose useful values.",
+              text: "On 36 pictures Claude Sonnet moved the error from 8.93 to between 8.3 and 8.5, where the best possible sliders reach 5.00. It picked the right direction and moved far too little.",
+            },
+            {
+              tone: "info" as const,
+              badge: "Method",
+              title: "The furthest misses were mostly good pictures: 87 of 100, judged by eye.",
+              text: "Distance from the Lightroom edit is a weak sign of a bad picture, so changes are now decided on blind preference pages with new photographs each time. One judge, small pages.",
+            },
+          ].map((c) => (
+            <article key={c.badge} className="flex flex-col justify-between rounded-surface border border-border bg-card p-4">
+              <div className="space-y-2">
+                <Status tone={c.tone}>{c.badge}</Status>
+                <h3 className="type-label text-foreground">{c.title}</h3>
+                <p className="type-caption text-muted-foreground">{c.text}</p>
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
+                <EvidenceLinks refs={["E11"]} evidence={manifest.evidence} />
+                <Link to="/experiments" className="type-caption font-medium text-primary hover:underline">
+                  Experiments →
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* Three concrete findings (including a negative result) */}
       <section className="space-y-3">
         <h2 className="type-heading text-foreground">Three substantial findings</h2>

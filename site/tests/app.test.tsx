@@ -45,6 +45,30 @@ describe("strata-stills public site", () => {
     expect(screen.getByText(/Three substantial findings/i)).toBeInTheDocument();
   });
 
+  it("says what changed after the photo snapshot, and that the pictures still show auto5", () => {
+    renderAt("/");
+    expect(screen.getByRole("heading", { name: /Since this snapshot: December 2026/ })).toBeInTheDocument();
+    expect(screen.getByText(/still show auto5/)).toBeInTheDocument();
+    expect(screen.getByText(/6\.31 against 6\.83/)).toBeInTheDocument();
+    expect(screen.getByText(/could not choose useful values/)).toBeInTheDocument();
+    expect(screen.getByText(/87 of 100/)).toBeInTheDocument();
+  });
+
+  it("lists December's experiments first, each tied to the write-up", () => {
+    const december = BUNDLE.experiments.entries.filter((e) => e.date.startsWith("2026-12"));
+    expect(december.map((e) => e.id)).toEqual([
+      "exp-llm-slider-tools",
+      "exp-learned-colour-table",
+      "exp-misses-judged-by-eye",
+      "exp-auto8-default",
+    ]);
+    expect(BUNDLE.experiments.entries.slice(0, 4)).toEqual(december);
+    for (const e of december) expect(e.evidence_refs).toEqual(["E11"]);
+    expect(BUNDLE.manifest.evidence.find((e) => e.id === "E11")?.source).toBe("docs/automatic-look.md");
+    renderAt("/experiments");
+    expect(screen.getByText(/given the brightness, warmth and tint controls as tools/)).toBeInTheDocument();
+  });
+
   it("renders the gallery and filters to failures & non-improvements", async () => {
     const user = userEvent.setup();
     renderAt("/gallery");
