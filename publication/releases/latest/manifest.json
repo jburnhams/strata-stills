@@ -93,6 +93,14 @@
       "locator": "2026-10-22: speed (GPU, and less repeated work): 110 s -> 14 s",
       "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/progress.md",
       "status": "logged_historical"
+    },
+    {
+      "id": "E11",
+      "title": "The automatic look: what was tried, kept and dropped (25–27 December 2026)",
+      "source": "docs/automatic-look.md",
+      "locator": "Choosing the look; Making auto8 the default; What to remember next time",
+      "url": "https://github.com/jburnhams/strata-stills/blob/main/docs/automatic-look.md",
+      "status": "logged_historical"
     }
   ],
   "files": {
@@ -177,8 +185,8 @@
       "bytes": 19178
     },
     "experiments/index.json": {
-      "sha256": "9ff753d9222e2ddb5bd3b1cef4e6820088f631c4580c01e8f393b0cc3e29d04c",
-      "bytes": 6308
+      "sha256": "e8d2ae93e84a76f387e6c867aa2d211683b6dba64f326783f38d5a91fca966c3",
+      "bytes": 10708
     },
     "gallery/assets/banyan-dusk/auto1.jpg": {
       "sha256": "20f766f109b6c12813c0d8cd7504e3697451fa54fce39bd64e0118360905ee0a",

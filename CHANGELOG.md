@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31
+
+**The site says what December found (branch `claude/project-thread-lxcjqj`)**
+Asked: the project sites are out of date, bring them up to date. The site's snapshot is 2026-12-02; the automatic look work of 25 to 27 December was only in `docs/automatic-look.md`.
+- `scripts/publication/export_site_data.py`: evidence `E11` (the write-up) and four experiment entries: Sonnet with the sliders as tools (rejected), the learned colour table (in auto8), the furthest misses judged by eye, auto8 as the default. Every figure is copied from `docs/automatic-look.md`.
+- `publication/releases/latest/experiments/index.json`, `manifest.json`: the same entries and evidence, and the file's new checksum, written by hand in the exporter's format, because the exporter needs the private archive. No photograph changed, so `snapshot_id` and `reviewed_at` stay; the next full export reproduces these entries.
+- `site/src/pages/OverviewPage.tsx`: a "Since this snapshot: December 2026" section with three of those results, saying the pictures still show auto5. `site/tests/app.test.tsx`: tests for both.
+
 ## 2026-12-29: browser faults are logged
 
 - Takes strata-react 3.24.6 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
